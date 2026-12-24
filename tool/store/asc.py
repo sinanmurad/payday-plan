@@ -121,6 +121,16 @@ def profile():
     call('POST', '/v1/profiles', data('profiles', {'name': PROFILE, 'profileType': 'IOS_APP_STORE'}, {'bundleId': ('bundleIds', bid), 'certificates': [('certificates', c['id']) for c in certs]}))
     print('profil oluşturuldu')
 
+def age():
+    app = get_app()
+    info = next(i for i in call('GET', f"/v1/apps/{app['id']}/appInfos")['data'] if i['attributes'].get('state') not in ('READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'))
+    d = call('GET', f"/v1/appInfos/{info['id']}/ageRatingDeclaration")['data']
+    yes_no = ('advertising', 'ageAssurance', 'datingAndRelationships', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls',
+              'sharedLocation', 'socialMedia', 'socialMediaAgeRestricted', 'unrestrictedWebAccess', 'userGeneratedContent')
+    skip = ('kidsAgeBand', 'developerAgeRatingInfoUrl', 'gamblingAndContests', 'koreaAgeRatingOverride', 'ageRatingOverride', 'gracRatingClassificationNumber')
+    answers = {k: 'EIGHTEEN_PLUS' if k == 'ageRatingOverrideV2' else False if k in yes_no else 'NONE' for k in d['attributes'] if k not in skip}
+    if call('PATCH', f"/v1/ageRatingDeclarations/{d['id']}", data('ageRatingDeclarations', answers, id_=d['id']), soft='yaş sınırı'): print('yaş sınırı 18+ kaydedildi')
+
 def setup():
     app = get_app() or sys.exit('HATA: App Store Connect kaydı yok')
     aid, meta = app['id'], build()
@@ -171,16 +181,7 @@ def setup():
     call('PATCH', f'/v1/appInfos/{iid}', data('appInfos', None, {'primaryCategory': ('appCategories', 'FINANCE'), 'secondaryCategory': ('appCategories', 'PRODUCTIVITY')}, id_=iid), soft='kategori')
     upsert_locs('appInfoLocalizations', call('GET', f'/v1/appInfos/{iid}/appInfoLocalizations', params={'limit': 50})['data'], {'appInfo': ('appInfos', iid)},
                 {l: {'name': m['name'], 'subtitle': m['subtitle'], 'privacyPolicyUrl': SITE + '/privacy.html'} for l, m in meta.items()})
-    age = call('GET', f'/v1/appInfos/{iid}/ageRatingDeclaration')['data']
-    answers = {}
-    for k, v in age['attributes'].items():
-        if k in ('kidsAgeBand', 'developerAgeRatingInfoUrl', 'gamblingAndContests', 'koreaAgeRatingOverride'): continue
-        if k in ('ageRatingOverride',): continue
-        if k == 'ageRatingOverrideV2': answers[k] = 'EIGHTEEN_PLUS'
-        elif k in ('advertising','ageAssurance','gambling','healthOrWellnessTopics','lootBox','messagingAndChat','parentalControls','unrestrictedWebAccess','userGeneratedContent','socialMedia','socialMediaAgeRestricted'): answers[k] = False
-        else: answers[k] = 'NONE'
-    print('yaş alanları:', answers)
-    call('PATCH', f"/v1/ageRatingDeclarations/{age['id']}", data('ageRatingDeclarations', answers, id_=age['id']), soft='yaş sınırı')
+    age()
 
     # --- 1.0 sürümü
     versions = [v for v in call('GET', f'/v1/apps/{aid}/appStoreVersions', params={'filter[platform]': 'IOS'})['data']]
@@ -225,5 +226,5 @@ def attach():
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
 if __name__ == '__main__':
-    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'setup': setup, 'attach': attach}[sys.argv[1]]()
+    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'setup': setup, 'attach': attach}[sys.argv[1]]()
     print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]
