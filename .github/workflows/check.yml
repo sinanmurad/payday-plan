@@ -41,6 +41,8 @@ jobs:
           run "preflight" dart tool/preflight.dart --strict
           run "analyze" flutter analyze --no-fatal-infos
           run "test" flutter test --reporter expanded --no-color
+          run "store shots" flutter test --dart-define=STORE_SHOTS=true test/store_shots_test.dart
+          cp -r build/store report/ 2>/dev/null
           cp pubspec.lock report/ 2>/dev/null
           cp -r build/screens report/ 2>/dev/null
           exit $ok

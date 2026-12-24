@@ -1,0 +1,214 @@
+// Mağaza görselleri: uygulamanın gerçek ekranları, örnek rakamlarla.
+// Yalnızca STORE_SHOTS=true ile çalışır; 1320×2868 (6,9 inç) üretir.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:payday_plan/engine/day.dart';
+import 'package:payday_plan/engine/recurrence.dart';
+import 'package:payday_plan/l10n/app_localizations.dart';
+import 'package:payday_plan/main.dart';
+import 'package:payday_plan/screens/fix_screen.dart';
+import 'package:payday_plan/screens/plan_screen.dart';
+import 'package:payday_plan/screens/setup_screen.dart';
+import 'package:payday_plan/services/plan_store.dart';
+import 'package:payday_plan/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support.dart';
+
+// dil: (para birimi, örnek rakam çarpanı)
+const _money = {
+  'en': ('USD', 1), 'es': ('MXN', 10), 'pt': ('BRL', 4), 'fr': ('CAD', 1), //
+  'de': ('CHF', 3), 'it': ('EUR', 1), 'nl': ('EUR', 1), 'sv': ('SEK', 12),
+  'hr': ('EUR', 1), 'el': ('EUR', 1), 'tr': ('TRY', 30), 'ja': ('JPY', 1),
+  'ko': ('KRW', 10), 'ar': ('SAR', 4),
+};
+
+final _fallback = <String>[];
+
+Future<void> _fonts() async {
+  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json'))
+      as List<dynamic>;
+  for (final f in manifest.cast<Map<String, dynamic>>()) {
+    final loader = FontLoader(f['family'] as String);
+    for (final a in (f['fonts'] as List).cast<Map<String, dynamic>>()) {
+      loader.addFont(rootBundle.load(a['asset'] as String));
+    }
+    await loader.load();
+  }
+  final dir = Directory('build/test_fonts');
+  if (!dir.existsSync()) return;
+  final files = dir.listSync().whereType<File>().toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+  for (final (i, file) in files.indexed) {
+    final loader = FontLoader('Fallback$i')
+      ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    await loader.load();
+    _fallback.add('Fallback$i');
+  }
+}
+
+const _key = ValueKey('shot');
+
+Future<ui.Image> _capture(WidgetTester t, double ratio) async =>
+    (await t.runAsync(() => t
+        .renderObject<RenderRepaintBoundary>(find.byKey(_key))
+        .toImage(pixelRatio: ratio)))!;
+
+void main() {
+  const on = bool.fromEnvironment('STORE_SHOTS');
+  setUpAll(_fonts);
+
+  for (final lang in _money.keys) {
+    testWidgets('mağaza görselleri $lang', skip: !on, (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final (currency, k) = _money[lang]!;
+      final gap = Day(2027, 1, 29);
+
+      Future<void> app(int phone, Widget? screen, {bool pro = true}) async {
+        t.view.devicePixelRatio = 3;
+        t.view.physicalSize = const Size(390, 844) * 3;
+        t.view.padding = const FakeViewPadding(top: 141);
+        SharedPreferences.setMockInitialValues({});
+        final store = PlanStore(await SharedPreferences.getInstance(),
+            today: () => sampleToday);
+        await store.saveSetup(
+          currency: currency,
+          balance: 48200 * k,
+          paycheck: 126000 * k,
+          pay: Recurrence(Repeat.biweekly, Day(2027, 1, 15)),
+          essentialsPerWeek: 9100 * k,
+          bills: [
+            for (final b in sampleBills({
+              'Phone': l.billPhone,
+              'Insurance': l.billInsurance,
+              'Electricity': l.billElectric,
+              'Loan': l.billLoan,
+              'Internet': l.billInternet,
+              'Rent': l.billRent,
+            }))
+              bill(b.name, b.amount * k, b.due.anchor),
+          ],
+        );
+        await store.setReminders(true);
+        await t.pumpWidget(RepaintBoundary(
+          key: _key,
+          child: PaydayApp(
+            store: store,
+            subscription: FakeSubscription(pro: pro),
+            reminders: FakeReminders(),
+            locale: Locale(lang),
+            fontFallback: _fallback,
+          ),
+        ));
+        await t.pumpAndSettle();
+        if (screen != null) {
+          t
+              .state<NavigatorState>(find.byType(Navigator).first)
+              .push(MaterialPageRoute<void>(builder: (_) => screen));
+          await t.pumpAndSettle();
+        }
+      }
+
+      final shots = <(String, Widget?, bool)>[
+        (l.paywallTitle, null, true),
+        ('${l.benefit2}. ${l.benefit2Body}', null, false),
+        ('${l.benefit3}. ${l.benefit3Body}', const PlanScreen(), true),
+        (l.foundExplain, FixScreen(target: gap), true),
+        (l.privacyLine, const SetupScreen(editing: true), true),
+      ];
+      for (final (i, (title, screen, pro)) in shots.indexed) {
+        await app(i, screen, pro: pro);
+        expect(t.takeException(), isNull);
+        final image = await _capture(t, 3);
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 1));
+
+        t.view.padding = FakeViewPadding.zero;
+        t.view.physicalSize = const Size(440, 956) * 3;
+        await t.pumpWidget(RepaintBoundary(
+          key: _key,
+          child: Directionality(
+            textDirection: lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+            child: _Frame(title: title, image: image),
+          ),
+        ));
+        await t.pump();
+        expect(t.takeException(), isNull);
+        final framed = await _capture(t, 3);
+        await t.runAsync(() async {
+          final data =
+              await framed.toByteData(format: ui.ImageByteFormat.png);
+          File('build/store/${lang}_${i + 1}.png')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(data!.buffer.asUint8List());
+        });
+        await t.pumpWidget(const SizedBox());
+      }
+      t.view.reset();
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+}
+
+class _Frame extends StatelessWidget {
+  const _Frame({required this.title, required this.image});
+  final String title;
+  final ui.Image image;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: AppColors.deep,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 216,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 44, 28, 20),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: 384,
+                      child: Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Hanken',
+                          fontFamilyFallback: _fallback,
+                          fontSize: 34,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.6,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(44),
+                  child: SizedBox(
+                    width: 336,
+                    height: 336 * 844 / 390,
+                    child: RawImage(image: image, fit: BoxFit.fill),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
