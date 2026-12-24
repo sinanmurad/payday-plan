@@ -14,6 +14,11 @@ workflows:
       cocoapods: default
       vars:
         BUNDLE_ID: "com.saldovero.app"
+      ios_signing:
+        provisioning_profiles:
+          - saldovero_appstore
+        certificates:
+          - smd_dagitim
     integrations:
       app_store_connect: Famira
     scripts:
@@ -27,9 +32,6 @@ workflows:
           flutter test
       - name: Signing
         script: |
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-          keychain add-certificates
           xcode-project use-profiles
       - name: Build
         script: |
@@ -53,7 +55,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       vars:
-        STEP: profile inspect
+        STEP: setup inspect
     integrations:
       app_store_connect: Famira
     scripts:
