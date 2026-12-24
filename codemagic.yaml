@@ -10,7 +10,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       flutter: stable
-      xcode: latest
+      xcode: 26.5
       cocoapods: default
       vars:
         BUNDLE_ID: "com.saldovero.app"
