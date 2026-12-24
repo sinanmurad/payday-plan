@@ -331,7 +331,7 @@
   "eraseAll": "Delete all my data",
   "eraseConfirm": "This removes your balance, bills and plan from this phone. It can't be undone. It doesn't cancel your subscription.",
   "privacy1": "Your balance, pay and bills are saved only on this phone. There is no account and we have no server, so we can't see them.",
-  "privacy2": "Apple or Google handles your subscription, together with RevenueCat. RevenueCat receives a random ID, basic device details and your purchase status. It never receives your numbers.",
+  "privacy2": "Apple handles your subscription and payment. The app only checks on this phone whether your subscription is active. Apple never receives your numbers from us.",
   "privacy3": "Deleting your data in Settings removes your numbers. So does deleting the app.",
   "notAdvice": "The app calculates from the numbers you enter. It is not financial advice.",
   "notifChannel": "Payday reminders",

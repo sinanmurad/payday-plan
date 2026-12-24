@@ -125,7 +125,7 @@
   "eraseAll": "Radera alla mina uppgifter",
   "eraseConfirm": "Saldo, räkningar och plan tas bort från telefonen. Det går inte att ångra. Prenumerationen avslutas inte.",
   "privacy1": "Saldo, lön och räkningar sparas bara i den här telefonen. Det finns inget konto och vi har ingen server, så vi kan inte se dem.",
-  "privacy2": "Apple eller Google sköter prenumerationen tillsammans med RevenueCat. RevenueCat får ett slumpmässigt id, grundläggande uppgifter om enheten och status för köpet. Det får aldrig dina siffror.",
+  "privacy2": "Apple sköter prenumerationen och betalningen. Appen kontrollerar bara i den här telefonen om prenumerationen är aktiv. Vi skickar aldrig dina siffror till Apple.",
   "privacy3": "Om du raderar dina uppgifter i Inställningar försvinner dina siffror. Det gör de också om du raderar appen.",
   "notAdvice": "Appen räknar på de siffror du skriver in. Det är inte ekonomisk rådgivning.",
   "notifChannel": "Påminnelser om lönedag",

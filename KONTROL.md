@@ -18,7 +18,7 @@
 - [x] 200 sanal kullanıcı, 120 gün: banka hesabı uyarısız eksiye düşmüyor
 - [x] 6 oturumda 2400 rastgele dokunuş: hata yok
 - [x] Android yayın paketi açılıp incelendi: sır yok, fazladan izin yok, yedekleme kapalı
-- [x] Abonelik cevabında imza denetimi
+- [x] Abonelik doğrudan Apple'dan, imzası telefonda doğrulanır; aracı firma ve anahtar yok
 - [x] Repoda anahtar ya da şifre yok; geliştirici kilidi mağaza sürümünde etkisiz
 
 ## Gerçek telefonda denenecek (otomatik testle görülemez)
@@ -30,7 +30,6 @@
 ## Mağazadan önce
 - [ ] Saldovero adının onayı (com.saldovero.app paket kimliği ilk yüklemeden sonra değişmez)
 - [ ] App Store Connect'te aylık abonelik, 5,99 USD, deneme yok; 18+ yaş sınırı
-- [ ] RevenueCat projesi: "pro" yetkisi, aylık paket, herkese açık iOS anahtarı
 - [ ] Gizlilik politikası için herkese açık web sayfası
 - [ ] Diğer dillerin ana dili konuşan birine okutulması
 - [ ] İlk ülkeler AB dışında (adres konusu çözülene kadar)

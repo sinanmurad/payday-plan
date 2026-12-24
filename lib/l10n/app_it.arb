@@ -125,7 +125,7 @@
   "eraseAll": "Elimina tutti i miei dati",
   "eraseConfirm": "Saldo, spese e piano vengono cancellati da questo telefono. Non si può annullare. L'abbonamento non viene disdetto.",
   "privacy1": "Saldo, stipendio e spese sono salvati solo su questo telefono. Non c'è un account né un nostro server, quindi non possiamo vederli.",
-  "privacy2": "Apple o Google gestisce il tuo abbonamento insieme a RevenueCat. RevenueCat riceve un ID casuale, dati di base del dispositivo e lo stato dell'acquisto. Non riceve mai le tue cifre.",
+  "privacy2": "Apple gestisce il tuo abbonamento e il pagamento. L'app controlla solo su questo telefono se l'abbonamento è attivo. Non inviamo mai le tue cifre ad Apple.",
   "privacy3": "Se elimini i dati nelle Impostazioni, le tue cifre vengono cancellate. Anche se elimini l'app.",
   "notAdvice": "L'app calcola con i dati che inserisci. Non è consulenza finanziaria.",
   "notifChannel": "Promemoria stipendio",

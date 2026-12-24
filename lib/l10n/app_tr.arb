@@ -125,7 +125,7 @@
   "eraseAll": "Bütün verilerimi sil",
   "eraseConfirm": "Bakiyen, ödemelerin ve planın bu telefondan silinir. Geri alınamaz. Aboneliğin iptal edilmez.",
   "privacy1": "Bakiyen, maaşın ve ödemelerin yalnızca bu telefonda durur. Hesap açılmaz, sunucumuz yoktur; bu yüzden onları göremeyiz.",
-  "privacy2": "Aboneliğini Apple veya Google, RevenueCat ile birlikte yürütür. RevenueCat rastgele bir kimlik, temel cihaz bilgisi ve satın alma durumunu alır. Rakamlarını asla almaz.",
+  "privacy2": "Aboneliğini ve ödemeyi Apple yürütür. Uygulama yalnızca bu telefonda aboneliğinin etkin olup olmadığına bakar. Rakamlarını Apple'a asla göndermeyiz.",
   "privacy3": "Ayarlar'dan verilerini silersen rakamların silinir. Uygulamayı silmek de aynı işi görür.",
   "notAdvice": "Uygulama senin yazdığın rakamlarla hesap yapar. Yatırım veya finans tavsiyesi değildir.",
   "notifChannel": "Maaş günü hatırlatmaları",

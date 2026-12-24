@@ -1,9 +1,8 @@
 # iOS TestFlight. Ücretli: yalnızca elle ve smd'nin onayıyla başlatılır.
 #
 # Codemagic'te bir kez yapılacaklar:
-# 1. "payday_secrets" ortam grubunda REVENUECAT_IOS_KEY (herkese açık SDK anahtarı).
-# 2. App Store Connect API bağlantısı (adı: Codemagic).
-# 3. App Store Connect'te com.saldovero.app paket kimliği.
+# 1. App Store Connect API bağlantısı (adı: Codemagic).
+# 2. App Store Connect'te com.saldovero.app paket kimliği.
 workflows:
   ios-testflight:
     name: iOS TestFlight
@@ -13,19 +12,11 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
-      groups:
-        - payday_secrets
       vars:
         BUNDLE_ID: "com.saldovero.app"
     integrations:
       app_store_connect: Codemagic
     scripts:
-      - name: Key check
-        script: |
-          case "$REVENUECAT_IOS_KEY" in
-            appl_*) ;;
-            *) echo "REVENUECAT_IOS_KEY yok ya da herkese açık iOS anahtarı değil"; exit 1 ;;
-          esac
       - name: Packages
         script: flutter pub get
       - name: Checks
@@ -45,7 +36,6 @@ workflows:
           flutter build ipa --release \
             --obfuscate --split-debug-info=build/symbols \
             --build-number=$(($(date +%s) / 60)) \
-            --dart-define=REVENUECAT_IOS_KEY="$REVENUECAT_IOS_KEY" \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa

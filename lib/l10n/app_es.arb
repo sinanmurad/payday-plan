@@ -125,7 +125,7 @@
   "eraseAll": "Eliminar todos mis datos",
   "eraseConfirm": "Se borran tu saldo, tus pagos y tu plan de este teléfono. No se puede deshacer. Tu suscripción no se cancela.",
   "privacy1": "Tu saldo, tus cobros y tus pagos se guardan solo en este teléfono. No hay cuenta ni servidor nuestro, así que no podemos verlos.",
-  "privacy2": "Apple o Google gestiona tu suscripción junto con RevenueCat. RevenueCat recibe un identificador aleatorio, datos básicos del dispositivo y el estado de tu compra. Nunca recibe tus cifras.",
+  "privacy2": "Apple gestiona tu suscripción y el pago. La app solo comprueba en este teléfono si tu suscripción está activa. Nunca enviamos tus cifras a Apple.",
   "privacy3": "Si eliminas tus datos en Ajustes, se borran tus cifras. También si eliminas la app.",
   "notAdvice": "La app calcula con los datos que escribes. No es asesoramiento financiero.",
   "notifChannel": "Recordatorios de cobro",

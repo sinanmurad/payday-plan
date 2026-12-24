@@ -125,7 +125,7 @@
   "eraseAll": "Supprimer toutes mes données",
   "eraseConfirm": "Votre solde, vos factures et votre plan seront effacés de ce téléphone. C'est définitif. Votre abonnement n'est pas annulé.",
   "privacy1": "Votre solde, votre paie et vos factures sont enregistrés uniquement sur ce téléphone. Il n'y a ni compte ni serveur de notre côté, nous ne pouvons donc pas les voir.",
-  "privacy2": "Apple ou Google gère votre abonnement avec RevenueCat. RevenueCat reçoit un identifiant aléatoire, des informations de base sur l'appareil et l'état de votre achat. Il ne reçoit jamais vos chiffres.",
+  "privacy2": "Apple gère votre abonnement et le paiement. L'app vérifie seulement sur ce téléphone si votre abonnement est actif. Nous n'envoyons jamais vos chiffres à Apple.",
   "privacy3": "Supprimer vos données dans Réglages efface vos chiffres. Supprimer l'app aussi.",
   "notAdvice": "L'app calcule à partir des chiffres que vous saisissez. Ce n'est pas un conseil financier.",
   "notifChannel": "Rappels de paie",

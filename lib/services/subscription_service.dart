@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
 import '../config.dart';
 
@@ -23,11 +24,19 @@ abstract class SubscriptionService {
   Future<void> refresh();
 }
 
-/// Hesap ve kullanıcı kimliği yok: RevenueCat rastgele, anonim kimlik üretir.
+/// Apple StoreKit 2. Aracı firma, hesap ve sunucu yok.
+///
+/// Yetki yalnızca Transaction.currentEntitlements'tan okunur: Apple'ın
+/// imzasını telefonda doğrulanmış, süresi geçmemiş ve iade edilmemiş
+/// işlemler. İnternet yokken de telefondaki kayıttan çalışır.
+///
+/// Android sürümü henüz satışta değil; orada abonelik kapalıdır.
 class StoreSubscription implements SubscriptionService {
   final ValueNotifier<bool?> _isPro = ValueNotifier(null);
-  bool _configured = false;
-  Package? _monthly;
+  StreamSubscription<List<PurchaseDetails>>? _updates;
+
+  bool get _supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
   ValueListenable<bool?> get isPro => _isPro;
@@ -38,63 +47,61 @@ class StoreSubscription implements SubscriptionService {
       _isPro.value = true;
       return;
     }
-    final key = AppConfig.revenueCatKey;
-    if (key.isEmpty) {
+    if (!_supported) {
       _isPro.value = false;
       return;
     }
     try {
-      await Purchases.setLogLevel(
-        kDebugMode ? LogLevel.debug : LogLevel.error,
+      InAppPurchaseStoreKitPlatform.registerPlatform();
+      // Yenileme, iade, aile onayı gibi uygulama dışı değişiklikler.
+      _updates = InAppPurchasePlatform.instance.purchaseStream.listen(
+        (_) => unawaited(refresh()),
+        onError: (Object e) => debugPrint('Subscription.updates: $e'),
       );
-      await Purchases.configure(
-        PurchasesConfiguration(key)
-          // Araya girip sahte "abone" cevabı üretenlere karşı imza denetimi.
-          ..entitlementVerificationMode =
-              EntitlementVerificationMode.informational,
-      );
-      Purchases.addCustomerInfoUpdateListener(_apply);
-      _configured = true;
-      // Çevrimdışıyken SDK son bilinen aboneliği verir; açılışı bekletme.
-      _apply(await Purchases.getCustomerInfo()
-          .timeout(const Duration(seconds: 8)));
     } catch (e) {
       debugPrint('Subscription.start: $e');
-      _isPro.value ??= false;
     }
+    await refresh();
+    _isPro.value ??= false;
   }
 
   @override
   Future<String?> monthlyPrice() async {
-    if (!_configured) return null;
+    if (!_supported) return null;
     try {
-      final offerings = await Purchases.getOfferings();
-      _monthly = offerings.current?.monthly;
-      return _monthly?.storeProduct.priceString;
+      final products = await SK2Product.products([AppConfig.monthlyId])
+          .timeout(const Duration(seconds: 20));
+      for (final p in products) {
+        if (p.id == AppConfig.monthlyId) return p.displayPrice;
+      }
     } catch (e) {
       debugPrint('Subscription.monthlyPrice: $e');
-      return null;
     }
+    return null;
   }
 
   @override
   Future<PurchaseOutcome> buy() async {
-    final package = _monthly;
-    if (package == null) return PurchaseOutcome.failed;
+    if (!_supported) return PurchaseOutcome.failed;
     try {
-      final result = await Purchases.purchase(PurchaseParams.package(package));
-      _apply(result.customerInfo);
-      return _isPro.value == true
-          ? PurchaseOutcome.success
-          : PurchaseOutcome.pending;
-    } on PlatformException catch (e) {
-      return switch (PurchasesErrorHelper.getErrorCode(e)) {
-        PurchasesErrorCode.purchaseCancelledError => PurchaseOutcome.cancelled,
-        PurchasesErrorCode.paymentPendingError => PurchaseOutcome.pending,
-        PurchasesErrorCode.productAlreadyPurchasedError =>
-          await restore() ? PurchaseOutcome.success : PurchaseOutcome.failed,
-        _ => PurchaseOutcome.failed,
-      };
+      // Yarım kalmış bir işlem varsa yeni ödeme istemeden onu tamamla.
+      await refresh();
+      if (_isPro.value == true) return PurchaseOutcome.success;
+
+      final result = await SK2Product.purchase(AppConfig.monthlyId);
+      switch (result) {
+        case SK2ProductPurchaseResult.userCancelled:
+          return PurchaseOutcome.cancelled;
+        case SK2ProductPurchaseResult.pending:
+          return PurchaseOutcome.pending;
+        case SK2ProductPurchaseResult.unverified:
+          return PurchaseOutcome.failed;
+        case SK2ProductPurchaseResult.success:
+          await refresh();
+          return _isPro.value == true
+              ? PurchaseOutcome.success
+              : PurchaseOutcome.failed;
+      }
     } catch (e) {
       debugPrint('Subscription.buy: $e');
       return PurchaseOutcome.failed;
@@ -103,28 +110,35 @@ class StoreSubscription implements SubscriptionService {
 
   @override
   Future<bool> restore() async {
-    if (!_configured) return false;
+    if (!_supported) return false;
+    await refresh();
+    if (_isPro.value == true) return true;
     try {
-      _apply(await Purchases.restorePurchases());
+      // Apple hesabıyla eşitler; kullanıcıdan giriş isteyebilir.
+      await AppStore().sync();
     } catch (e) {
       debugPrint('Subscription.restore: $e');
     }
+    await refresh();
     return _isPro.value == true;
   }
 
   @override
   Future<void> refresh() async {
-    if (!_configured) return;
+    if (!_supported || AppConfig.unlocked) return;
     try {
-      _apply(await Purchases.getCustomerInfo());
+      final active = await SK2Transaction.currentEntitlements();
+      _isPro.value = active.any((t) => t.productId == AppConfig.monthlyId);
+      for (final t in await SK2Transaction.unfinishedTransactions()) {
+        await SK2Transaction.finish(int.parse(t.id));
+      }
     } catch (e) {
       debugPrint('Subscription.refresh: $e');
     }
   }
 
-  void _apply(CustomerInfo info) {
-    final entitlement = info.entitlements.active[AppConfig.entitlement];
-    _isPro.value = entitlement != null &&
-        entitlement.verification != VerificationResult.failed;
+  void dispose() {
+    _updates?.cancel();
+    _isPro.dispose();
   }
 }

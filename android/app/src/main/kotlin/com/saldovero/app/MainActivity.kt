@@ -1,6 +1,5 @@
 package com.saldovero.app
 
-import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.android.FlutterActivity
 
-/** Satın alma ekranı bir FragmentActivity ister (RevenueCat). */
-class MainActivity : FlutterFragmentActivity()
+class MainActivity : FlutterActivity()

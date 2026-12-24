@@ -1,24 +1,14 @@
 import 'package:flutter/foundation.dart';
 
-/// Derleme sırasında --dart-define ile verilir. Bunlar RevenueCat'in herkese
-/// açık SDK anahtarlarıdır; gizli anahtar uygulamaya asla girmez.
+/// Uygulamada hiçbir anahtar yoktur: abonelik doğrudan Apple üzerinden yürür.
 abstract final class AppConfig {
-  static const String _iosKey = String.fromEnvironment('REVENUECAT_IOS_KEY');
-  static const String _androidKey =
-      String.fromEnvironment('REVENUECAT_ANDROID_KEY');
-
   /// Abonelik olmadan ekranları görmek için. Yalnızca geliştirme
   /// derlemesinde çalışır, mağaza sürümünde etkisizdir.
   static const bool unlocked =
       kDebugMode && bool.fromEnvironment('UNLOCKED');
 
-  static String get revenueCatKey => switch (defaultTargetPlatform) {
-        TargetPlatform.iOS => _iosKey,
-        TargetPlatform.android => _androidKey,
-        _ => '',
-      };
-
-  static const String entitlement = 'pro';
+  /// App Store Connect'teki aylık aboneliğin ürün kimliği.
+  static const String monthlyId = 'com.saldovero.app.monthly';
 
   static const String termsUrl =
       'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';

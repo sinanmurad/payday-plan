@@ -125,7 +125,7 @@
   "eraseAll": "Al mijn gegevens verwijderen",
   "eraseConfirm": "Je saldo, rekeningen en plan worden van deze telefoon verwijderd. Dit kan niet ongedaan worden gemaakt. Je abonnement wordt niet opgezegd.",
   "privacy1": "Je saldo, salaris en rekeningen staan alleen op deze telefoon. Er is geen account en wij hebben geen server, dus we kunnen ze niet zien.",
-  "privacy2": "Apple of Google regelt je abonnement, samen met RevenueCat. RevenueCat krijgt een willekeurig ID, basisgegevens van je toestel en de status van je aankoop. Je bedragen krijgt het nooit.",
+  "privacy2": "Apple regelt je abonnement en de betaling. De app controleert alleen op deze telefoon of je abonnement actief is. We sturen je bedragen nooit naar Apple.",
   "privacy3": "Als je je gegevens verwijdert in Instellingen, zijn je bedragen weg. Ook als je de app verwijdert.",
   "notAdvice": "De app rekent met de bedragen die jij invult. Het is geen financieel advies.",
   "notifChannel": "Herinneringen voor betaaldag",
