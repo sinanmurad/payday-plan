@@ -1,0 +1,45 @@
+name: payday_plan
+description: Maaş gününe kadar güvenle ne harcayabileceğini gösteren uygulama.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  shared_preferences: ^2.3.0
+  # Abonelik. Satın alma ekranı uygulamanın kendisinde.
+  purchases_flutter: ^12.0.0
+  # Yalnızca telefonun kendi kurduğu hatırlatmalar; sunucu yok.
+  flutter_local_notifications: ^23.0.0
+  timezone: ^0.11.0
+  flutter_timezone: ^5.1.0
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  config:
+    enable-swift-package-manager: false
+  fonts:
+    - family: Hanken
+      fonts:
+        - asset: assets/fonts/HankenGrotesk_400Regular.ttf
+        - asset: assets/fonts/HankenGrotesk_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/HankenGrotesk_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/HankenGrotesk_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/HankenGrotesk_800ExtraBold.ttf
+          weight: 800

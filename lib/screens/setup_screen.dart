@@ -1,0 +1,530 @@
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../engine/day.dart';
+import '../engine/money.dart';
+import '../engine/planner.dart';
+import '../engine/recurrence.dart';
+import '../l10n/app_localizations.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+
+String repeatLabel(AppLocalizations l, Repeat r) => switch (r) {
+      Repeat.once => l.repeatOnce,
+      Repeat.weekly => l.repeatWeekly,
+      Repeat.biweekly => l.repeatBiweekly,
+      Repeat.semimonthly => l.repeatSemimonthly,
+      Repeat.monthly => l.repeatMonthly,
+      Repeat.yearly => l.repeatYearly,
+    };
+
+Future<Day?> pickDay(BuildContext context, {Day? initial, required Day first}) async {
+  final last = first.addDays(366);
+  var start = initial ?? first;
+  if (start < first) start = first;
+  if (start > last) start = last;
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: start.toLocal(),
+    firstDate: first.toLocal(),
+    lastDate: last.toLocal(),
+  );
+  return picked == null ? null : Day.fromLocal(picked);
+}
+
+/// İlk kurulum ve "rakamlarımı değiştir".
+class SetupScreen extends StatefulWidget {
+  const SetupScreen({super.key, this.editing = false});
+  final bool editing;
+
+  @override
+  State<SetupScreen> createState() => _SetupScreenState();
+}
+
+class _SetupScreenState extends State<SetupScreen> {
+  final _balance = TextEditingController();
+  final _paycheck = TextEditingController();
+  final _essentials = TextEditingController();
+  Repeat _repeat = Repeat.biweekly;
+  Day? _nextPay;
+  int? _secondDay;
+  List<Bill> _bills = [];
+  String _currency = 'USD';
+  bool _loaded = false;
+  bool _tried = false;
+  bool _saving = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    final store = AppScope.of(context).store;
+    final d = store.data;
+    if (d == null) {
+      final device = View.of(context).platformDispatcher.locale;
+      _currency = currencyForRegion(device.countryCode, device.languageCode);
+      return;
+    }
+    _currency = d.currency;
+    final m = context.money(_currency);
+    final plan = store.plan!;
+    _balance.text = m.toField(plan.accountNow);
+    _paycheck.text = m.toField(d.paycheck);
+    if (d.essentialsPerWeek > 0) {
+      _essentials.text = m.toField(d.essentialsPerWeek);
+    }
+    _repeat = d.pay.repeat;
+    _secondDay = d.pay.secondDay;
+    _nextPay = d.nextPay > store.today ? d.nextPay : null;
+    _bills = [...d.bills];
+  }
+
+  @override
+  void dispose() {
+    _balance.dispose();
+    _paycheck.dispose();
+    _essentials.dispose();
+    super.dispose();
+  }
+
+  Money get _money => context.money(_currency);
+  Day get _today => AppScope.of(context).store.today;
+
+  int? get _balanceValue => _money.parse(_balance.text);
+  int? get _paycheckValue {
+    final v = _money.parse(_paycheck.text);
+    return v != null && v > 0 ? v : null;
+  }
+
+  int? get _essentialsValue {
+    if (_essentials.text.trim().isEmpty) return 0;
+    final v = _money.parse(_essentials.text);
+    return v != null && v >= 0 ? v : null;
+  }
+
+  Future<void> _changeCurrency() async {
+    final picked = await pickFrom<String>(
+      context,
+      options: supportedCurrencies,
+      selected: _currency,
+      label: (c) {
+        final symbol = context.money(c).symbol;
+        return symbol == c ? c : '$c  $symbol';
+      },
+    );
+    if (picked == null || picked == _currency || !mounted) return;
+    final from = context.money(_currency).unit;
+    final to = context.money(picked).unit;
+    setState(() {
+      // Rakam aynı kalır, yalnızca birimi değişir (kur çevirisi yok).
+      _bills = [
+        for (final b in _bills)
+          if (b.amount * to ~/ from > 0)
+            Bill(
+              id: b.id,
+              name: b.name,
+              amount: b.amount * to ~/ from,
+              due: b.due,
+            ),
+      ];
+      _currency = picked;
+    });
+  }
+
+  Future<void> _pickNextPay() async {
+    final day = await pickDay(
+      context,
+      initial: _nextPay,
+      first: _today.addDays(1),
+    );
+    if (day != null && mounted) setState(() => _nextPay = day);
+  }
+
+  Future<void> _pickRepeat() async {
+    final r = await pickFrom<Repeat>(
+      context,
+      options: const [
+        Repeat.weekly,
+        Repeat.biweekly,
+        Repeat.semimonthly,
+        Repeat.monthly,
+      ],
+      selected: _repeat,
+      label: (r) => repeatLabel(context.l10n, r),
+    );
+    if (r != null && mounted) setState(() => _repeat = r);
+  }
+
+  Future<void> _pickSecondDay() async {
+    final d = await pickFrom<int>(
+      context,
+      options: [for (var i = 1; i <= 31; i++) i],
+      selected: _secondDay,
+      label: (i) => '$i',
+    );
+    if (d != null && mounted) setState(() => _secondDay = d);
+  }
+
+  Future<void> _editBill([Bill? bill, String? name]) async {
+    final result = await showFormSheet<_BillResult>(
+      context,
+      _BillSheet(
+        bill: bill,
+        initialName: name,
+        money: _money,
+        today: _today,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      final saved = result.bill;
+      final i = bill == null ? -1 : _bills.indexWhere((b) => b.id == bill.id);
+      if (saved == null) {
+        if (i >= 0) _bills.removeAt(i);
+      } else if (i >= 0) {
+        _bills[i] = saved;
+      } else {
+        _bills.add(saved);
+      }
+    });
+  }
+
+  bool get _secondDayMissing =>
+      _repeat == Repeat.semimonthly &&
+      (_secondDay == null || _secondDay == _nextPay?.day);
+
+  Future<void> _save() async {
+    setState(() => _tried = true);
+    final balance = _balanceValue;
+    final paycheck = _paycheckValue;
+    final essentials = _essentialsValue;
+    final next = _nextPay;
+    if (balance == null ||
+        paycheck == null ||
+        essentials == null ||
+        next == null ||
+        _secondDayMissing ||
+        _saving) {
+      return;
+    }
+    _saving = true;
+    FocusScope.of(context).unfocus();
+    final navigator = Navigator.of(context);
+    await AppScope.read(context).store.saveSetup(
+          currency: _currency,
+          balance: balance,
+          paycheck: paycheck,
+          pay: Recurrence(
+            _repeat,
+            next,
+            secondDay: _repeat == Repeat.semimonthly ? _secondDay : null,
+          ),
+          essentialsPerWeek: essentials,
+          bills: _bills,
+        );
+    _saving = false;
+    if (widget.editing) navigator.popUntil((r) => r.isFirst);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = _money;
+    final dates = context.dates;
+    final today = _today;
+    final sorted = [
+      for (final b in _bills) (bill: b, next: nextDue(b, today)),
+    ]..sort((a, b) => (a.next ?? a.bill.due.anchor)
+        .compareTo(b.next ?? b.bill.due.anchor));
+
+    return PageFrame(
+      top: Row(
+        children: [
+          if (widget.editing) const BackRow(),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: _changeCurrency,
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.expand_more_rounded, size: 20),
+            label: Text(_currency),
+          ),
+        ],
+      ),
+      bottom: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            l.privacyLine,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: AppColors.muted),
+          ),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: Text(
+            widget.editing ? l.save : l.checkPaydays,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+      children: [
+        Heading(l.setupTitle),
+        MoneyField(
+          label: l.balanceLabel,
+          controller: _balance,
+          money: m,
+          allowNegative: true,
+          error: _tried && _balanceValue == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        MoneyField(
+          label: l.paycheckLabel,
+          controller: _paycheck,
+          money: m,
+          error: _tried && _paycheckValue == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        PickerField(
+          label: l.howOftenLabel,
+          value: repeatLabel(l, _repeat),
+          onTap: _pickRepeat,
+        ),
+        PickerField(
+          label: l.nextPaydayLabel,
+          value: _nextPay == null ? l.pickDate : dates.long(_nextPay!),
+          placeholder: _nextPay == null,
+          error: _tried && _nextPay == null ? l.errDate : null,
+          onTap: _pickNextPay,
+        ),
+        if (_repeat == Repeat.semimonthly)
+          PickerField(
+            label: l.secondPaydayLabel,
+            value: _secondDay == null ? l.pickDate : '$_secondDay',
+            placeholder: _secondDay == null,
+            error: _tried && _secondDayMissing ? l.errDate : null,
+            onTap: _pickSecondDay,
+          ),
+        MoneyField(
+          label: l.essentialsLabel,
+          controller: _essentials,
+          money: m,
+          error: _tried && _essentialsValue == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Heading(l.yourBills, size: 20)),
+                TextButton(
+                  onPressed: () => _editBill(),
+                  child: Text(l.addBill),
+                ),
+              ],
+            ),
+            if (_bills.isEmpty) ...[
+              Text(
+                l.noBills,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.4,
+                  color: AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
+            if (_bills.isNotEmpty)
+              Panel(
+                children: [
+                  for (final (i, e) in sorted.indexed)
+                    AmountRow(
+                      first: i == 0,
+                      label: '${e.bill.name}, '
+                          '${dates.short(e.next ?? e.bill.due.anchor)}',
+                      amount: m.format(e.bill.amount),
+                      onTap: () => _editBill(e.bill),
+                    ),
+                ],
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final name in [
+                  l.billRent,
+                  l.billPhone,
+                  l.billElectric,
+                  l.billInternet,
+                  l.billInsurance,
+                  l.billLoan,
+                ])
+                  if (!_bills.any((b) => b.name == name))
+                    ActionChip(
+                      avatar: const Icon(Icons.add_rounded, size: 18),
+                      label: Text(name),
+                      onPressed: () => _editBill(null, name),
+                    ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Bugünden itibaren ilk ödeme günü; tek seferlik ve geçmişse null.
+Day? nextDue(Bill bill, Day today) => bill.due.firstAfter(today.addDays(-1));
+
+class _BillResult {
+  const _BillResult(this.bill);
+
+  /// null: silindi.
+  final Bill? bill;
+}
+
+class _BillSheet extends StatefulWidget {
+  const _BillSheet({
+    required this.bill,
+    required this.initialName,
+    required this.money,
+    required this.today,
+  });
+
+  final Bill? bill;
+  final String? initialName;
+  final Money money;
+  final Day today;
+
+  @override
+  State<_BillSheet> createState() => _BillSheetState();
+}
+
+class _BillSheetState extends State<_BillSheet> {
+  late final _name = TextEditingController(
+    text: widget.bill?.name ?? widget.initialName ?? '',
+  );
+  late final _amount = TextEditingController(
+    text: widget.bill == null ? '' : widget.money.toField(widget.bill!.amount),
+  );
+  late Repeat _repeat = widget.bill?.due.repeat ?? Repeat.monthly;
+  late Day? _date =
+      widget.bill == null ? null : nextDue(widget.bill!, widget.today);
+  late final Day? _originalDate = _date;
+  bool _tried = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  int? get _value {
+    final v = widget.money.parse(_amount.text);
+    return v != null && v > 0 ? v : null;
+  }
+
+  void _save() {
+    setState(() => _tried = true);
+    final name = _name.text.trim();
+    final amount = _value;
+    final date = _date;
+    if (name.isEmpty || amount == null || date == null) return;
+    final old = widget.bill;
+    // Tarih ve sıklık aynıysa ilk tarihi koru (31'i 28 yapmasın).
+    final due =
+        old != null && date == _originalDate && _repeat == old.due.repeat
+            ? old.due
+            : Recurrence(_repeat, date);
+    Navigator.of(context).pop(
+      _BillResult(
+        Bill(
+          id: old?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+          name: name,
+          amount: amount,
+          due: due,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Heading(widget.bill == null ? l.addBill : l.changeBill, size: 24),
+        Labeled(
+          label: l.billName,
+          child: TextField(
+            controller: _name,
+            maxLength: 30,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l.billRent,
+              errorText:
+                  _tried && _name.text.trim().isEmpty ? l.errName : null,
+            ),
+          ),
+        ),
+        MoneyField(
+          label: l.billAmount,
+          controller: _amount,
+          money: widget.money,
+          autofocus: widget.initialName != null,
+          error: _tried && _value == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        PickerField(
+          label: l.billDue,
+          value: _date == null ? l.pickDate : context.dates.long(_date!),
+          placeholder: _date == null,
+          error: _tried && _date == null ? l.errDate : null,
+          onTap: () async {
+            final d = await pickDay(
+              context,
+              initial: _date,
+              first: widget.today,
+            );
+            if (d != null && mounted) setState(() => _date = d);
+          },
+        ),
+        PickerField(
+          label: l.howOftenLabel,
+          value: repeatLabel(l, _repeat),
+          onTap: () async {
+            final r = await pickFrom<Repeat>(
+              context,
+              options: const [
+                Repeat.monthly,
+                Repeat.weekly,
+                Repeat.biweekly,
+                Repeat.yearly,
+                Repeat.once,
+              ],
+              selected: _repeat,
+              label: (r) => repeatLabel(l, r),
+            );
+            if (r != null && mounted) setState(() => _repeat = r);
+          },
+        ),
+        FilledButton(onPressed: _save, child: Text(l.save)),
+        if (widget.bill != null)
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.warnText),
+            onPressed: () =>
+                Navigator.of(context).pop(const _BillResult(null)),
+            child: Text(l.delete),
+          ),
+      ],
+    );
+  }
+}

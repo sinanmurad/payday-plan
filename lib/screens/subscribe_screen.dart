@@ -1,0 +1,240 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../app_scope.dart';
+import '../config.dart';
+import '../services/subscription_service.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'privacy_screen.dart';
+
+bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+
+Future<void> openTerms() => launchUrl(
+      Uri.parse(_isAndroid
+          ? 'https://play.google.com/about/play-terms/'
+          : AppConfig.termsUrl),
+      mode: LaunchMode.externalApplication,
+    );
+
+/// Satın alma ekranı. Fiyat, denemenin olmadığı, yenileme ve iptal düğmenin
+/// hemen üstünde açıkça yazar.
+class SubscribeScreen extends StatefulWidget {
+  const SubscribeScreen({super.key});
+
+  @override
+  State<SubscribeScreen> createState() => _SubscribeScreenState();
+}
+
+class _SubscribeScreenState extends State<SubscribeScreen> {
+  String? _price;
+  bool _loading = true;
+  bool _busy = false;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final service = AppScope.read(context).subscription;
+    final price = await service.monthlyPrice();
+    if (!mounted) return;
+    setState(() {
+      _price = price;
+      _loading = false;
+    });
+  }
+
+  void _retry() {
+    setState(() => _loading = true);
+    _load();
+  }
+
+  Future<void> _buy() async {
+    setState(() => _busy = true);
+    final outcome = await AppScope.read(context).subscription.buy();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final l = context.l10n;
+    switch (outcome) {
+      case PurchaseOutcome.success:
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      case PurchaseOutcome.pending:
+        showNote(context, l.purchasePending);
+      case PurchaseOutcome.failed:
+        showNote(context, l.purchaseFailed);
+      case PurchaseOutcome.cancelled:
+        break;
+    }
+  }
+
+  Future<void> _restore() async {
+    setState(() => _busy = true);
+    final ok = await AppScope.read(context).subscription.restore();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    } else {
+      showNote(context, context.l10n.restoreNone);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final price = _price;
+    final link = TextButton.styleFrom(
+      foregroundColor: AppColors.onDeepMuted,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      textStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        decoration: TextDecoration.underline,
+      ),
+    );
+    return PageFrame(
+      background: AppColors.deep,
+      top: const BackRow(color: Colors.white, close: true),
+      gap: 22,
+      bottom: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: _loading
+              ? const SizedBox(
+                  height: 150,
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 14,
+                  children: price == null
+                      ? [
+                          Text(
+                            l.storeUnavailable,
+                            style: const TextStyle(fontSize: 16, height: 1.4),
+                          ),
+                          FilledButton(
+                            onPressed: _retry,
+                            child: Text(l.tryAgain),
+                          ),
+                        ]
+                      : [
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.end,
+                            spacing: 8,
+                            children: [
+                              Text(
+                                price,
+                                style: const TextStyle(
+                                  fontSize: 40,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -1,
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Text(
+                                  l.perMonth,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            l.paywallTerms(
+                              price,
+                              _isAndroid ? 'Google Play' : 'App Store',
+                            ),
+                            style: const TextStyle(fontSize: 16, height: 1.4),
+                          ),
+                          FilledButton(
+                            onPressed: _busy ? null : _buy,
+                            child: _busy
+                                ? const SizedBox.square(
+                                    dimension: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 3,
+                                    ),
+                                  )
+                                : Text(
+                                    l.subscribeFor(price),
+                                    textAlign: TextAlign.center,
+                                  ),
+                          ),
+                        ],
+                ),
+        ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            TextButton(
+              style: link,
+              onPressed: _busy ? null : _restore,
+              child: Text(l.restore),
+            ),
+            TextButton(
+              style: link,
+              onPressed: openTerms,
+              child: Text(l.terms),
+            ),
+            TextButton(
+              style: link,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const PrivacyScreen()),
+              ),
+              child: Text(l.privacy),
+            ),
+          ],
+        ),
+      ],
+      children: [
+        Heading(l.paywallTitle, size: 36, color: Colors.white),
+        for (final (title, body) in [
+          (l.benefit1, l.benefit1Body),
+          (l.benefit2, l.benefit2Body),
+          (l.benefit3, l.benefit3Body),
+        ])
+          MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    height: 1.35,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  body,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    height: 1.35,
+                    color: AppColors.onDeepMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

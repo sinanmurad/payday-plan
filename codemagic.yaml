@@ -1,0 +1,55 @@
+# iOS TestFlight. Ücretli: yalnızca elle ve smd'nin onayıyla başlatılır.
+#
+# Codemagic'te bir kez yapılacaklar:
+# 1. "payday_secrets" ortam grubunda REVENUECAT_IOS_KEY (herkese açık SDK anahtarı).
+# 2. App Store Connect API bağlantısı (adı: Codemagic).
+# 3. App Store Connect'te com.paydayplan.app paket kimliği.
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - payday_secrets
+      vars:
+        BUNDLE_ID: "com.paydayplan.app"
+    integrations:
+      app_store_connect: Codemagic
+    scripts:
+      - name: Key check
+        script: |
+          case "$REVENUECAT_IOS_KEY" in
+            appl_*) ;;
+            *) echo "REVENUECAT_IOS_KEY yok ya da herkese açık iOS anahtarı değil"; exit 1 ;;
+          esac
+      - name: Packages
+        script: flutter pub get
+      - name: Checks
+        script: |
+          flutter gen-l10n
+          dart run tool/preflight.dart --strict
+          flutter analyze
+          flutter test
+      - name: Signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build
+        script: |
+          flutter build ipa --release \
+            --build-number=$(($(date +%s) / 60)) \
+            --dart-define=REVENUECAT_IOS_KEY="$REVENUECAT_IOS_KEY" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

@@ -1,0 +1,73 @@
+# Ücretsiz kontrol. Codemagic'e build göndermez.
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # yalnızca ci-report dalına ekran görüntüsü ve sonuç yazar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Fonts for screenshots
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk
+          mkdir -p build/test_fonts report
+          cp /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf build/test_fonts/1.ttf
+          cp /usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf build/test_fonts/2.ttf
+          cp /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc build/test_fonts/3.ttc
+      - name: Checks
+        run: |
+          set +e
+          ok=0
+          run() { echo "== $1" | tee -a report/log.txt; shift; "$@" > out.txt 2>&1; c=$?; tail -c 60000 out.txt | tee -a report/log.txt; echo "exit $c" | tee -a report/log.txt; [ $c -ne 0 ] && ok=1; }
+          flutter --version > report/log.txt
+          run "pub get" flutter pub get
+          run "l10n" flutter gen-l10n
+          run "preflight" dart tool/preflight.dart --strict
+          run "analyze" flutter analyze
+          run "test" flutter test --reporter expanded --no-color
+          cp pubspec.lock report/ 2>/dev/null
+          cp -r build/screens report/ 2>/dev/null
+          exit $ok
+      - name: Publish report
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          cd report
+          git init -q -b ci-report
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          echo "${{ github.sha }}" > commit.txt
+          git add -A && git commit -qm "report ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-report
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter build apk --debug

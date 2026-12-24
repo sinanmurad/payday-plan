@@ -1,0 +1,408 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app_scope.dart';
+import '../engine/money.dart';
+import '../theme.dart';
+
+/// Kayan içerik + altta sabit düğmeler. Büyük yazı boyutunda da taşmaz.
+class PageFrame extends StatelessWidget {
+  const PageFrame({
+    super.key,
+    required this.children,
+    this.bottom = const [],
+    this.background = AppColors.ground,
+    this.gap = 20,
+    this.top,
+  });
+
+  final List<Widget> children;
+  final List<Widget> bottom;
+  final Color background;
+  final double gap;
+
+  /// Geri / kapat / ayarlar satırı.
+  final Widget? top;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = background.computeLuminance() < 0.3;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (top != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: SizedBox(width: double.infinity, child: top),
+                ),
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding:
+                      EdgeInsets.fromLTRB(24, top == null ? 20 : 4, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: gap,
+                    children: children,
+                  ),
+                ),
+              ),
+              if (bottom.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 6,
+                    children: bottom,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class BackRow extends StatelessWidget {
+  const BackRow({super.key, this.color = AppColors.ink, this.close = false});
+  final Color color;
+  final bool close;
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: IconButton(
+          tooltip: close
+              ? MaterialLocalizations.of(context).closeButtonTooltip
+              : MaterialLocalizations.of(context).backButtonTooltip,
+          color: color,
+          iconSize: 26,
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded),
+        ),
+      );
+}
+
+class Heading extends StatelessWidget {
+  const Heading(this.text, {super.key, this.size = 32, this.color});
+  final String text;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: size,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -size * 0.02,
+            color: color,
+          ),
+        ),
+      );
+}
+
+class Panel extends StatelessWidget {
+  const Panel({super.key, required this.children, this.color = Colors.white});
+  final List<Widget> children;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      );
+}
+
+/// "Kira, 1 Şubat ........ −$1.420"
+class AmountRow extends StatelessWidget {
+  const AmountRow({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.first = false,
+    this.total = false,
+    this.onTap,
+    this.lineColor = AppColors.line,
+    this.totalLine = AppColors.ink,
+    this.amountColor,
+    this.actionIcon = Icons.edit_outlined,
+  });
+
+  final String label;
+  final String amount;
+  final bool first;
+  final bool total;
+  final VoidCallback? onTap;
+  final Color lineColor;
+  final Color totalLine;
+  final Color? amountColor;
+  final IconData actionIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = Container(
+      margin: const EdgeInsets.symmetric(horizontal: 18),
+      constraints: const BoxConstraints(minHeight: 46),
+      decoration: BoxDecoration(
+        border: first
+            ? null
+            : Border(
+                top: BorderSide(
+                  color: total ? totalLine : lineColor,
+                  width: total ? 2 : 1,
+                ),
+              ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: total ? 17 : 16,
+                fontWeight: total ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            amount,
+            style: TextStyle(
+              fontSize: total ? 17 : 16,
+              fontWeight: FontWeight.w700,
+              color: amountColor,
+            ),
+          ),
+          if (onTap != null) ...[
+            const SizedBox(width: 8),
+            Icon(actionIcon, size: 18, color: AppColors.muted),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return MergeSemantics(child: row);
+    return InkWell(onTap: onTap, child: MergeSemantics(child: row));
+  }
+}
+
+class Labeled extends StatelessWidget {
+  const Labeled({super.key, required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.muted,
+            ),
+          ),
+          child,
+        ],
+      );
+}
+
+class MoneyField extends StatelessWidget {
+  const MoneyField({
+    super.key,
+    required this.label,
+    required this.controller,
+    required this.money,
+    this.error,
+    this.autofocus = false,
+    this.allowNegative = false,
+    this.onChanged,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final Money money;
+  final String? error;
+  final bool autofocus;
+  final bool allowNegative;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Labeled(
+        label: label,
+        child: Semantics(
+          label: label,
+          child: TextField(
+            controller: controller,
+            autofocus: autofocus,
+            onChanged: onChanged,
+            textDirection: TextDirection.ltr,
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: money.digits > 0,
+              signed: allowNegative,
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                RegExp('[0-9٠-٩۰-۹０-９.,٫٬ −-]'),
+              ),
+              LengthLimitingTextInputFormatter(16),
+            ],
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+              prefixText: '${money.symbol} ',
+              prefixStyle: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.muted,
+              ),
+              errorText: error,
+              errorMaxLines: 2,
+            ),
+          ),
+        ),
+      );
+}
+
+/// Metin kutusu gibi görünen seçici (tarih, sıklık, para birimi).
+class PickerField extends StatelessWidget {
+  const PickerField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.placeholder = false,
+    this.error,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  final bool placeholder;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => Labeled(
+        label: label,
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: InputDecorator(
+              decoration: InputDecoration(errorText: error, errorMaxLines: 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: placeholder ? AppColors.muted : null,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.expand_more_rounded, color: AppColors.muted),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Kısa listeden seçim.
+Future<T?> pickFrom<T>(
+  BuildContext context, {
+  required List<T> options,
+  required T? selected,
+  required String Function(T) label,
+}) =>
+    showModalBottomSheet<T>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: options.length > 7,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 12),
+          children: [
+            for (final o in options)
+              ListTile(
+                title: Text(
+                  label(o),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                trailing: o == selected
+                    ? const Icon(Icons.check_rounded, color: AppColors.green)
+                    : null,
+                selected: o == selected,
+                onTap: () => Navigator.of(context).pop(o),
+              ),
+          ],
+        ),
+      ),
+    );
+
+/// Klavyeyle birlikte yukarı kayan alt sayfa.
+Future<T?> showFormSheet<T>(BuildContext context, Widget child) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: child,
+          ),
+        ),
+      ),
+    );
+
+void showNote(BuildContext context, String text,
+    {String? action, VoidCallback? onAction}) {
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        persist: false,
+        action: action == null
+            ? null
+            : SnackBarAction(label: action, onPressed: onAction ?? () {}),
+      ),
+    );
+}
+
+extension SheetMoney on BuildContext {
+  /// Kayıtlı para birimiyle.
+  Money get planMoney =>
+      money(AppScope.of(this).store.data?.currency ?? 'USD');
+}

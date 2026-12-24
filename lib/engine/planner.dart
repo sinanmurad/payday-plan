@@ -1,0 +1,335 @@
+import 'day.dart';
+import 'recurrence.dart';
+
+/// UYGULAMANIN KALBİ — bütün rakamlar buradan çıkar.
+///
+/// Kural seti:
+///  1. Zaman, maaştan maaşa dönemlere bölünür. 0. dönem bugünden bir sonraki
+///     maaşa kadardır ve hesaptaki parayla başlar; sonrakiler maaşla başlar.
+///  2. Her dönemden önce o dönemin faturaları ve market/yakıt parası ayrılır.
+///     Kalan artı ise "serbest", eksi ise "açık"tır.
+///  3. Gelmemiş maaş hiçbir zaman harcanabilir sayılmaz.
+///  4. Kullanıcı bir açığı kapatmayı kabul ederse para, açığa en yakın önceki
+///     dönemden geriye doğru ayrılır. Ayrılan para serbestten düşer.
+///  5. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
+///
+/// Bütün tutarlar para biriminin en küçük birimiyle (kuruş/cent) tamsayıdır.
+
+class Bill {
+  const Bill({
+    required this.id,
+    required this.name,
+    required this.amount,
+    required this.due,
+  });
+
+  final String id;
+  final String name;
+  final int amount;
+  final Recurrence due;
+
+  Map<String, Object?> toJson() =>
+      {'id': id, 'name': name, 'amount': amount, 'due': due.toJson()};
+
+  static Bill? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    final name = json['name'];
+    final amount = json['amount'];
+    final due = Recurrence.tryParse(json['due']);
+    if (id is! String || name is! String || amount is! int || amount <= 0) {
+      return null;
+    }
+    return due == null
+        ? null
+        : Bill(id: id, name: name, amount: amount, due: due);
+  }
+}
+
+/// Faturanın belirli bir tarihteki ödemesi.
+class DueBill {
+  const DueBill(this.bill, this.date);
+
+  final Bill bill;
+  final Day date;
+
+  String get key => keyOf(bill.id, date);
+  static String keyOf(String billId, Day date) => '$billId|$date';
+}
+
+class PlanInput {
+  const PlanInput({
+    required this.balance,
+    required this.asOf,
+    required this.paycheck,
+    required this.pay,
+    required this.nextPay,
+    this.delayedTo,
+    this.essentialsPerWeek = 0,
+    this.spentEssentials = 0,
+    this.spentOther = 0,
+    this.bills = const [],
+    this.paid = const {},
+    this.accepted = const [],
+  });
+
+  /// Kullanıcının [asOf] günü bildirdiği bakiye (eksi olabilir).
+  final int balance;
+  final Day asOf;
+
+  final int paycheck;
+  final Recurrence pay;
+
+  /// Henüz onaylanmamış ilk maaşın takvimdeki günü.
+  final Day nextPay;
+
+  /// Maaş gecikti denirse beklenen yeni gün.
+  final Day? delayedTo;
+
+  final int essentialsPerWeek;
+
+  /// [asOf]'tan beri "Bir şey harcadım" ile girilenler.
+  final int spentEssentials;
+  final int spentOther;
+
+  final List<Bill> bills;
+
+  /// Bakiyeden zaten çıkmış ödemelerin anahtarları.
+  final Set<String> paid;
+
+  /// Kapatılması kabul edilen açıklar: dönemin maaş günü, kabul sırasıyla.
+  final List<Day> accepted;
+}
+
+class Period {
+  Period._({
+    required this.index,
+    required this.key,
+    required this.start,
+    required this.end,
+    required this.income,
+    required this.bills,
+    required this.essentials,
+  });
+
+  final int index;
+
+  /// Takvimdeki maaş günü (gecikse bile değişmez). 0. dönemde anlamsızdır.
+  final Day key;
+  final Day start;
+
+  /// Sonraki maaş günü (hariç).
+  final Day end;
+
+  /// 0. dönemde kullanılabilir bakiye, sonrakilerde maaş.
+  final int income;
+  final List<DueBill> bills;
+  final int essentials;
+
+  int get billsTotal => bills.fold(0, (sum, b) => sum + b.bill.amount);
+  int get surplus => income - billsTotal - essentials;
+
+  int _held = 0;
+  int _covered = 0;
+
+  /// Bu dönemin parasından sonraki açıklar için ayrılan.
+  int get held => _held;
+
+  /// Bu dönemin açığına önceki dönemlerden gelen.
+  int get covered => _covered;
+
+  int get gap => surplus < 0 ? -surplus : 0;
+  int get openGap => gap - _covered;
+  int get free => (surplus > 0 ? surplus : 0) - _held;
+
+  /// Paranın yetmediği faturalar, vade sırasıyla.
+  List<DueBill> get unpaidBills {
+    var left = income - essentials + _covered;
+    final result = <DueBill>[];
+    for (final b in bills) {
+      left -= b.bill.amount;
+      if (left < 0) result.add(b);
+    }
+    return result;
+  }
+}
+
+class HoldStep {
+  const HoldStep(this.from, this.amount);
+  final Period from;
+  final int amount;
+}
+
+class Fix {
+  const Fix(this.target, this.steps);
+
+  final Period target;
+
+  /// Tarih sırasıyla hangi maaştan ne kadar ayrılacağı.
+  final List<HoldStep> steps;
+
+  int get total => steps.fold(0, (sum, s) => sum + s.amount);
+  int get stillShort => target.openGap - total;
+}
+
+class Plan {
+  Plan._(this.input, this.today, this.periods, this.passedBills);
+
+  final PlanInput input;
+  final Day today;
+  final List<Period> periods;
+
+  /// Vadesi geçmiş, ödendiği varsayılan faturalar (son bakiyeden beri).
+  final List<DueBill> passedBills;
+
+  Period get current => periods.first;
+  Day get nextPayday => current.end;
+
+  /// Maaş günü geldi: kullanıcı hesabını doğrulamadan yeni dönem açılmaz.
+  bool get paydayDue => today >= nextPayday;
+
+  int get daysLeft {
+    final d = today.daysUntil(nextPayday);
+    return d < 1 ? 1 : d;
+  }
+
+  int get safeToSpend => current.free;
+  int get perDay => safeToSpend ~/ daysLeft;
+
+  List<DueBill> get upcomingBills =>
+      current.bills.where((b) => b.date >= today).toList();
+
+  /// Hesapta şu an olması beklenen para.
+  int get accountNow =>
+      current.income - passedBills.fold(0, (sum, b) => sum + b.bill.amount);
+
+  /// Maaş günü ekranındaki öneri: gelen maaşlar eklenmiş, vadesi geçen
+  /// faturalar düşülmüş tahmini bakiye.
+  int get estimatedBalance {
+    var total = accountNow;
+    for (final p in periods.skip(1)) {
+      if (p.start > today) break;
+      total += p.income;
+      for (final b in p.bills) {
+        if (b.date < today) total -= b.bill.amount;
+      }
+    }
+    return total;
+  }
+
+  List<Period> get openGaps => periods.where((p) => p.openGap > 0).toList();
+
+  Period? periodFor(Day key) {
+    for (final p in periods.skip(1)) {
+      if (p.key == key) return p;
+    }
+    return null;
+  }
+
+  /// [target] açığı kabul edilirse ne ayrılır. Planı değiştirmez.
+  Fix fixFor(Period target) => Fix(target, _allocate(target));
+
+  /// Kabul edilmiş açık için ayrılanlar.
+  final Map<Day, List<HoldStep>> acceptedSteps = {};
+
+  List<HoldStep> _allocate(Period target) {
+    var need = target.openGap;
+    final steps = <HoldStep>[];
+    for (var i = target.index - 1; i >= 0 && need > 0; i--) {
+      final free = periods[i].free;
+      if (free <= 0) continue;
+      final take = free < need ? free : need;
+      steps.insert(0, HoldStep(periods[i], take));
+      need -= take;
+    }
+    return steps;
+  }
+
+  static const int horizonDays = 60;
+  static const int _maxPeriods = 12;
+
+  static Plan build(PlanInput input, Day today) {
+    // Maaş günleri: ilki gecikmiş olabilir, sonrakiler takvimden.
+    final keys = <Day>[input.nextPay];
+    final dates = <Day>[
+      input.delayedTo != null && input.delayedTo! > input.nextPay
+          ? input.delayedTo!
+          : input.nextPay,
+    ];
+    final horizon = today.addDays(horizonDays);
+    while (keys.length < _maxPeriods &&
+        (keys.length < 3 || dates.last < horizon)) {
+      final next = input.pay.firstAfter(keys.last);
+      if (next == null) break;
+      keys.add(next);
+      dates.add(next > dates.last ? next : dates.last.addDays(1));
+    }
+
+    List<DueBill> dueIn(Day from, Day to) {
+      final list = <DueBill>[
+        for (final bill in input.bills)
+          for (final date in bill.due.between(from, to))
+            if (!input.paid.contains(DueBill.keyOf(bill.id, date)))
+              DueBill(bill, date),
+      ];
+      list.sort((a, b) {
+        final byDate = a.date.compareTo(b.date);
+        return byDate != 0 ? byDate : a.bill.id.compareTo(b.bill.id);
+      });
+      return list;
+    }
+
+    final firstBudget = _essentials(
+      input.essentialsPerWeek,
+      input.asOf.daysUntil(dates.first),
+    );
+    final essentialsLeft = firstBudget - input.spentEssentials;
+    final firstBills = dueIn(input.asOf, dates.first);
+
+    final periods = <Period>[
+      Period._(
+        index: 0,
+        key: input.asOf,
+        start: input.asOf,
+        end: dates.first,
+        income: input.balance - input.spentEssentials - input.spentOther,
+        bills: firstBills,
+        essentials: essentialsLeft > 0 ? essentialsLeft : 0,
+      ),
+      for (var i = 0; i + 1 < dates.length; i++)
+        Period._(
+          index: i + 1,
+          key: keys[i],
+          start: dates[i],
+          end: dates[i + 1],
+          income: input.paycheck,
+          bills: dueIn(dates[i], dates[i + 1]),
+          essentials: _essentials(
+            input.essentialsPerWeek,
+            dates[i].daysUntil(dates[i + 1]),
+          ),
+        ),
+    ];
+
+    final plan = Plan._(
+      input,
+      today,
+      periods,
+      firstBills.where((b) => b.date < today).toList(),
+    );
+    for (final key in input.accepted) {
+      final target = plan.periodFor(key);
+      if (target == null || target.openGap <= 0) continue;
+      final steps = plan._allocate(target);
+      for (final step in steps) {
+        step.from._held += step.amount;
+        target._covered += step.amount;
+      }
+      plan.acceptedSteps[key] = steps;
+    }
+    return plan;
+  }
+
+  static int _essentials(int perWeek, int days) =>
+      days <= 0 ? 0 : (perWeek * days + 6) ~/ 7;
+}
