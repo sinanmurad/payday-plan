@@ -49,8 +49,8 @@ workflows:
   # Uygulama derlemez. STEP (sırayla): inspect | bundle | setup | attach
   store:
     name: Store setup
-    max_build_duration: 40
-    instance_type: linux_x2
+    max_build_duration: 25
+    instance_type: mac_mini_m2
     environment:
       vars:
         STEP: bundle inspect
