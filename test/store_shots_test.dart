@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:payday_plan/app_scope.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/recurrence.dart';
@@ -65,7 +66,10 @@ Future<ui.Image> _capture(WidgetTester t, double ratio) async =>
 
 void main() {
   const on = bool.fromEnvironment('STORE_SHOTS');
-  setUpAll(_fonts);
+  setUpAll(() async {
+    await initializeDateFormatting();
+    await _fonts();
+  });
 
   for (final lang in _money.keys) {
     testWidgets('mağaza görselleri $lang', skip: !on, (t) async {
