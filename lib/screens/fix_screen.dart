@@ -59,6 +59,9 @@ class FixScreen extends StatelessWidget {
       title = gapTitle(context, plan, period);
     } else if (accepted) {
       title = remaining == 0 ? l.heldTitle(end) : l.heldPartTitle(m.format(total));
+    } else if (steps.length > 1 && steps.first.from.index == 0) {
+      // Hem eldeki paradan hem sonraki maaşlardan.
+      title = l.holdButton(m.format(total));
     } else if (steps.length > 1) {
       title = l.fixTitleMany(m.format(total));
     } else if (steps.single.from.index == 0) {
