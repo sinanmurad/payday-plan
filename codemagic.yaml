@@ -26,10 +26,9 @@ workflows:
         script: flutter pub get
       - name: Checks
         script: |
+          # Test ve analiz ücretsiz GitHub kontrolünde yapılır; burada dakika yakmasın.
           flutter gen-l10n
           dart run tool/preflight.dart --strict
-          flutter analyze --no-fatal-infos
-          flutter test
       - name: Signing
         script: |
           xcode-project use-profiles
