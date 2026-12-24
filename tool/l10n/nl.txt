@@ -1,4 +1,4 @@
-appTitle=Payday Plan
+appTitle=Saldovero
 setupTitle=Wanneer krijg je geld, en wat moet je betalen?
 balanceLabel=Nu op je rekening
 paycheckLabel=Elk salaris

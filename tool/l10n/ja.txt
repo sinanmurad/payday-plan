@@ -1,4 +1,4 @@
-appTitle=Payday Plan
+appTitle=Saldovero
 setupTitle=給料日はいつ？支払いは何がありますか？
 balanceLabel=現在の口座残高
 paycheckLabel=1回の給料

@@ -1,4 +1,4 @@
-package com.paydayplan.app
+package com.saldovero.app
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

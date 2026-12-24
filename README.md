@@ -1,4 +1,4 @@
-# Payday Plan (geçici ad)
+# Saldovero
 
 Maaş gününe kadar güvenle ne harcanabileceğini gösteren, aylık abonelikli mobil uygulama.
 

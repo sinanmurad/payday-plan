@@ -1,4 +1,4 @@
-appTitle=Payday Plan
+appTitle=Saldovero
 setupTitle=Quand êtes-vous payé, et que devez-vous régler ?
 balanceLabel=Sur votre compte maintenant
 paycheckLabel=Chaque paie

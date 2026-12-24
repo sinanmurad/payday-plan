@@ -3,7 +3,7 @@
 # Codemagic'te bir kez yapılacaklar:
 # 1. "payday_secrets" ortam grubunda REVENUECAT_IOS_KEY (herkese açık SDK anahtarı).
 # 2. App Store Connect API bağlantısı (adı: Codemagic).
-# 3. App Store Connect'te com.paydayplan.app paket kimliği.
+# 3. App Store Connect'te com.saldovero.app paket kimliği.
 workflows:
   ios-testflight:
     name: iOS TestFlight
@@ -16,7 +16,7 @@ workflows:
       groups:
         - payday_secrets
       vars:
-        BUNDLE_ID: "com.paydayplan.app"
+        BUNDLE_ID: "com.saldovero.app"
     integrations:
       app_store_connect: Codemagic
     scripts:
@@ -43,6 +43,7 @@ workflows:
       - name: Build
         script: |
           flutter build ipa --release \
+            --obfuscate --split-debug-info=build/symbols \
             --build-number=$(($(date +%s) / 60)) \
             --dart-define=REVENUECAT_IOS_KEY="$REVENUECAT_IOS_KEY" \
             --export-options-plist=/Users/builder/export_options.plist

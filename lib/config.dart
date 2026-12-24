@@ -25,5 +25,5 @@ abstract final class AppConfig {
   static const String manageUrlIos =
       'https://apps.apple.com/account/subscriptions';
   static const String manageUrlAndroid =
-      'https://play.google.com/store/account/subscriptions?package=com.paydayplan.app';
+      'https://play.google.com/store/account/subscriptions?package=com.saldovero.app';
 }

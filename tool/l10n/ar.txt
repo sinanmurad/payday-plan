@@ -1,4 +1,4 @@
-appTitle=Payday Plan
+appTitle=Saldovero
 setupTitle=متى تستلم راتبك، وما الذي عليك دفعه؟
 balanceLabel=في حسابك الآن
 paycheckLabel=كل راتب

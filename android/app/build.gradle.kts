@@ -13,7 +13,7 @@ plugins {
 }
 
 android {
-    namespace = "com.paydayplan.app"
+    namespace = "com.saldovero.app"
     // Bildirim eklentisi 37 ister.
     compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.paydayplan.app"
+        applicationId = "com.saldovero.app"
         minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

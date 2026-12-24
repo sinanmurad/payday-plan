@@ -11,6 +11,14 @@
 - [x] Abonelik yoksa ya da bitince plan ekranları kapalı
 - [x] Hatırlatma metinlerinde tutar ve fatura adı yok (kilit ekranı)
 - [x] Veri yalnızca telefonda; bozuk kayıt yanlış rakam göstermez; hepsini sil çalışır
+- [x] Kapanmayan açık sonraki maaştan düşer, borç kaybolmaz
+- [x] Maaş erken yatarsa yeni dönem doğru açılır, faturalar ayrılmış olur
+- [x] Ödenmiş fatura silinince ya da değişince para geri gelmez
+- [x] Fatura düzenlemek maaş takvimini ve gecikme bilgisini bozmaz
+- [x] 200 sanal kullanıcı, 120 gün: banka hesabı uyarısız eksiye düşmüyor
+- [x] 6 oturumda 2400 rastgele dokunuş: hata yok
+- [x] Android yayın paketi açılıp incelendi: sır yok, fazladan izin yok, yedekleme kapalı
+- [x] Abonelik cevabında imza denetimi
 - [x] Repoda anahtar ya da şifre yok; geliştirici kilidi mağaza sürümünde etkisiz
 
 ## Gerçek telefonda denenecek (otomatik testle görülemez)
@@ -20,7 +28,7 @@
 - [ ] Türkçe metinlerin smd tarafından okunması
 
 ## Mağazadan önce
-- [ ] Mağaza adı (com.paydayplan.app paket kimliği ilk yüklemeden sonra değişmez)
+- [ ] Saldovero adının onayı (com.saldovero.app paket kimliği ilk yüklemeden sonra değişmez)
 - [ ] App Store Connect'te aylık abonelik, 5,99 USD, deneme yok; 18+ yaş sınırı
 - [ ] RevenueCat projesi: "pro" yetkisi, aylık paket, herkese açık iOS anahtarı
 - [ ] Gizlilik politikası için herkese açık web sayfası
