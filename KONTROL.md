@@ -41,8 +41,11 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] com.saldovero.app paket kimliği Apple'da kayıtlı
 - [x] App Store dağıtım profili, hesaptaki smd_dagitim sertifikasıyla
 - [x] iPhone derlemesi: testler, derleme ve imza başarılı (Codemagic, 1.0.0)
-- [ ] App Store Connect uygulama kaydı (Apple girişi gerekiyor; yükleme yalnızca bu yüzden reddedildi)
-- [ ] saldovero destek/gizlilik sayfası (GitHub girişi gerekiyor)
-- [ ] Store setup: STEP=setup, sonra iOS TestFlight, sonra sürüme bağlama
-- [ ] Gerçek telefonda satın alma ve bildirim denemesi
-- [ ] Gizlilik etiketi, aboneliği sürüme ekleme, incelemeye gönderme
+- [x] App Store Connect kaydı: 6851854127, "Saldovero: Safe to Spend"
+- [x] Destek ve gizlilik sayfası: https://sinanmurad.github.io/saldovero/
+- [x] Abonelik 5,99 USD/ay, denemesiz; 143 ülke satışta, AB kapalı
+- [x] 16 mağaza dili metin ve görselleri, 18+, "Veri toplanmıyor" etiketi
+- [x] Derleme 29969080 TestFlight'ta ve sürüme bağlı
+- [x] 25 Aralık 2026 00:01 incelemeye gönderildi (onaydan sonra elle yayın)
+- [ ] Gerçek telefonda satın alma, geri yükleme ve bildirim denemesi (yayın düğmesinden önce)
+- [ ] saldovero.com ve sosyal hesaplar (smd)
