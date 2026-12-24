@@ -36,7 +36,9 @@ class FixScreen extends StatelessWidget {
         bottom: [back],
         children: [
           Heading(
-            l.heldTitle(dates.short(plan.periods.last.end.addDays(-1))),
+            l
+                .heldTitle(dates.short(plan.periods.last.end.addDays(-1)))
+                .tidy,
             size: 34,
             color: AppColors.green,
           ),
@@ -89,9 +91,9 @@ class FixScreen extends StatelessWidget {
         back,
       ],
       children: [
-        Heading(title, size: 34, color: accepted ? AppColors.green : null),
+        Heading(title.tidy, size: 34, color: accepted ? AppColors.green : null),
         Text(
-          body,
+          body.tidy,
           style: const TextStyle(
             fontSize: 18,
             height: 1.45,

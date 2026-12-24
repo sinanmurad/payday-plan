@@ -81,7 +81,7 @@ class _PaycheckCard extends StatelessWidget {
         for (final b in p.bills)
           AmountRow(
             lineColor: line,
-            label: '${b.bill.name}, ${dates.short(b.date)}',
+            label: context.pair(b.bill.name, dates.short(b.date)),
             amount: m.formatMinus(b.bill.amount),
           ),
         if (p.essentials > 0)

@@ -70,6 +70,7 @@ Future<_App> _pump(
   bool withPlan = true,
   Day? today,
   int balance = 412,
+  int paycheck = 1140,
   String? price = r'$5.99',
   bool askReminders = false,
 }) async {
@@ -84,7 +85,7 @@ Future<_App> _pump(
     await store.saveSetup(
       currency: currency,
       balance: balance * 100,
-      paycheck: 114000,
+      paycheck: paycheck * 100,
       pay: Recurrence(Repeat.biweekly, Day(2027, 1, 15)),
       essentialsPerWeek: 12000,
       bills: sampleBills({
@@ -156,7 +157,7 @@ void main() {
   final screens = <String, Future<void> Function(WidgetTester, String)>{
     '1_setup_bos': (t, l) => _pump(t, lang: l, pro: false, withPlan: false),
     '2_found': (t, l) => _pump(t, lang: l, pro: false),
-    '3_found_ok': (t, l) => _pump(t, lang: l, pro: false, balance: 90000),
+    '3_found_ok': (t, l) => _pump(t, lang: l, pro: false, paycheck: 2400),
     '4_subscribe': (t, l) async {
       await _pump(t, lang: l, pro: false);
       await _open(t, const SubscribeScreen());

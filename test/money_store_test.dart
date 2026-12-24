@@ -64,6 +64,13 @@ void main() {
       expect(us.formatFloor(14699), r'$146');
       expect(us.formatFloor(-100), r'$0');
     });
+    test('Arapçada eksi rakamın solunda, simge yerel', () {
+      final ar = Money('SAR', 'ar');
+      expect(ar.format(-6800), '\u200E-68\u00A0ر.س');
+      expect(ar.formatPlus(114050), '\u200E+1,140.50\u00A0ر.س');
+      expect(us.formatPlus(114000), r'+$1,140');
+      expect(us.formatMinus(6800), r'-$68');
+    });
     test('bölgeden para birimi', () {
       expect(currencyForRegion('US', 'es'), 'USD');
       expect(currencyForRegion('MX', 'es'), 'MXN');

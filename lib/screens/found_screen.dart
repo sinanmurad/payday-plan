@@ -44,9 +44,11 @@ class FoundScreen extends StatelessWidget {
             ),
           ),
           Heading(
-            l.foundOkTitle(
-              context.dates.short(plan.periods.last.end.addDays(-1)),
-            ),
+            l
+                .foundOkTitle(
+                  context.dates.short(plan.periods.last.end.addDays(-1)),
+                )
+                .tidy,
             size: 40,
           ),
           Text(

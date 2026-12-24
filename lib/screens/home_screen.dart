@@ -121,7 +121,10 @@ class HomeScreen extends StatelessWidget {
             ),
             for (final b in plan.upcomingBills)
               AmountRow(
-                label: '${b.bill.name}, ${dates.near(b.date, plan.today)}',
+                label: context.pair(
+                  b.bill.name,
+                  dates.near(b.date, plan.today),
+                ),
                 amount: m.formatMinus(b.bill.amount),
                 actionIcon: Icons.check_rounded,
                 onTap: () => _askPaid(context, b),
@@ -188,7 +191,9 @@ class HomeScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('${due.bill.name}, ${context.dates.short(due.date)}'),
+        title: Text(
+          context.pair(due.bill.name, context.dates.short(due.date)),
+        ),
         content: Text(l.markPaidBody),
         actions: [
           TextButton(

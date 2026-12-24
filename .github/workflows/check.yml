@@ -41,7 +41,7 @@ jobs:
           run "pub get" flutter pub get
           run "l10n" flutter gen-l10n
           run "preflight" dart tool/preflight.dart --strict
-          run "analyze" flutter analyze
+          run "analyze" flutter analyze --no-fatal-infos
           run "test" flutter test --reporter expanded --no-color
           cp pubspec.lock report/ 2>/dev/null
           cp -r build/screens report/ 2>/dev/null

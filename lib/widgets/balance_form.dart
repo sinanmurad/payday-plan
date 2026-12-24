@@ -78,7 +78,7 @@ class _BalanceFormState extends State<BalanceForm> {
                       () => on == true ? _paid.add(b.key) : _paid.remove(b.key),
                     ),
                     title: Text(
-                      '${b.bill.name}, ${context.dates.short(b.date)}',
+                      context.pair(b.bill.name, context.dates.short(b.date)),
                     ),
                     secondary: Text(
                       widget.money.format(b.bill.amount),

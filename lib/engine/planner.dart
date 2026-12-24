@@ -71,6 +71,7 @@ class PlanInput {
     this.bills = const [],
     this.paid = const {},
     this.accepted = const [],
+    this.unit = 1,
   });
 
   /// Kullanıcının [asOf] günü bildirdiği bakiye (eksi olabilir).
@@ -99,6 +100,9 @@ class PlanInput {
 
   /// Kapatılması kabul edilen açıklar: dönemin maaş günü, kabul sırasıyla.
   final List<Day> accepted;
+
+  /// Bir tam para (100 kuruş). Market payı tam paraya yuvarlanır.
+  final int unit;
 }
 
 class Period {
@@ -282,6 +286,7 @@ class Plan {
     final firstBudget = _essentials(
       input.essentialsPerWeek,
       input.asOf.daysUntil(dates.first),
+      input.unit,
     );
     final essentialsLeft = firstBudget - input.spentEssentials;
     final firstBills = dueIn(input.asOf, dates.first);
@@ -307,6 +312,7 @@ class Plan {
           essentials: _essentials(
             input.essentialsPerWeek,
             dates[i].daysUntil(dates[i + 1]),
+            input.unit,
           ),
         ),
     ];
@@ -330,6 +336,9 @@ class Plan {
     return plan;
   }
 
-  static int _essentials(int perWeek, int days) =>
-      days <= 0 ? 0 : (perWeek * days + 6) ~/ 7;
+  static int _essentials(int perWeek, int days, int unit) {
+    if (days <= 0) return 0;
+    final step = 7 * unit;
+    return (perWeek * days + step - 1) ~/ step * unit;
+  }
 }

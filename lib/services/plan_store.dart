@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/day.dart';
+import '../engine/money.dart';
 import '../engine/planner.dart';
 import '../engine/recurrence.dart';
 
@@ -56,6 +57,7 @@ class PlanData {
         bills: bills,
         paid: paid.keys.toSet(),
         accepted: accepted,
+        unit: Money.unitOf(currency),
       );
 
   PlanData copyWith({

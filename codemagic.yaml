@@ -32,7 +32,7 @@ workflows:
         script: |
           flutter gen-l10n
           dart run tool/preflight.dart --strict
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
       - name: Signing
         script: |

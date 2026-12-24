@@ -27,6 +27,16 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = background.computeLuminance() < 0.3;
+    // Küçük telefonda ya da büyük yazıda alttaki düğmeler sayfayla kayar.
+    final media = MediaQuery.of(context);
+    final inline = media.size.height / media.textScaler.scale(1) < 560;
+    final keyboardOpen = media.viewInsets.bottom > 0;
+    final footer = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: bottom,
+    );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -48,19 +58,17 @@ class PageFrame extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: gap,
-                    children: children,
+                    children: [
+                      ...children,
+                      if (inline && bottom.isNotEmpty) footer,
+                    ],
                   ),
                 ),
               ),
-              if (bottom.isNotEmpty)
+              if (!inline && !keyboardOpen && bottom.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 6,
-                    children: bottom,
-                  ),
+                  child: footer,
                 ),
             ],
           ),
@@ -269,6 +277,8 @@ class MoneyField extends StatelessWidget {
             ],
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             decoration: InputDecoration(
+              // Para simgesi kutu boşken de görünsün.
+              floatingLabelBehavior: FloatingLabelBehavior.always,
               prefixText: '${money.symbol} ',
               prefixStyle: const TextStyle(
                 fontSize: 20,

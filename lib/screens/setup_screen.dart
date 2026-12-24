@@ -342,8 +342,10 @@ class _SetupScreenState extends State<SetupScreen> {
                   for (final (i, e) in sorted.indexed)
                     AmountRow(
                       first: i == 0,
-                      label: '${e.bill.name}, '
-                          '${dates.short(e.next ?? e.bill.due.anchor)}',
+                      label: context.pair(
+                        e.bill.name,
+                        dates.short(e.next ?? e.bill.due.anchor),
+                      ),
                       amount: m.format(e.bill.amount),
                       onTap: () => _editBill(e.bill),
                     ),

@@ -66,6 +66,23 @@ void main() {
   });
 
   group('plan', () {
+    test('market payı tam paraya yukarı yuvarlanır', () {
+      final i = sampleInput(essentials: 12000);
+      final plan = Plan.build(
+        PlanInput(
+          balance: i.balance,
+          asOf: i.asOf,
+          paycheck: i.paycheck,
+          pay: i.pay,
+          nextPay: i.nextPay,
+          essentialsPerWeek: 12000,
+          unit: 100,
+        ),
+        sampleToday,
+      );
+      expect(plan.current.essentials, 5200);
+      expect(plan.periods[1].essentials, 24000);
+    });
     test('tasarımdaki örnek, market parası olmadan', () {
       final plan = Plan.build(sampleInput(), sampleToday);
       expect(plan.safeToSpend, 41200 - 6800 - 14600);

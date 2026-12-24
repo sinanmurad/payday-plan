@@ -33,7 +33,19 @@ class AppScope extends InheritedNotifier<PlanStore> {
 extension ContextX on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this)!;
   String get lang => Localizations.localeOf(this).toLanguageTag();
+
+  /// "Kira, 1 Şubat"
+  String pair(String a, String b) => switch (lang) {
+        'ar' => '$a، $b',
+        'ja' => '$a、$b',
+        _ => '$a, $b',
+      };
   Money money(String currency) => Money(currency, lang);
+}
+
+extension TidyX on String {
+  /// Kısaltma noktasıyla biten tarihten sonra çift nokta kalmasın ("Feb..").
+  String get tidy => replaceAll('..', '.');
 }
 
 /// Tarih yazımı. Rakamlar her dilde 0-9 (tutarlarla aynı).

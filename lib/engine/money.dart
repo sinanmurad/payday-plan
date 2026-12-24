@@ -31,21 +31,46 @@ class Money {
         _ => 2,
       };
 
-  int get unit => switch (digits) { 0 => 1, 3 => 1000, _ => 100 };
+  int get unit => unitOf(currency);
 
-  String get symbol => _whole.currencySymbol;
+  static int unitOf(String currency) =>
+      switch (digitsOf(currency)) { 0 => 1, 3 => 1000, _ => 100 };
+
+  String get symbol =>
+      (locale.startsWith('ar') ? _arabicSymbols[currency] : null) ??
+      _whole.currencySymbol;
+
+  static const _arabicSymbols = {
+    'SAR': 'ر.س', 'AED': 'د.إ', 'QAR': 'ر.ق', 'KWD': 'د.ك', 'BHD': 'د.ب', //
+    'OMR': 'ر.ع', 'JOD': 'د.أ', 'EGP': 'ج.م', 'MAD': 'د.م', 'TND': 'د.ت',
+  };
 
   /// Kuruş varsa gösterir, yoksa göstermez.
-  String format(int amount) => amount % unit == 0
-      ? _whole.format(amount ~/ unit)
-      : _withCents.format(amount / unit);
+  String format(int amount) => _format(amount);
+
+  String _format(int amount, {String plus = ''}) {
+    final whole = amount % unit == 0;
+    if (locale.startsWith('ar')) {
+      // Arapçada eksi işareti rakamın soluna düşsün: yön işareti + rakam.
+      final sign = amount < 0 ? '-' : plus;
+      final number = NumberFormat.decimalPatternDigits(
+        locale: 'en',
+        decimalDigits: whole ? 0 : digits,
+      ).format(amount.abs() / unit);
+      return '\u200E$sign$number\u00A0$symbol';
+    }
+    return plus +
+        (whole
+            ? _whole.format(amount ~/ unit)
+            : _withCents.format(amount / unit));
+  }
 
   /// "Güvenle harca" gibi rakamlar: aşağı yuvarlanmış tam tutar.
   String formatFloor(int amount) =>
-      _whole.format(amount <= 0 ? 0 : amount ~/ unit);
+      _format(amount <= 0 ? 0 : amount ~/ unit * unit);
 
   String formatMinus(int amount) => format(-amount);
-  String formatPlus(int amount) => '+${format(amount)}';
+  String formatPlus(int amount) => _format(amount, plus: '+');
 
   /// Metin kutusunda düzenlenecek hali: simgesiz ve gruplamasız.
   String toField(int amount) {
