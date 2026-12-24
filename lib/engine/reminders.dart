@@ -13,7 +13,8 @@ class Reminder {
 List<Reminder> remindersFor(Plan plan) {
   final result = <Reminder>[];
   void add(ReminderKind kind, Day date) {
-    if (date > plan.today) result.add(Reminder(kind, date));
+    final twice = result.any((r) => r.kind == kind && r.date == date);
+    if (date > plan.today && !twice) result.add(Reminder(kind, date));
   }
 
   for (final p in plan.periods.skip(1)) {

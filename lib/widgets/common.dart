@@ -264,6 +264,9 @@ class MoneyField extends StatelessWidget {
             controller: controller,
             autofocus: autofocus,
             onChanged: onChanged,
+            // iPhone rakam klavyesinde "bitti" tuşu yok.
+            onTapOutside: (_) =>
+                FocusManager.instance.primaryFocus?.unfocus(),
             textDirection: TextDirection.ltr,
             keyboardType: TextInputType.numberWithOptions(
               decimal: money.digits > 0,

@@ -133,3 +133,6 @@ notifHoldTitle=Hoy cobras. Aparta una parte.
 notifHoldBody=Parte de este cobro es para un pago futuro. Abre para ver cuánto.
 notifShortTitle=Pronto faltará dinero
 notifShortBody=Un pago próximo no está cubierto del todo. Abre para ver cómo resolverlo.
+paidEarly=Mi cobro ya está en este saldo
+carriedRow=Falta de antes
+privacy4=Si tu teléfono hace copias de seguridad, tus cifras también pueden estar en esa copia.

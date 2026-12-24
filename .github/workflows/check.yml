@@ -17,10 +17,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    permissions:
-      contents: write # yalnızca ci-report dalına ekran görüntüsü ve sonuç yazar
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -46,23 +44,19 @@ jobs:
           cp pubspec.lock report/ 2>/dev/null
           cp -r build/screens report/ 2>/dev/null
           exit $ok
-      - name: Publish report
-        if: always() && github.event_name != 'pull_request'
-        run: |
-          cd report
-          git init -q -b ci-report
-          git config user.name ci && git config user.email ci@users.noreply.github.com
-          echo "${{ github.sha }}" > commit.txt
-          git add -A && git commit -qm "report ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-test
+          path: report
+          retention-days: 5
 
   android:
-    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -70,4 +64,36 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter build apk --debug
+      - name: Release build
+        run: flutter build apk --release
+      - name: Look inside the release package
+        run: |
+          mkdir -p report
+          python3 tool/inspect_apk.py build/app/outputs/flutter-apk/app-release.apk | tee report/apk.txt
+          grep -q "SONUC temiz" report/apk.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-apk
+          path: report
+          retention-days: 5
+
+  # Yazma yetkisi yalnızca burada; üçüncü taraf kod çalışmaz.
+  report:
+    needs: [test, android]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: report
+          merge-multiple: true
+      - run: |
+          cd report
+          git init -q -b ci-report
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          echo "${{ github.sha }}" > commit.txt
+          git add -A && git commit -qm "report ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-report

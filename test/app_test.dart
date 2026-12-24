@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -357,6 +358,81 @@ void main() {
     expect(app.store.remindersOn, isTrue);
     expect(app.reminders.scheduled, 1);
   });
+
+  testWidgets('ayda iki maaşta ikinci günde düzenleme kaydedilebilir',
+      (tester) async {
+    _size(tester, const Size(390, 844));
+    final app = await _pump(tester);
+    await app.store.saveSetup(
+      currency: 'USD',
+      balance: 41200,
+      paycheck: 114000,
+      pay: Recurrence(Repeat.semimonthly, Day(2027, 1, 15), secondDay: 31),
+      essentialsPerWeek: 0,
+      bills: const [],
+    );
+    await app.store.confirmPayday(100000);
+    expect(app.store.plan!.nextPayday, Day(2027, 1, 31));
+    await _open(tester, const SetupScreen(editing: true));
+    await tester.enterText(find.byType(TextField).at(1), '1300');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.paycheck, 130000);
+    expect(app.store.plan!.nextPayday, Day(2027, 1, 31));
+  });
+
+  testWidgets('abone olmayan da ayarlara ulaşır', (tester) async {
+    _size(tester, const Size(390, 844));
+    await _pump(tester, pro: false);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete all my data'), findsOneWidget);
+    expect(find.text('Reminders'), findsNothing);
+  });
+
+  for (final (seed, lang, pro) in [
+    (1, 'en', true), (2, 'ar', true), (3, 'tr', false), (4, 'ja', true), //
+    (5, 'de', true), (6, 'en', false),
+  ]) {
+    testWidgets('maymun testi $lang/$seed: rastgele 400 dokunuş',
+        (tester) async {
+      _size(tester, const Size(390, 844));
+      final app = await _pump(tester, lang: lang, pro: pro);
+      final rnd = Random(seed);
+      const texts = ['', '0', '12,5', '-40', '1.140', '999999999', '٤٠', 'x'];
+      for (var i = 0; i < 400; i++) {
+        final fields = find.byType(TextField).hitTestable();
+        if (fields.evaluate().isNotEmpty && rnd.nextInt(3) == 0) {
+          await tester.enterText(
+            fields.at(rnd.nextInt(fields.evaluate().length)),
+            texts[rnd.nextInt(texts.length)],
+          );
+        } else {
+          final targets = find
+              .byWidgetPredicate((w) =>
+                  (w is InkResponse && w.onTap != null) ||
+                  (w is Checkbox && w.onChanged != null))
+              .hitTestable();
+          final n = targets.evaluate().length;
+          if (n == 0) {
+            await tester.tapAt(const Offset(195, 20));
+          } else {
+            await tester.tap(targets.at(rnd.nextInt(n)), warnIfMissed: false);
+          }
+        }
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(tester.takeException(), isNull, reason: '$lang adım $i');
+        final plan = app.store.plan;
+        if (plan != null) {
+          expect(plan.safeToSpend, greaterThanOrEqualTo(0));
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
 
   testWidgets('maaş günü: onay yeni dönemi açar', (tester) async {
     _size(tester, const Size(390, 844));

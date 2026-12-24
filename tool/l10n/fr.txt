@@ -133,3 +133,6 @@ notifHoldTitle=Jour de paie : gardez-en une partie
 notifHoldBody=Une partie de cette paie est pour une facture à venir. Ouvrez pour voir combien.
 notifShortTitle=L'argent va bientôt manquer
 notifShortBody=Une facture à venir n'est pas entièrement couverte. Ouvrez pour voir la solution.
+paidEarly=Ma paie est déjà dans ce solde
+carriedRow=Manque précédent
+privacy4=Si la sauvegarde de votre téléphone est activée, vos chiffres peuvent aussi s'y trouver.

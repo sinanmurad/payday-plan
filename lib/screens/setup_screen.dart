@@ -50,6 +50,8 @@ class _SetupScreenState extends State<SetupScreen> {
   int? _secondDay;
   List<Bill> _bills = [];
   String _currency = 'USD';
+  /// Kullanıcı maaş günü, sıklık ya da ikinci güne dokundu mu?
+  bool _payChanged = false;
   bool _loaded = false;
   bool _tried = false;
   bool _saving = false;
@@ -76,7 +78,9 @@ class _SetupScreenState extends State<SetupScreen> {
     }
     _repeat = d.pay.repeat;
     _secondDay = d.pay.secondDay;
-    _nextPay = d.nextPay > store.today ? d.nextPay : null;
+    // Gecikme bildirildiyse beklenen gün.
+    _nextPay = plan.nextPayday > store.today ? plan.nextPayday : null;
+    _payChanged = _nextPay == null;
     _bills = [...d.bills];
   }
 
@@ -138,7 +142,12 @@ class _SetupScreenState extends State<SetupScreen> {
       initial: _nextPay,
       first: _today.addDays(1),
     );
-    if (day != null && mounted) setState(() => _nextPay = day);
+    if (day != null && day != _nextPay && mounted) {
+      setState(() {
+        _nextPay = day;
+        _payChanged = true;
+      });
+    }
   }
 
   Future<void> _pickRepeat() async {
@@ -153,7 +162,12 @@ class _SetupScreenState extends State<SetupScreen> {
       selected: _repeat,
       label: (r) => repeatLabel(context.l10n, r),
     );
-    if (r != null && mounted) setState(() => _repeat = r);
+    if (r != null && r != _repeat && mounted) {
+      setState(() {
+        _repeat = r;
+        _payChanged = true;
+      });
+    }
   }
 
   Future<void> _pickSecondDay() async {
@@ -163,7 +177,12 @@ class _SetupScreenState extends State<SetupScreen> {
       selected: _secondDay,
       label: (i) => '$i',
     );
-    if (d != null && mounted) setState(() => _secondDay = d);
+    if (d != null && d != _secondDay && mounted) {
+      setState(() {
+        _secondDay = d;
+        _payChanged = true;
+      });
+    }
   }
 
   Future<void> _editBill([Bill? bill, String? name]) async {
@@ -191,6 +210,7 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   bool get _secondDayMissing =>
+      (_payChanged || !widget.editing) &&
       _repeat == Repeat.semimonthly &&
       (_secondDay == null || _secondDay == _nextPay?.day);
 
@@ -211,15 +231,18 @@ class _SetupScreenState extends State<SetupScreen> {
     _saving = true;
     FocusScope.of(context).unfocus();
     final navigator = Navigator.of(context);
-    await AppScope.read(context).store.saveSetup(
+    final store = AppScope.read(context).store;
+    final kept = _payChanged ? null : store.data?.pay;
+    await store.saveSetup(
           currency: _currency,
           balance: balance,
           paycheck: paycheck,
-          pay: Recurrence(
-            _repeat,
-            next,
-            secondDay: _repeat == Repeat.semimonthly ? _secondDay : null,
-          ),
+          pay: kept ??
+              Recurrence(
+                _repeat,
+                next,
+                secondDay: _repeat == Repeat.semimonthly ? _secondDay : null,
+              ),
           essentialsPerWeek: essentials,
           bills: _bills,
         );

@@ -11,7 +11,8 @@ import 'recurrence.dart';
 ///  3. Gelmemiş maaş hiçbir zaman harcanabilir sayılmaz.
 ///  4. Kullanıcı bir açığı kapatmayı kabul ederse para, açığa en yakın önceki
 ///     dönemden geriye doğru ayrılır. Ayrılan para serbestten düşer.
-///  5. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
+///  5. Kapanmayan açık bir sonraki maaştan düşer (borç kaybolmaz).
+///  6. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
 ///
 /// Bütün tutarlar para biriminin en küçük birimiyle (kuruş/cent) tamsayıdır.
 
@@ -74,6 +75,22 @@ class PlanInput {
     this.unit = 1,
   });
 
+  PlanInput _accepting(Day key) => PlanInput(
+        balance: balance,
+        asOf: asOf,
+        paycheck: paycheck,
+        pay: pay,
+        nextPay: nextPay,
+        delayedTo: delayedTo,
+        essentialsPerWeek: essentialsPerWeek,
+        spentEssentials: spentEssentials,
+        spentOther: spentOther,
+        bills: bills,
+        paid: paid,
+        accepted: {...accepted, key}.toList(),
+        unit: unit,
+      );
+
   /// Kullanıcının [asOf] günü bildirdiği bakiye (eksi olabilir).
   final int balance;
   final Day asOf;
@@ -131,10 +148,14 @@ class Period {
   final int essentials;
 
   int get billsTotal => bills.fold(0, (sum, b) => sum + b.bill.amount);
-  int get surplus => income - billsTotal - essentials;
+  int get surplus => income - _debt - billsTotal - essentials;
 
+  int _debt = 0;
   int _held = 0;
   int _covered = 0;
+
+  /// Önceki dönemden kapanmadan gelen açık.
+  int get debt => _debt;
 
   /// Bu dönemin parasından sonraki açıklar için ayrılan.
   int get held => _held;
@@ -143,12 +164,12 @@ class Period {
   int get covered => _covered;
 
   int get gap => surplus < 0 ? -surplus : 0;
-  int get openGap => gap - _covered;
+  int get openGap => gap > _covered ? gap - _covered : 0;
   int get free => (surplus > 0 ? surplus : 0) - _held;
 
   /// Paranın yetmediği faturalar, vade sırasıyla.
   List<DueBill> get unpaidBills {
-    var left = income - essentials + _covered;
+    var left = income - _debt - essentials + _covered;
     final result = <DueBill>[];
     for (final b in bills) {
       left -= b.bill.amount;
@@ -208,12 +229,13 @@ class Plan {
       current.income - passedBills.fold(0, (sum, b) => sum + b.bill.amount);
 
   /// Maaş günü ekranındaki öneri: gelen maaşlar eklenmiş, vadesi geçen
-  /// faturalar düşülmüş tahmini bakiye.
+  /// faturalar ve geçen günlerin market parası düşülmüş tahmini bakiye.
   int get estimatedBalance {
-    var total = accountNow;
+    var total = accountNow - current.essentials;
     for (final p in periods.skip(1)) {
       if (p.start > today) break;
       total += p.income;
+      if (p.end <= today) total -= p.essentials;
       for (final b in p.bills) {
         if (b.date < today) total -= b.bill.amount;
       }
@@ -230,8 +252,22 @@ class Plan {
     return null;
   }
 
-  /// [target] açığı kabul edilirse ne ayrılır. Planı değiştirmez.
-  Fix fixFor(Period target) => Fix(target, _allocate(target));
+  /// [target] açığı kabul edilirse tam olarak ne ayrılır. Kabul edilmiş gibi
+  /// yeniden hesaplar; bu planı değiştirmez.
+  Fix fixFor(Period target) {
+    if (target.index == 0 || target.openGap <= 0) return Fix(target, const []);
+    final next = build(input._accepting(target.key), today);
+    return Fix(target, next.acceptedSteps[target.key] ?? const []);
+  }
+
+  /// Kapanmayan açığı sonraki döneme taşır.
+  void _carryDebts() {
+    var debt = 0;
+    for (final p in periods) {
+      p._debt = debt;
+      debt = p.openGap;
+    }
+  }
 
   /// Kabul edilmiş açık için ayrılanlar.
   final Map<Day, List<HoldStep>> acceptedSteps = {};
@@ -323,7 +359,9 @@ class Plan {
       periods,
       firstBills.where((b) => b.date < today).toList(),
     );
-    for (final key in input.accepted) {
+    plan._carryDebts();
+    // Önce yakın açık: borcu kapanınca sonrakiler de küçülür.
+    for (final key in [...input.accepted]..sort()) {
       final target = plan.periodFor(key);
       if (target == null || target.openGap <= 0) continue;
       final steps = plan._allocate(target);
@@ -332,6 +370,7 @@ class Plan {
         target._covered += step.amount;
       }
       plan.acceptedSteps[key] = steps;
+      plan._carryDebts();
     }
     return plan;
   }

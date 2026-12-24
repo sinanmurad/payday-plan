@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
 import '../config.dart';
@@ -40,7 +39,8 @@ class SettingsScreen extends StatelessWidget {
         Panel(
           children: [
             tile(l.changeNumbers, () => push(const SetupScreen(editing: true))),
-            SwitchListTile(
+            if (scope.subscription.isPro.value == true)
+              SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 18),
               title: Text(
                 l.remindersSetting,
@@ -63,13 +63,10 @@ class SettingsScreen extends StatelessWidget {
           children: [
             tile(
               l.manageSubscription,
-              () => launchUrl(
-                Uri.parse(
-                  defaultTargetPlatform == TargetPlatform.android
-                      ? AppConfig.manageUrlAndroid
-                      : AppConfig.manageUrlIos,
-                ),
-                mode: LaunchMode.externalApplication,
+              () => openUrl(
+                defaultTargetPlatform == TargetPlatform.android
+                    ? AppConfig.manageUrlAndroid
+                    : AppConfig.manageUrlIos,
               ),
             ),
             tile(l.restore, () async {

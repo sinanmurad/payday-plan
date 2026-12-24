@@ -10,6 +10,9 @@ import '../l10n/app_localizations.dart';
 
 abstract class ReminderService {
   Future<bool> askPermission();
+
+  /// Telefon ayarlarından sonradan kapatılmış olabilir.
+  Future<bool> isAllowed();
   Future<void> schedule(Plan plan, AppLocalizations l10n);
   Future<void> cancelAll();
 }
@@ -57,6 +60,24 @@ class LocalReminders implements ReminderService {
     } catch (e) {
       debugPrint('Reminders.askPermission: $e');
       return false;
+    }
+  }
+
+  @override
+  Future<bool> isAllowed() async {
+    try {
+      await _init();
+      final ios = _plugin.resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) {
+        return (await ios.checkPermissions())?.isEnabled ?? false;
+      }
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.areNotificationsEnabled() ?? false;
+    } catch (e) {
+      debugPrint('Reminders.isAllowed: $e');
+      return true;
     }
   }
 

@@ -133,3 +133,6 @@ notifHoldTitle=월급날이에요. 일부를 떼어 두세요
 notifHoldBody=이번 급여 일부는 나중에 낼 돈이에요. 앱에서 금액을 확인하세요.
 notifShortTitle=곧 돈이 부족해져요
 notifShortBody=곧 낼 돈이 다 준비되지 않았어요. 앱에서 해결 방법을 확인하세요.
+paidEarly=이 잔액에 급여가 이미 들어 있어요
+carriedRow=이전 부족분
+privacy4=휴대폰 자체 백업이 켜져 있으면 입력한 금액이 그 백업에도 포함될 수 있어요.

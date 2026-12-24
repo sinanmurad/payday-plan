@@ -134,5 +134,8 @@
   "notifHoldTitle": "Giorno di paga: metti qualcosa da parte",
   "notifHoldBody": "Una parte di questo stipendio serve per una spesa futura. Apri per vedere quanto.",
   "notifShortTitle": "Presto mancheranno soldi",
-  "notifShortBody": "Una spesa in arrivo non è del tutto coperta. Apri per vedere come rimediare."
+  "notifShortBody": "Una spesa in arrivo non è del tutto coperta. Apri per vedere come rimediare.",
+  "paidEarly": "Lo stipendio è già in questo saldo",
+  "carriedRow": "Mancanza precedente",
+  "privacy4": "Se il backup del telefono è attivo, le tue cifre possono trovarsi anche lì."
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:payday_plan/engine/day.dart';
@@ -195,12 +197,150 @@ void main() {
         currency: 'USD',
         balance: s.plan!.accountNow,
         paycheck: 114000,
-        pay: Recurrence(Repeat.biweekly, d.nextPay),
+        pay: d.pay,
         essentialsPerWeek: 0,
         bills: d.bills.skip(1).toList(),
       );
+      // Dün ödenen telefon faturası silindi diye para geri gelmez.
+      expect(s.plan!.accountNow, 41200 - 1000 - 6800);
+      expect(s.plan!.safeToSpend, 41200 - 1000 - 6800 - 14600);
       expect(s.data!.asOf, sampleToday);
       expect(s.data!.spentOther, 1000);
+    });
+
+    test('maaş takvimden önce yattı: kira ayrılmış yeni dönem açılır',
+        () async {
+      final s = await ready();
+      today = Day(2027, 1, 13);
+      await s.confirmPayday(41200 + 114000 - 6800,
+          alreadyPaid: {'Phone|2027-01-13'});
+      expect(s.plan!.nextPayday, Day(2027, 1, 29));
+      expect(s.plan!.paydayDue, isFalse);
+      expect(s.plan!.safeToSpend, 148400 - 14600 - 58600);
+    });
+
+    test('ayda iki maaş: ikinci günde fatura düzenlenince takvim aynı',
+        () async {
+      final s = await ready();
+      await s.saveSetup(
+        currency: 'USD',
+        balance: 41200,
+        paycheck: 114000,
+        pay: Recurrence(Repeat.semimonthly, Day(2027, 1, 15), secondDay: 31),
+        essentialsPerWeek: 0,
+        bills: const [],
+      );
+      today = Day(2027, 1, 15);
+      await s.confirmPayday(100000);
+      expect(s.plan!.nextPayday, Day(2027, 1, 31));
+      final d = s.data!;
+      await s.saveSetup(
+        currency: 'USD',
+        balance: 100000,
+        paycheck: 120000,
+        pay: d.pay,
+        essentialsPerWeek: 0,
+        bills: sampleBills(),
+      );
+      expect(s.plan!.periods.map((p) => '${p.end}').take(3),
+          ['2027-01-31', '2027-02-15', '2027-02-28']);
+    });
+
+    test('gecikme sırasında düzenleme gecikmeyi ve takvimi bozmaz', () async {
+      final s = await ready();
+      today = Day(2027, 1, 15);
+      await s.payIsLate();
+      final d = s.data!;
+      await s.saveSetup(
+        currency: 'USD',
+        balance: 30000,
+        paycheck: 114000,
+        pay: d.pay,
+        essentialsPerWeek: 0,
+        bills: d.bills,
+      );
+      expect(s.plan!.nextPayday, Day(2027, 1, 16));
+      expect(s.plan!.periods[1].end, Day(2027, 1, 29));
+    });
+
+    test('200 kullanıcı, 120 gün: gerçek banka hesabı uyarısız eksiye düşmez',
+        () async {
+      final rnd = Random(11);
+      var warned = 0;
+      var periods = 0;
+      for (var u = 0; u < 200; u++) {
+        SharedPreferences.setMockInitialValues({});
+        prefs = await SharedPreferences.getInstance();
+        final start = Day(2027, 1, 1).addDays(rnd.nextInt(300));
+        today = start;
+        final s = open();
+        final pay = Recurrence(
+          Repeat.values[1 + rnd.nextInt(4)],
+          start.addDays(1 + rnd.nextInt(14)),
+          secondDay: 1 + rnd.nextInt(31),
+        );
+        final perWeek = rnd.nextInt(150) * 100;
+        final check = 80000 + rnd.nextInt(150000);
+        final bills = [
+          for (var i = 0; i < 5; i++)
+            bill(
+                'b$i',
+                500 + rnd.nextInt(40000),
+                start.addDays(rnd.nextInt(30)),
+                Repeat.values[rnd.nextInt(Repeat.values.length)]),
+        ];
+        var bank = rnd.nextInt(100000);
+        await s.saveSetup(
+          currency: 'USD',
+          balance: bank,
+          paycheck: check,
+          pay: pay,
+          essentialsPerWeek: perWeek,
+          bills: bills,
+        );
+        var wasWarned = false;
+        var budget = 0;
+        void newPeriod() {
+          periods++;
+          final p = s.plan!;
+          wasWarned = p.current.openGap > 0;
+          if (wasWarned) warned++;
+          budget = p.current.essentials;
+        }
+
+        newPeriod();
+        for (var n = 0; n < 120; n++) {
+          today = start.addDays(n);
+          // Sabah: maaş yatar.
+          if (n > 0 && s.plan!.paydayDue) {
+            bank += check;
+            await s.confirmPayday(bank);
+            newPeriod();
+          }
+          // Kabul edilebilen açığı kabul eder.
+          for (final g in s.plan!.openGaps.where((p) => p.index > 0)) {
+            await s.hold(g.key);
+          }
+          final free = s.plan!.safeToSpend;
+          final spend = rnd.nextInt(4) == 0 ? free : free ~/ 5;
+          bank -= spend;
+          await s.spend(spend, essentials: false);
+          final food = min(budget, perWeek ~/ 7);
+          bank -= food;
+          budget -= food;
+          for (final b in bills) {
+            if (b.due.between(today, today.addDays(1)).isNotEmpty) {
+              bank -= b.amount;
+            }
+          }
+          if (!wasWarned) {
+            expect(bank, greaterThanOrEqualTo(0), reason: 'u=$u $today');
+          }
+          expect(open().data!.toJson(), s.data!.toJson());
+        }
+      }
+      expect(periods, greaterThan(1000));
+      expect(warned, lessThan(periods));
     });
 
     test('hepsini sil', () async {

@@ -39,7 +39,7 @@ class PaydayScreen extends StatelessWidget {
                 if (!data.paid.containsKey(DueBill.keyOf(b.id, d)))
                   DueBill(b, d),
           ],
-          onSave: (v, paid) => store.confirmPayday(v, alreadyPaid: paid),
+          onSave: (v, paid, _) => store.confirmPayday(v, alreadyPaid: paid),
         ),
       ],
     );

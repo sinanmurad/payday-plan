@@ -133,6 +133,14 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
     final scope = AppScope.read(context);
     scope.store.refreshDay();
     scope.subscription.refresh();
+    _checkPermission(scope);
+  }
+
+  Future<void> _checkPermission(AppScope scope) async {
+    if (scope.store.remindersOn != true) return;
+    if (!await scope.reminders.isAllowed()) {
+      await scope.store.setReminders(false);
+    }
   }
 
   void _updateReminders() {
@@ -146,7 +154,8 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
       _scheduling = _scheduling.then(
         (_) => plan != null && on
             ? scope.reminders.schedule(plan, l10n)
-            : scope.store.remindersOn == false
+            : scope.store.remindersOn == false ||
+                    scope.subscription.isPro.value == false
                 ? scope.reminders.cancelAll()
                 : Future.value(),
       );

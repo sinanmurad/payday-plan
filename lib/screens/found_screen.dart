@@ -4,6 +4,7 @@ import '../app_scope.dart';
 import '../engine/planner.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'settings_screen.dart';
 import 'setup_screen.dart';
 import 'subscribe_screen.dart';
 
@@ -19,12 +20,23 @@ class FoundScreen extends StatelessWidget {
         .push(MaterialPageRoute<void>(builder: (_) => screen));
 
     final l = context.l10n;
+    // Abone olmayan da verisini silebilmeli, aboneliğini yönetebilmeli.
+    final settings = Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: IconButton(
+        tooltip: l.settingsTitle,
+        iconSize: 26,
+        onPressed: () => push(const SettingsScreen()),
+        icon: const Icon(Icons.settings_outlined),
+      ),
+    );
     final change = TextButton(
       onPressed: () => push(const SetupScreen(editing: true)),
       child: Text(l.changeNumbers),
     );
     if (gaps.isEmpty) {
       return PageFrame(
+        top: settings,
         gap: 24,
         bottom: [
           FilledButton(
@@ -59,6 +71,7 @@ class FoundScreen extends StatelessWidget {
       );
     }
     return PageFrame(
+      top: settings,
       background: AppColors.warnGround,
       gap: 26,
       bottom: [

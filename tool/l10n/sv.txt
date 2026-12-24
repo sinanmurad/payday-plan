@@ -133,3 +133,6 @@ notifHoldTitle=Lönedag: lägg undan en del
 notifHoldBody=En del av lönen ska gå till en senare räkning. Öppna för att se hur mycket.
 notifShortTitle=Pengarna räcker snart inte
 notifShortBody=En kommande räkning är inte helt täckt. Öppna för att se hur du löser det.
+paidEarly=Min lön finns redan i det här saldot
+carriedRow=Brist från tidigare
+privacy4=Om telefonens säkerhetskopiering är på kan dina siffror också finnas i den.

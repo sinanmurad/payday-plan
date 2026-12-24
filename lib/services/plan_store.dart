@@ -206,6 +206,8 @@ class PlanStore extends ChangeNotifier {
   }
 
   /// Kurulum ve "rakamlarımı değiştir". Bakiye bugünün bakiyesidir.
+  /// Maaş düzeni değişmediyse [pay] kayıttakiyle aynı nesnedir; böylece
+  /// ayın 31'i ve gecikme bilgisi korunur.
   Future<void> saveSetup({
     required String currency,
     required int balance,
@@ -221,7 +223,7 @@ class PlanStore extends ChangeNotifier {
         old.currency == currency &&
         !plan!.paydayDue;
     final base = sameBalance
-        ? old
+        ? _settlePassed(old)
         : PlanData(
             currency: currency,
             balance: balance,
@@ -232,18 +234,27 @@ class PlanStore extends ChangeNotifier {
             paid: _keepFrom(old?.paid ?? const {}, today),
             accepted: old?.accepted ?? const [],
           );
-    final samePay = old != null &&
-        old.pay.repeat == pay.repeat &&
-        old.pay.secondDay == pay.secondDay &&
-        old.nextPay == pay.anchor;
+    final samePay = old != null && identical(old.pay, pay);
     return _set(base.copyWith(
       paycheck: paycheck,
-      pay: samePay ? old.pay : pay,
-      nextPay: pay.anchor,
-      delayedTo: samePay ? null : () => null,
+      pay: pay,
+      nextPay: samePay ? old.nextPay : pay.anchor,
+      delayedTo: () => samePay ? old.delayedTo : null,
       essentialsPerWeek: essentialsPerWeek,
       bills: bills,
     ));
+  }
+
+  /// Vadesi geçen ödemeleri bakiyeye işler. Fatura sonradan değişse ya da
+  /// silinse bile ödenmiş para geri gelmez.
+  PlanData _settlePassed(PlanData d) {
+    final passed = Plan.build(d.input, today).passedBills;
+    if (passed.isEmpty) return d;
+    return d.copyWith(
+      balance:
+          d.balance - passed.fold<int>(0, (sum, b) => sum + b.bill.amount),
+      paid: {...d.paid, for (final b in passed) b.key: b.bill.amount},
+    );
   }
 
   /// Kullanıcı hesabındaki parayı yazdı. [alreadyPaid]: bu bakiyeden çoktan
@@ -263,15 +274,17 @@ class PlanStore extends ChangeNotifier {
     ));
   }
 
-  /// Maaş geldi: yeni dönem, kullanıcının doğruladığı bakiyeyle başlar.
+  /// Maaş geldi (erken de gelmiş olabilir): yeni dönem, kullanıcının
+  /// doğruladığı bakiyeyle başlar.
   Future<void> confirmPayday(int balance,
       {Set<String> alreadyPaid = const {}}) {
     final d = _data!;
-    final next = d.pay.firstAfter(today > d.nextPay ? today : d.nextPay);
+    final received = today > d.nextPay ? today : d.nextPay;
+    final next = d.pay.firstAfter(received);
     return _set(d.copyWith(
       balance: balance,
       asOf: today,
-      nextPay: next ?? today.addDays(14),
+      nextPay: next ?? received.addDays(14),
       delayedTo: () => null,
       spentEssentials: 0,
       spentOther: 0,
@@ -279,7 +292,7 @@ class PlanStore extends ChangeNotifier {
         for (final key in _keepFrom(d.paid, today).keys) key: 0,
         for (final key in alreadyPaid) key: 0,
       },
-      accepted: d.accepted.where((day) => day > today).toList(),
+      accepted: d.accepted.where((day) => day > received).toList(),
       // Geçmişte kalan tek seferlik ödemeler listeden çıkar.
       bills: d.bills
           .where((b) =>

@@ -134,5 +134,8 @@
   "notifHoldTitle": "Betaaldag: zet iets opzij",
   "notifHoldBody": "Een deel van dit salaris is voor een latere rekening. Open de app om te zien hoeveel.",
   "notifShortTitle": "Het geld raakt bijna op",
-  "notifShortBody": "Een komende rekening is niet helemaal gedekt. Open de app voor de oplossing."
+  "notifShortBody": "Een komende rekening is niet helemaal gedekt. Open de app voor de oplossing.",
+  "paidEarly": "Mijn salaris zit al in dit saldo",
+  "carriedRow": "Tekort van eerder",
+  "privacy4": "Als de back-up van je telefoon aanstaat, kunnen je bedragen daar ook in staan."
 }

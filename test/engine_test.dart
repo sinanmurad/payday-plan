@@ -130,6 +130,15 @@ void main() {
       expect(plan.fixFor(plan.current).steps, isEmpty);
     });
 
+    test('kapanmayan açık sonraki maaştan düşer', () {
+      final plan = Plan.build(sampleInput(balance: 10000), sampleToday);
+      expect(plan.current.openGap, 11400);
+      expect(plan.periods[1].debt, 11400);
+      expect(plan.periods[1].free, 55400 - 11400);
+      expect(plan.periods[2].openGap, 28000);
+      expect(plan.periods[3].debt, 28000);
+    });
+
     test('eksi bakiye', () {
       final plan = Plan.build(sampleInput(balance: -5000), sampleToday);
       expect(plan.safeToSpend, 0);
@@ -248,6 +257,18 @@ void main() {
       expect(plan.safeToSpend, lessThanOrEqualTo(base.safeToSpend));
       expect(plan.perDay * plan.daysLeft,
           lessThanOrEqualTo(plan.safeToSpend));
+
+      // Önizlemede gösterilen ile kabul edilince olan birebir aynı.
+      for (final p in base.openGaps.where((p) => p.index > 0).take(2)) {
+        final fix = base.fixFor(p);
+        final after = Plan.build(input([p.key]), today);
+        expect(
+          (after.acceptedSteps[p.key] ?? const [])
+              .map((s) => (s.from.index, s.amount)),
+          fix.steps.map((s) => (s.from.index, s.amount)),
+        );
+        expect(after.periodFor(p.key)!.openGap, fix.stillShort);
+      }
 
       // Gerçek hayat benzetimi: her dönem serbest paranın tamamı ilk gün
       // harcanır. Açık kalmadıysa kasa hiçbir gün eksiye düşmez.

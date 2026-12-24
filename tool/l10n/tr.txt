@@ -133,3 +133,6 @@ notifHoldTitle=Maaş günü: bir kısmını ayır
 notifHoldBody=Bu maaşın bir kısmı sonraki bir ödeme için. Ne kadar olduğunu görmek için aç.
 notifShortTitle=Yakında para yetmeyecek
 notifShortBody=Yaklaşan bir ödeme tam karşılanmıyor. Çözümü görmek için aç.
+paidEarly=Maaşım bu bakiyenin içinde, yattı
+carriedRow=Önceden kalan eksik
+privacy4=Telefonunun kendi yedeklemesi açıksa rakamların o yedekte de bulunabilir.

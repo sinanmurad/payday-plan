@@ -47,7 +47,12 @@ class StoreSubscription implements SubscriptionService {
       await Purchases.setLogLevel(
         kDebugMode ? LogLevel.debug : LogLevel.error,
       );
-      await Purchases.configure(PurchasesConfiguration(key));
+      await Purchases.configure(
+        PurchasesConfiguration(key)
+          // Araya girip sahte "abone" cevabı üretenlere karşı imza denetimi.
+          ..entitlementVerificationMode =
+              EntitlementVerificationMode.informational,
+      );
       Purchases.addCustomerInfoUpdateListener(_apply);
       _configured = true;
       // Çevrimdışıyken SDK son bilinen aboneliği verir; açılışı bekletme.
@@ -118,6 +123,8 @@ class StoreSubscription implements SubscriptionService {
   }
 
   void _apply(CustomerInfo info) {
-    _isPro.value = info.entitlements.active.containsKey(AppConfig.entitlement);
+    final entitlement = info.entitlements.active[AppConfig.entitlement];
+    _isPro.value = entitlement != null &&
+        entitlement.verification != VerificationResult.failed;
   }
 }

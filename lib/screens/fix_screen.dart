@@ -30,17 +30,20 @@ class FixScreen extends StatelessWidget {
     final period =
         plan.current.key == target ? plan.current : plan.periodFor(target);
     if (period == null || period.gap == 0) {
-      // Rakamlar değişti, açık kalmadı.
+      // Rakamlar değişti: bu açık kalmadı, belki başkası var.
+      final other = plan.openGaps.firstOrNull;
       return PageFrame(
         top: const BackRow(),
         bottom: [back],
         children: [
           Heading(
-            l
-                .heldTitle(dates.short(plan.periods.last.end.addDays(-1)))
-                .tidy,
+            other != null
+                ? gapTitle(context, plan, other)
+                : l
+                    .heldTitle(dates.short(plan.periods.last.end.addDays(-1)))
+                    .tidy,
             size: 34,
-            color: AppColors.green,
+            color: other == null ? AppColors.green : null,
           ),
         ],
       );
@@ -53,12 +56,16 @@ class FixScreen extends StatelessWidget {
     final total = steps.fold(0, (sum, s) => sum + s.amount);
     final remaining = accepted ? period.openGap : fix.stillShort;
     final end = dates.short(period.end);
+    // Daha önceki bir açık duruyorsa "hepsi karşılanıyor" denmez.
+    final earlierOpen = plan.openGaps.any((p) => p.index < period.index);
 
     final String title;
     if (steps.isEmpty) {
       title = gapTitle(context, plan, period);
     } else if (accepted) {
-      title = remaining == 0 ? l.heldTitle(end) : l.heldPartTitle(m.format(total));
+      title = remaining == 0 && !earlierOpen
+          ? l.heldTitle(end)
+          : l.heldPartTitle(m.format(total));
     } else if (steps.length > 1 && steps.first.from.index == 0) {
       // Hem eldeki paradan hem sonraki maaşlardan.
       title = l.holdButton(m.format(total));
@@ -75,7 +82,11 @@ class FixScreen extends StatelessWidget {
     } else if (remaining > 0) {
       body = l.fixPartial(m.format(remaining), end);
     } else {
-      body = accepted ? l.heldBody : l.fixBody(end);
+      body = accepted
+          ? l.heldBody
+          : earlierOpen
+              ? l.foundExplain
+              : l.fixBody(end);
     }
 
     return PageFrame(

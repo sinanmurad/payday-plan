@@ -80,6 +80,8 @@ class FakeReminders implements ReminderService {
   @override
   Future<bool> askPermission() async => allow;
   @override
+  Future<bool> isAllowed() async => allow;
+  @override
   Future<void> schedule(Plan plan, AppLocalizations l10n) async => scheduled++;
   @override
   Future<void> cancelAll() async => cancelled++;

@@ -133,3 +133,6 @@ notifHoldTitle=Dia de salário. Separe uma parte.
 notifHoldBody=Parte deste salário é para uma conta futura. Abra para ver quanto.
 notifShortTitle=Vai faltar dinheiro em breve
 notifShortBody=Uma conta próxima não está totalmente coberta. Abra para ver como resolver.
+paidEarly=Meu salário já está neste saldo
+carriedRow=Falta de antes
+privacy4=Se o backup do seu telefone estiver ativo, seus números também podem estar nele.

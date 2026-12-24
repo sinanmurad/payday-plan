@@ -78,6 +78,12 @@ class _PaycheckCard extends StatelessWidget {
             ],
           ),
         ),
+        if (p.debt > 0)
+          AmountRow(
+            lineColor: line,
+            label: l.carriedRow,
+            amount: m.formatMinus(p.debt),
+          ),
         for (final b in p.bills)
           AmountRow(
             lineColor: line,

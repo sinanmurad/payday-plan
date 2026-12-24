@@ -11,11 +11,19 @@ import 'privacy_screen.dart';
 
 bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
-Future<void> openTerms() => launchUrl(
-      Uri.parse(_isAndroid
+/// Tarayıcı açılamazsa uygulama hata vermez.
+Future<void> openUrl(String url) async {
+  try {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint('openUrl: $e');
+  }
+}
+
+Future<void> openTerms() => openUrl(
+      _isAndroid
           ? 'https://play.google.com/about/play-terms/'
-          : AppConfig.termsUrl),
-      mode: LaunchMode.externalApplication,
+          : AppConfig.termsUrl,
     );
 
 /// Satın alma ekranı. Fiyat, denemenin olmadığı, yenileme ve iptal düğmenin

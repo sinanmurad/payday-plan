@@ -134,5 +134,8 @@
   "notifHoldTitle": "Zahltag: Leg etwas zurück",
   "notifHoldBody": "Ein Teil dieses Gehalts ist für eine spätere Rechnung. Öffne die App, um den Betrag zu sehen.",
   "notifShortTitle": "Bald wird das Geld knapp",
-  "notifShortBody": "Eine kommende Rechnung ist nicht ganz gedeckt. Öffne die App für die Lösung."
+  "notifShortBody": "Eine kommende Rechnung ist nicht ganz gedeckt. Öffne die App für die Lösung.",
+  "paidEarly": "Mein Gehalt ist in diesem Kontostand schon drin",
+  "carriedRow": "Fehlbetrag von vorher",
+  "privacy4": "Wenn das Backup deines Handys an ist, können deine Zahlen auch darin enthalten sein."
 }

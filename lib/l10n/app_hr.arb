@@ -134,5 +134,8 @@
   "notifHoldTitle": "Danas je plaća. Odvoji dio.",
   "notifHoldBody": "Dio ove plaće ide za kasniji račun. Otvori da vidiš koliko.",
   "notifShortTitle": "Uskoro će ponestati novca",
-  "notifShortBody": "Jedan nadolazeći račun nije u cijelosti pokriven. Otvori da vidiš rješenje."
+  "notifShortBody": "Jedan nadolazeći račun nije u cijelosti pokriven. Otvori da vidiš rješenje.",
+  "paidEarly": "Plaća je već uračunata u ovo stanje",
+  "carriedRow": "Manjak od prije",
+  "privacy4": "Ako je uključena sigurnosna kopija telefona, tvoji iznosi mogu biti i u njoj."
 }

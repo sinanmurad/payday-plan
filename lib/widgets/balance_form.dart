@@ -16,6 +16,7 @@ class BalanceForm extends StatefulWidget {
     required this.button,
     required this.onSave,
     this.autofocus = false,
+    this.askPaidEarly = false,
   });
 
   final int initial;
@@ -23,7 +24,11 @@ class BalanceForm extends StatefulWidget {
   final Money money;
   final String hint;
   final String button;
-  final void Function(int balance, Set<String> alreadyPaid) onSave;
+  final void Function(int balance, Set<String> alreadyPaid, bool paidEarly)
+      onSave;
+
+  /// Maaş takvimden önce yatmış olabilir (hafta sonu, tatil).
+  final bool askPaidEarly;
   final bool autofocus;
 
   @override
@@ -35,6 +40,7 @@ class _BalanceFormState extends State<BalanceForm> {
       TextEditingController(text: widget.money.toField(widget.initial));
   final _paid = <String>{};
   bool _tried = false;
+  bool _paidEarly = false;
 
   @override
   void dispose() {
@@ -93,10 +99,22 @@ class _BalanceFormState extends State<BalanceForm> {
             ),
           ),
         ],
+        if (widget.askPaidEarly)
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: CheckboxListTile(
+              value: _paidEarly,
+              onChanged: (on) => setState(() => _paidEarly = on == true),
+              title: Text(l.paidEarly),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          ),
         FilledButton(
           onPressed: () {
             setState(() => _tried = true);
-            if (value != null) widget.onSave(value, _paid);
+            if (value != null) widget.onSave(value, _paid, _paidEarly);
           },
           child: Text(widget.button, textAlign: TextAlign.center),
         ),

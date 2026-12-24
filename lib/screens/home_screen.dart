@@ -174,8 +174,13 @@ class HomeScreen extends StatelessWidget {
               hint: l.balanceHint,
               button: l.save,
               autofocus: true,
-              onSave: (v, paid) {
-                store.setBalance(v, alreadyPaid: paid);
+              askPaidEarly: plan.daysLeft <= 7,
+              onSave: (v, paid, early) {
+                if (early) {
+                  store.confirmPayday(v, alreadyPaid: paid);
+                } else {
+                  store.setBalance(v, alreadyPaid: paid);
+                }
                 Navigator.of(sheet).pop();
               },
             ),

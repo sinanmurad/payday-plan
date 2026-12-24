@@ -133,3 +133,6 @@ notifHoldTitle=It's payday. Keep some aside.
 notifHoldBody=Part of this paycheck is for a later bill. Open to see how much.
 notifShortTitle=Money runs short soon
 notifShortBody=A coming bill isn't fully covered. Open to see how to fix it.
+paidEarly=My paycheck is already in this balance
+carriedRow=Short from before
+privacy4=If your phone's own backup is on, your numbers may be in that backup too.
