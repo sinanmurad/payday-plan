@@ -144,12 +144,7 @@ class _SectionHead extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           Expanded(child: Heading(title, size: 20)),
-          Flexible(
-            child: TextButton(
-              onPressed: onAdd,
-              child: Text(add, textAlign: TextAlign.end),
-            ),
-          ),
+          TextButton(onPressed: onAdd, child: Text(add)),
         ],
       );
 }

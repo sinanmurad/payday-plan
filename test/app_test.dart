@@ -474,6 +474,7 @@ void main() {
     await tester.tap(find.text('Check my balance').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '400');
+    await tester.pump();
     await save();
     expect(find.text(r'You spent $12 more than planned. Your plan is adjusted.'),
         findsOneWidget);
@@ -488,6 +489,7 @@ void main() {
     await tester.enterText(f.at(1), '1200');
     await tester.enterText(f.at(2), '100');
     await tester.enterText(f.at(3), '24.9');
+    await tester.pump();
     await tester.tap(find.text('Pick a date'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('25'));
@@ -500,6 +502,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Trip');
     await tester.enterText(find.byType(TextField).at(1), '900');
+    await tester.pump();
     await save();
     expect(app.store.data!.goals.single.target, 90000);
 

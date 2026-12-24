@@ -180,7 +180,8 @@ List<Tip> tipsFor(Facts f) {
       final extra = _min(roundDown(plan.current.free ~/ 5, unit), d.owed);
       final before = d.payoff();
       final after = d.payoff(extra: extra);
-      if (extra > 0 && before.end != null && after.end != null) {
+      // Önemsiz tutarla oyalama: en az bir taksitin beşte biri.
+      if (extra * 5 >= d.payment && before.end != null && after.end != null) {
         final saves = before.interest - after.interest;
         if (saves >= unit) {
           tips.add(Tip(TipKind.payExtra,

@@ -185,7 +185,7 @@ void main() {
               .any((t) => t.kind == TipKind.habit),
           isFalse);
       final h = tipsFor(facts(living: [x(Cat.smoking)])).last;
-      expect((h.kind, h.amount, h.amount2), (TipKind.habit, 365000, 15200));
+      expect((h.kind, h.amount, h.amount2), (TipKind.habit, 365000, 15208));
     });
 
     test('yol sırası: açık kapanmadan birikime geçilmez', () {

@@ -74,7 +74,10 @@ String percent(BuildContext context, int bps) =>
     TipKind.debtGrows => (l.tipGrowsTitle(t.name), l.tipGrowsBody(a)),
     TipKind.moveBill => (l.tipMoveTitle(t.name, day), l.tipMoveBody(a)),
     TipKind.bigBill => (l.tipBigTitle(t.name, day), l.tipBigBody(a)),
-    TipKind.payExtra => (l.tipExtraTitle(a, t.name), l.tipExtraBody(day, b)),
+    TipKind.payExtra => (
+        l.tipExtraTitle(a, t.name),
+        l.tipExtraBody(d.month(t.day!), b),
+      ),
     TipKind.catUp => (l.tipUpTitle(catLabel(l, t.cat!), a), l.tipUpBody),
     TipKind.ahead => (l.tipAheadTitle(a), l.tipAheadBody),
     TipKind.habit => (

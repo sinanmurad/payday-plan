@@ -47,7 +47,12 @@ class HomeScreen extends StatelessWidget {
     final payday = dates.near(plan.nextPayday, plan.today);
     final left = todayLeft(plan, facts.spends);
     final some = plan.safeToSpend >= m.unit;
-    final tip = tipsFor(facts).firstOrNull;
+    final tip = tipsFor(facts).where((t) => t.kind != TipKind.habit).firstOrNull;
+    // Acil bir şey yoksa yoldaki ilk iş: güvenlik payını başlatmak.
+    final cushion = pathFor(facts).firstWhere((s) => s.kind == StepKind.cushion);
+    final start = !cushion.done &&
+        cushion.suggest > 0 &&
+        !facts.goals.any((g) => g.isCushion && g.perPay > 0);
     void push(Widget s) =>
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => s));
 
@@ -140,10 +145,17 @@ class HomeScreen extends StatelessWidget {
           spacing: 8,
           children: [
             Heading(l.nextStep, size: 19),
-            if (tip == null || tip.kind == TipKind.habit)
-              NoteCard(title: l.allGoodTitle, body: l.allGoodBody)
+            if (tip != null)
+              TipCard(tip)
+            else if (start)
+              NoteCard(
+                title: l.stepCushion,
+                body: l.stepCushionBody,
+                action: l.startSaving(m.format(cushion.suggest)),
+                onAction: () => addToCushion(context, perPay: cushion.suggest),
+              )
             else
-              TipCard(tip),
+              NoteCard(title: l.allGoodTitle, body: l.allGoodBody),
           ],
         ),
         Column(
