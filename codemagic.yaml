@@ -1,7 +1,7 @@
 # iOS TestFlight. Ücretli: yalnızca elle ve smd'nin onayıyla başlatılır.
 #
 # Codemagic'te bir kez yapılacaklar:
-# 1. App Store Connect API bağlantısı (adı: Codemagic).
+# 1. App Store Connect API bağlantısı (adı: Famira).
 # 2. App Store Connect'te com.saldovero.app paket kimliği.
 workflows:
   ios-testflight:
@@ -15,7 +15,7 @@ workflows:
       vars:
         BUNDLE_ID: "com.saldovero.app"
     integrations:
-      app_store_connect: Codemagic
+      app_store_connect: Famira
     scripts:
       - name: Packages
         script: flutter pub get
@@ -55,7 +55,7 @@ workflows:
       vars:
         STEP: bundle inspect
     integrations:
-      app_store_connect: Codemagic
+      app_store_connect: Famira
     scripts:
       - name: App Store Connect
         script: |
