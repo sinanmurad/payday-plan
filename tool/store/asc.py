@@ -143,6 +143,24 @@ def subshot():
     have = call('GET', f'/v1/subscriptions/{sid}/appStoreReviewScreenshot', soft='-')
     print('abonelik görseli:', have and have.get('data') and have['data']['attributes'].get('assetDeliveryState'))
 
+def prices():
+    """5.99 USD ve Apple'ın eş fiyatları. Apple, satışa kapalı ülkeler için de fiyat ister; satışı ülke listesi belirler."""
+    aid = get_app()['id']
+    gid = call('GET', f'/v1/apps/{aid}/subscriptionGroups')['data'][0]['id']
+    sid = next(x['id'] for x in call('GET', f'/v1/subscriptionGroups/{gid}/subscriptions')['data'] if x['attributes']['productId'] == PRODUCT)
+    priced = {p['relationships']['territory']['data']['id'] for p in pages(f'/v1/subscriptions/{sid}/prices', {'include': 'territory', 'limit': 200})}
+    base = next(p for p in pages(f'/v1/subscriptions/{sid}/pricePoints', {'filter[territory]': 'USA', 'limit': 200}) if p['attributes']['customerPrice'] == PRICE)
+    points = {'USA': base['id']}
+    for p in pages(f"/v1/subscriptionPricePoints/{base['id']}/equalizations", {'include': 'territory', 'limit': 200}):
+        points[p['relationships']['territory']['data']['id']] = p['id']
+    for t in [t['id'] for t in pages('/v1/territories', {'limit': 200})]:
+        if t in priced: continue
+        if t not in points: problems.append(f'fiyat yok: {t}'); continue
+        if call('POST', '/v1/subscriptionPrices', data('subscriptionPrices', {'preserveCurrentPrice': False}, {'subscription': ('subscriptions', sid), 'subscriptionPricePoint': ('subscriptionPricePoints', points[t])}), soft=f'fiyat {t}'): priced.add(t)
+    print('fiyatlı ülke:', len(priced), 'ABD var mı:', 'USA' in priced)
+    time.sleep(5)
+    print('durum:', call('GET', f'/v1/subscriptions/{sid}')['data']['attributes']['state'])
+
 def setup():
     app = get_app() or sys.exit('HATA: App Store Connect kaydı yok')
     aid, meta = app['id'], build()
@@ -174,15 +192,7 @@ def setup():
     upsert_locs('subscriptionLocalizations', call('GET', f'/v1/subscriptions/{sid}/subscriptionLocalizations', params={'limit': 50})['data'],
                 {'subscription': ('subscriptions', sid)}, {l: {'name': m['productName'], 'description': m['productDescription']} for l, m in meta.items()})
     call('POST', '/v1/subscriptionAvailabilities', data('subscriptionAvailabilities', {'availableInNewTerritories': False}, {'subscription': ('subscriptions', sid), 'availableTerritories': [('territories', t) for t in sale]}), soft='abonelik ülkeleri')
-    priced = {p['relationships']['territory']['data']['id'] for p in pages(f'/v1/subscriptions/{sid}/prices', {'include': 'territory', 'limit': 200})}
-    base = next(p for p in pages(f'/v1/subscriptions/{sid}/pricePoints', {'filter[territory]': 'USA', 'limit': 200}) if p['attributes']['customerPrice'] == PRICE)
-    points = {'USA': base['id']}
-    for p in pages(f"/v1/subscriptionPricePoints/{base['id']}/equalizations", {'include': 'territory', 'limit': 200}):
-        points[p['relationships']['territory']['data']['id']] = p['id']
-    for t in sale:
-        if t in priced: continue
-        if t not in points: problems.append(f'fiyat yok: {t}'); continue
-        call('POST', '/v1/subscriptionPrices', data('subscriptionPrices', {'preserveCurrentPrice': False}, {'subscription': ('subscriptions', sid), 'subscriptionPricePoint': ('subscriptionPricePoints', points[t])}), soft=f'fiyat {t}')
+    prices()
     subshot()
 
     # --- uygulama bilgisi
@@ -236,5 +246,5 @@ def attach():
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
 if __name__ == '__main__':
-    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'setup': setup, 'attach': attach}[sys.argv[1]]()
+    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'prices': prices, 'setup': setup, 'attach': attach}[sys.argv[1]]()
     print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]

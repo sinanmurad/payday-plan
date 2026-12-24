@@ -55,7 +55,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       vars:
-        STEP: subshot inspect
+        STEP: prices inspect
     integrations:
       app_store_connect: Famira
     scripts:
