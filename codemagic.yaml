@@ -46,18 +46,18 @@ workflows:
         submit_to_testflight: false
 
   # App Store Connect kayıtları: abonelik, fiyat, ülkeler, metinler, görseller.
-  # Uygulama derlemez. STEP: inspect | bundle | setup | attach
+  # Uygulama derlemez. STEP (sırayla): inspect | bundle | setup | attach
   store:
     name: Store setup
     max_build_duration: 40
     instance_type: linux_x2
     environment:
       vars:
-        STEP: inspect
+        STEP: bundle inspect
     integrations:
       app_store_connect: Codemagic
     scripts:
       - name: App Store Connect
         script: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pyjwt cryptography requests
-          /tmp/v/bin/python tool/store/asc.py "$STEP"
+          for s in $STEP; do echo "=== $s"; /tmp/v/bin/python tool/store/asc.py "$s"; done
