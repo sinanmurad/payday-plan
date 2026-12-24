@@ -3,6 +3,7 @@ Apple bağlantısı verir, depoda anahtar yoktur). Tekrar çalıştırılabilir.
 
   python3 tool/store/asc.py inspect   yalnızca okur
   python3 tool/store/asc.py bundle    paket kimliğini oluşturur
+  python3 tool/store/asc.py profile   dağıtım profilini oluşturur
   python3 tool/store/asc.py setup     abonelik, fiyat, ülkeler, metinler, görseller
   python3 tool/store/asc.py attach    son derlemeyi 1.0 sürümüne bağlar
 """
@@ -106,6 +107,19 @@ def inspect():
 def bundle():
     if call('GET', '/v1/bundleIds', params={'filter[identifier]': BUNDLE})['data']: print('paket kimliği zaten var'); return
     call('POST', '/v1/bundleIds', data('bundleIds', {'identifier': BUNDLE, 'name': 'Saldovero', 'platform': 'IOS'})); print('paket kimliği oluşturuldu')
+
+PROFILE = 'Saldovero App Store'
+
+def profile():
+    """Hesaptaki dağıtım sertifikasıyla App Store profili. Yeni sertifika oluşturmaz."""
+    have = call('GET', '/v1/profiles', params={'filter[name]': PROFILE})['data']
+    if have: print('profil zaten var:', have[0]['attributes']['profileState']); return
+    certs = [c for c in call('GET', '/v1/certificates', params={'limit': 200})['data'] if c['attributes']['certificateType'] in ('DISTRIBUTION', 'IOS_DISTRIBUTION')]
+    for c in certs: print('sertifika:', c['attributes']['certificateType'], c['attributes']['expirationDate'])
+    if not certs: sys.exit('HATA: dağıtım sertifikası yok')
+    bid = call('GET', '/v1/bundleIds', params={'filter[identifier]': BUNDLE})['data'][0]['id']
+    call('POST', '/v1/profiles', data('profiles', {'name': PROFILE, 'profileType': 'IOS_APP_STORE'}, {'bundleId': ('bundleIds', bid), 'certificates': [('certificates', c['id']) for c in certs]}))
+    print('profil oluşturuldu')
 
 def setup():
     app = get_app() or sys.exit('HATA: App Store Connect kaydı yok')
@@ -211,5 +225,5 @@ def attach():
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
 if __name__ == '__main__':
-    {'inspect': inspect, 'bundle': bundle, 'setup': setup, 'attach': attach}[sys.argv[1]]()
+    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'setup': setup, 'attach': attach}[sys.argv[1]]()
     print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]

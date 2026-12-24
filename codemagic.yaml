@@ -46,14 +46,14 @@ workflows:
         submit_to_testflight: false
 
   # App Store Connect kayıtları: abonelik, fiyat, ülkeler, metinler, görseller.
-  # Uygulama derlemez. STEP (sırayla): inspect | bundle | setup | attach
+  # Uygulama derlemez. STEP (sırayla): inspect | bundle | profile | setup | attach
   store:
     name: Store setup
     max_build_duration: 25
     instance_type: mac_mini_m2
     environment:
       vars:
-        STEP: bundle inspect
+        STEP: profile inspect
     integrations:
       app_store_connect: Famira
     scripts:
