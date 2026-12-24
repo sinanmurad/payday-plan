@@ -131,6 +131,18 @@ def age():
     answers = {k: 'EIGHTEEN_PLUS' if k == 'ageRatingOverrideV2' else False if k in yes_no else 'NONE' for k in d['attributes'] if k not in skip}
     if call('PATCH', f"/v1/ageRatingDeclarations/{d['id']}", data('ageRatingDeclarations', answers, id_=d['id']), soft='yaş sınırı'): print('yaş sınırı 18+ kaydedildi')
 
+def subshot():
+    """Aboneliğin inceleme görseli (yalnızca Apple görür)."""
+    aid = get_app()['id']
+    gid = call('GET', f'/v1/apps/{aid}/subscriptionGroups')['data'][0]['id']
+    sid = next(x['id'] for x in call('GET', f'/v1/subscriptionGroups/{gid}/subscriptions')['data'] if x['attributes']['productId'] == PRODUCT)
+    have = call('GET', f'/v1/subscriptions/{sid}/appStoreReviewScreenshot', soft='-')
+    if have and have.get('data'): print('abonelik görseli var'); return
+    upload('subscriptionAppStoreReviewScreenshots', {'subscription': ('subscriptions', sid)}, SHOTS / 'subscribe.png')
+    time.sleep(15)
+    have = call('GET', f'/v1/subscriptions/{sid}/appStoreReviewScreenshot', soft='-')
+    print('abonelik görseli:', have and have.get('data') and have['data']['attributes'].get('assetDeliveryState'))
+
 def setup():
     app = get_app() or sys.exit('HATA: App Store Connect kaydı yok')
     aid, meta = app['id'], build()
@@ -171,9 +183,7 @@ def setup():
         if t in priced: continue
         if t not in points: problems.append(f'fiyat yok: {t}'); continue
         call('POST', '/v1/subscriptionPrices', data('subscriptionPrices', {'preserveCurrentPrice': False}, {'subscription': ('subscriptions', sid), 'subscriptionPricePoint': ('subscriptionPricePoints', points[t])}), soft=f'fiyat {t}')
-    if not call('GET', f'/v1/subscriptions/{sid}/appStoreReviewScreenshot', soft='abonelik görseli yok, yüklenecek'):
-        if problems and 'abonelik görseli yok' in problems[-1]: problems.pop()
-        upload('subscriptionAppStoreReviewScreenshots', {'subscription': ('subscriptions', sid)}, SHOTS / 'subscribe.png')
+    subshot()
 
     # --- uygulama bilgisi
     info = next(i for i in call('GET', f'/v1/apps/{aid}/appInfos')['data'] if i['attributes'].get('state') not in ('READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'))
@@ -226,5 +236,5 @@ def attach():
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
 if __name__ == '__main__':
-    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'setup': setup, 'attach': attach}[sys.argv[1]]()
+    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'setup': setup, 'attach': attach}[sys.argv[1]]()
     print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]
