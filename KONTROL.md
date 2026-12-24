@@ -34,6 +34,20 @@
 - [ ] Diğer dillerin ana dili konuşan birine okutulması
 - [ ] İlk ülkeler AB dışında (adres konusu çözülene kadar)
 
+## Tam sürüm (25 Aralık 2026, smd'nin geri bildirimi üzerine)
+- [x] İnceleme geri çekildi; smd "hatasız" demeden yeniden gönderilmez
+- [x] Günlük giderler gün gün düşer, tek fatura gibi sayılmaz
+- [x] Kalan para sonraki maaşa taşınır; en düşük nokta grafiği
+- [x] Bakiye kontrolü: tek rakamdan harcanan bulunur
+- [x] Alabilir miyim: peşin ve taksitli
+- [x] Yolum: adımlar, borç bitiş tarihi, birikim, sıradaki tek öneri
+- [x] Geçmiş: dönem dönem nereye gitti
+- [x] Analiz telefonda çalışır; veri dışarı çıkmaz
+- [x] Ücretsiz kontrol 6cf07c4: bütün testler, 15 dil, Android paketi temiz
+- [ ] smd'nin telefonda denemesi ve onayı
+- [ ] Onaydan sonra: mağaza metni ve yeni görseller, derlemeyi bağla, incelemeye gönder
+- [ ] Sonraya: ana ekran widget'ı, yedek/dışa aktarma, eşle paylaşma
+
 ## Durma noktası
 Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 
@@ -46,6 +60,6 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Abonelik 5,99 USD/ay, denemesiz; 143 ülke satışta, AB kapalı
 - [x] 16 mağaza dili metin ve görselleri, 18+, "Veri toplanmıyor" etiketi
 - [x] Derleme 29969080 TestFlight'ta ve sürüme bağlı
-- [x] 25 Aralık 2026 00:01 incelemeye gönderildi (onaydan sonra elle yayın)
+- [x] 25 Aralık 2026 00:01 incelemeye gönderildi, aynı gece geri çekildi
 - [ ] Gerçek telefonda satın alma, geri yükleme ve bildirim denemesi (yayın düğmesinden önce)
 - [ ] saldovero.com ve sosyal hesaplar (smd)
