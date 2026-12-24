@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:payday_plan/app_scope.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
@@ -16,6 +17,7 @@ import 'package:payday_plan/main.dart';
 import 'package:payday_plan/screens/fix_screen.dart';
 import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/setup_screen.dart';
+import 'package:payday_plan/screens/subscribe_screen.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -121,10 +123,12 @@ void main() {
         (l.paywallTitle, null, true),
         ('${l.benefit2}. ${l.benefit2Body}', null, false),
         ('${l.benefit3}. ${l.benefit3Body}', const PlanScreen(), true),
-        (l.foundExplain, FixScreen(target: gap), true),
+        (l.fixBody(
+            Dates(lang).short(Day(2027, 2, 12))).tidy, FixScreen(target: gap), true),
         (l.privacyLine, const SetupScreen(editing: true), true),
       ];
       for (final (i, (title, screen, pro)) in shots.indexed) {
+        Dates.setUp();
         await app(i, screen, pro: pro);
         expect(t.takeException(), isNull);
         final image = await _capture(t, 3);
@@ -151,6 +155,17 @@ void main() {
             ..writeAsBytesSync(data!.buffer.asUint8List());
         });
         await t.pumpWidget(const SizedBox());
+      }
+      if (lang == 'en') {
+        await app(9, const SubscribeScreen(), pro: false);
+        final image = await _capture(t, 3);
+        await t.runAsync(() async {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('build/store/subscribe.png')
+              .writeAsBytesSync(data!.buffer.asUint8List());
+        });
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 1));
       }
       t.view.reset();
       debugDefaultTargetPlatformOverride = null;

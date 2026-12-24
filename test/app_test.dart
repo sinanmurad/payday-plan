@@ -382,6 +382,24 @@ void main() {
     expect(app.store.plan!.nextPayday, Day(2027, 1, 31));
   });
 
+  testWidgets('ayırma ekranında kalan para doğru, kabulden sonra da aynı',
+      (tester) async {
+    _size(tester, const Size(390, 844));
+    final app = await _pump(tester, paycheck: 1260);
+    // 15 Ocak maaşı: 1260 − 132 − 389 − 65 − 240 = 434; açık 400.
+    await _open(tester, FixScreen(target: Day(2027, 1, 29)));
+    for (var i = 0; i < 2; i++) {
+      expect(find.text(r'$434'), findsOneWidget);
+      expect(find.text(r'-$400'), findsOneWidget);
+      expect(find.text(r'$34'), findsOneWidget);
+      if (i == 0) {
+        await tester.tap(find.text(r'Hold $400'));
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(app.store.plan!.periods[1].free, 3400);
+  });
+
   testWidgets('abone olmayan da ayarlara ulaşır', (tester) async {
     _size(tester, const Size(390, 844));
     await _pump(tester, pro: false);

@@ -53,3 +53,4 @@ android/key.properties
 
 # Üretilen dil dosyaları (flutter gen-l10n)
 lib/l10n/app_localizations*.dart
+__pycache__/

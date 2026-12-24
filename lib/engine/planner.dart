@@ -179,6 +179,8 @@ class Period {
   }
 }
 
+/// [from], ayırma yapıldıktan sonraki dönemdir: `from.free` kalan para,
+/// `from.free + amount` önceki paradır.
 class HoldStep {
   const HoldStep(this.from, this.amount);
   final Period from;
