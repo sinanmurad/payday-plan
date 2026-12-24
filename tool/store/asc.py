@@ -21,8 +21,18 @@ LATER = ['CHN', 'RUS', 'BLR', 'ISL', 'NOR']
 API = 'https://api.appstoreconnect.apple.com'
 problems = []
 
+def load_key():
+    """Codemagic anahtarı metin, @file:yol ya da @env:AD olarak verebilir. Anahtar asla yazdırılmaz."""
+    k = os.environ['APP_STORE_CONNECT_PRIVATE_KEY'].strip()
+    if k.startswith('@env:'): k = os.environ[k[5:]].strip()
+    if k.startswith('@file:'): k = pathlib.Path(k[6:]).expanduser().read_text()
+    elif len(k) < 1000 and k.startswith(('/', '~')): k = pathlib.Path(k).expanduser().read_text()
+    k = k.replace('\\n', '\n').strip().strip('"')
+    body = ''.join(k.replace('-----BEGIN PRIVATE KEY-----', '').replace('-----END PRIVATE KEY-----', '').split())
+    return '-----BEGIN PRIVATE KEY-----\n' + '\n'.join(body[i:i + 64] for i in range(0, len(body), 64)) + '\n-----END PRIVATE KEY-----\n'
+
 def token():
-    key = os.environ['APP_STORE_CONNECT_PRIVATE_KEY']
+    key = load_key()
     now = int(time.time())
     return jwt.encode({'iss': os.environ['APP_STORE_CONNECT_ISSUER_ID'], 'iat': now, 'exp': now + 900, 'aud': 'appstoreconnect-v1'},
                       key, algorithm='ES256', headers={'kid': os.environ['APP_STORE_CONNECT_KEY_IDENTIFIER']})
@@ -200,5 +210,6 @@ def attach():
     vid = call('GET', f'/v1/apps/{aid}/appStoreVersions', params={'filter[platform]': 'IOS'})['data'][0]['id']
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
-{'inspect': inspect, 'bundle': bundle, 'setup': setup, 'attach': attach}[sys.argv[1]]()
-print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]
+if __name__ == '__main__':
+    {'inspect': inspect, 'bundle': bundle, 'setup': setup, 'attach': attach}[sys.argv[1]]()
+    print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]

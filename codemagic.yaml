@@ -59,5 +59,6 @@ workflows:
     scripts:
       - name: App Store Connect
         script: |
+          set -e
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pyjwt cryptography requests
           for s in $STEP; do echo "=== $s"; /tmp/v/bin/python tool/store/asc.py "$s"; done
