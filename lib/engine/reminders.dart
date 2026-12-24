@@ -1,7 +1,7 @@
 import 'day.dart';
 import 'planner.dart';
 
-enum ReminderKind { payday, paydayHold, shortSoon }
+enum ReminderKind { payday, paydayHold, shortSoon, checkIn }
 
 class Reminder {
   const Reminder(this.kind, this.date);
@@ -31,6 +31,13 @@ List<Reminder> remindersFor(Plan plan) {
     final date =
         weekBefore > plan.today ? weekBefore : plan.today.addDays(1);
     if (date <= due) add(ReminderKind.shortSoon, date);
+  }
+  // Bakiye kontrolü: son kontrolden 4 ve 8 gün sonra; maaş gününe denk gelmez.
+  for (final n in const [4, 8]) {
+    final date = plan.input.asOf.addDays(n);
+    if (date < plan.nextPayday && !result.any((r) => r.date == date)) {
+      add(ReminderKind.checkIn, date);
+    }
   }
   result.sort((a, b) => a.date.compareTo(b.date));
   // iOS bekleyen bildirimi 64 ile sınırlar.

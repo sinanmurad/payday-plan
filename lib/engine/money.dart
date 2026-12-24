@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import 'recurrence.dart';
+
 /// Tutarların yazılması ve okunması. Hesaplarda ondalık sayı kullanılmaz;
 /// her tutar para biriminin en küçük birimiyle tamsayıdır.
 class Money {
@@ -153,6 +155,15 @@ String currencyForRegion(String? country, String language) {
     _ => 'USD',
   };
 }
+
+/// Maaşın en yaygın sıklığı; kullanıcı değiştirebilir.
+Repeat payRepeatForRegion(String? country) =>
+    switch (country?.toUpperCase()) {
+      'US' || 'CA' || 'AU' || 'NZ' || 'PR' => Repeat.biweekly,
+      'MX' || 'CO' || 'GT' || 'HN' || 'SV' || 'CR' || 'PA' || 'PH' =>
+        Repeat.semimonthly,
+      _ => Repeat.monthly,
+    };
 
 const List<String> _euro = [
   'AT', 'BE', 'BG', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', //

@@ -1,0 +1,595 @@
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../engine/advisor.dart';
+import '../engine/day.dart';
+import '../engine/ledger.dart';
+import '../engine/money.dart';
+import '../engine/recurrence.dart';
+import '../screens/setup_screen.dart' show pickDay;
+import '../theme.dart';
+import 'balance_form.dart';
+import 'common.dart';
+import 'labels.dart';
+
+String newId() => DateTime.now().microsecondsSinceEpoch.toString();
+
+/// Kaydet ya da sil; ikisi de değilse sayfa kapanmıştır.
+class FormResult<T> {
+  const FormResult(this.value);
+
+  /// null: silindi.
+  final T? value;
+}
+
+Widget _delete(BuildContext context, VoidCallback onTap) => TextButton(
+      style: TextButton.styleFrom(foregroundColor: AppColors.warnText),
+      onPressed: onTap,
+      child: Text(context.l10n.delete),
+    );
+
+class NameField extends StatelessWidget {
+  const NameField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    this.error,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final String? error;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Labeled(
+        label: context.l10n.billName,
+        child: TextField(
+          controller: controller,
+          maxLength: 30,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: onChanged,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: hint,
+            errorText: error,
+          ),
+        ),
+      );
+}
+
+/// Yan yana seçenekler.
+class Choices<T> extends StatelessWidget {
+  const Choices({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.label,
+    required this.onPick,
+    this.icon,
+  });
+
+  final List<T> options;
+  final T? selected;
+  final String Function(T) label;
+  final ValueChanged<T> onPick;
+  final IconData Function(T)? icon;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 8,
+        children: [
+          for (final o in options)
+            ChoiceChip(
+              avatar: icon == null ? null : Icon(icon!(o), size: 18),
+              showCheckmark: false,
+              label: Text(label(o)),
+              selected: o == selected,
+              onSelected: (_) => onPick(o),
+            ),
+        ],
+      );
+}
+
+const spendCats = [
+  Cat.food, Cat.transport, Cat.eatingOut, Cat.smoking, Cat.kids, Cat.health, //
+  Cat.home, Cat.clothes, Cat.fun, Cat.subs, Cat.other,
+];
+
+// ---------------------------------------------------------- Günlük gider
+
+class LivingSheet extends StatefulWidget {
+  const LivingSheet({
+    super.key,
+    required this.money,
+    this.item,
+    this.cat = Cat.other,
+  });
+
+  final Money money;
+  final Living? item;
+  final Cat cat;
+
+  @override
+  State<LivingSheet> createState() => _LivingSheetState();
+}
+
+class _LivingSheetState extends State<LivingSheet> {
+  late final _name = TextEditingController(text: widget.item?.name ?? '');
+  late final _amount = TextEditingController(
+    text: widget.item == null ? '' : widget.money.toField(widget.item!.amount),
+  );
+  late Cat _cat = widget.item?.cat ?? widget.cat;
+  late Every _every = widget.item?.every ??
+      switch (widget.cat) {
+        Cat.food => Every.week,
+        Cat.subs => Every.month,
+        _ => Every.day,
+      };
+  bool _tried = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  int? get _value {
+    final v = widget.money.parse(_amount.text);
+    return v != null && v > 0 ? v : null;
+  }
+
+  void _save() {
+    setState(() => _tried = true);
+    final amount = _value;
+    if (amount == null) return;
+    Navigator.of(context).pop(FormResult(Living(
+      id: widget.item?.id ?? newId(),
+      name: _name.text.trim(),
+      cat: _cat,
+      amount: amount,
+      every: _every,
+    )));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Heading(
+          widget.item == null ? l.addCost : livingName(l, widget.item!),
+          size: 24,
+        ),
+        MoneyField(
+          label: l.billAmount,
+          controller: _amount,
+          money: widget.money,
+          autofocus: widget.item == null,
+          error: _tried && _value == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        Choices<Every>(
+          options: Every.values,
+          selected: _every,
+          label: (e) => everyLabel(l, e),
+          onPick: (e) => setState(() => _every = e),
+        ),
+        Choices<Cat>(
+          options: spendCats,
+          selected: _cat,
+          label: (c) => catLabel(l, c),
+          icon: catIcon,
+          onPick: (c) => setState(() => _cat = c),
+        ),
+        NameField(
+          controller: _name,
+          hint: catLabel(l, _cat),
+          onChanged: (_) => setState(() {}),
+        ),
+        FilledButton(onPressed: _save, child: Text(l.save)),
+        if (widget.item != null)
+          _delete(context,
+              () => Navigator.of(context).pop(const FormResult<Living>(null))),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Borç
+
+Future<void> editDebt(BuildContext context, {Debt? debt, String? name}) async {
+  final store = AppScope.read(context).store;
+  final result = await showFormSheet<FormResult<Debt>>(
+    context,
+    DebtSheet(
+      money: context.money(store.data!.currency),
+      today: store.today,
+      debt: debt,
+      name: name,
+    ),
+  );
+  if (result == null) return;
+  final value = result.value;
+  if (value != null) {
+    await store.saveDebt(value);
+  } else if (debt != null) {
+    await store.removeDebt(debt.id);
+  }
+}
+
+class DebtSheet extends StatefulWidget {
+  const DebtSheet({
+    super.key,
+    required this.money,
+    required this.today,
+    this.debt,
+    this.name,
+  });
+
+  final Money money;
+  final Day today;
+  final Debt? debt;
+  final String? name;
+
+  @override
+  State<DebtSheet> createState() => _DebtSheetState();
+}
+
+class _DebtSheetState extends State<DebtSheet> {
+  late final _name =
+      TextEditingController(text: widget.debt?.name ?? widget.name ?? '');
+  late final _owed = TextEditingController(
+    text: widget.debt == null ? '' : widget.money.toField(widget.debt!.owed),
+  );
+  late final _payment = TextEditingController(
+    text: widget.debt == null ? '' : widget.money.toField(widget.debt!.payment),
+  );
+  late final _rate = TextEditingController(
+    text: widget.debt == null || widget.debt!.rateBps == 0
+        ? ''
+        : Money('USD', context.lang).toField(widget.debt!.rateBps),
+  );
+  late Day? _date =
+      widget.debt?.due.firstAfter(widget.today.addDays(-1));
+  late final Day? _original = _date;
+  bool _tried = false;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _owed, _payment, _rate]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  int? _positive(TextEditingController c) {
+    final v = widget.money.parse(c.text);
+    return v != null && v > 0 ? v : null;
+  }
+
+  /// Yüzde, iki basamaklı bir tutar gibi okunur: 24,5 → 2450.
+  int? get _rateBps {
+    if (_rate.text.trim().isEmpty) return 0;
+    final v = Money('USD', context.lang).parse(_rate.text);
+    return v != null && v >= 0 && v <= 100000 ? v : null;
+  }
+
+  Debt? get _value {
+    final owed = _positive(_owed);
+    final payment = _positive(_payment);
+    final rate = _rateBps;
+    final date = _date;
+    if (owed == null || payment == null || rate == null || date == null) {
+      return null;
+    }
+    return Debt(
+      id: widget.debt?.id ?? newId(),
+      name: _name.text.trim(),
+      owed: owed,
+      asOf: widget.today,
+      payment: payment,
+      due: widget.debt != null && date == _original
+          ? widget.debt!.due
+          : Recurrence(Repeat.monthly, date),
+      rateBps: rate,
+    );
+  }
+
+  void _save() {
+    setState(() => _tried = true);
+    final value = _value;
+    if (value == null || value.name.isEmpty) return;
+    Navigator.of(context).pop(FormResult(value));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = widget.money;
+    final value = _value;
+    final end = value?.payoff();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Heading(widget.debt == null ? l.addDebt : l.changeDebt, size: 24),
+        NameField(
+          controller: _name,
+          hint: l.debtCard,
+          error: _tried && _name.text.trim().isEmpty ? l.errName : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        MoneyField(
+          label: l.owedLabel,
+          controller: _owed,
+          money: m,
+          error: _tried && _positive(_owed) == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        MoneyField(
+          label: l.paymentLabel,
+          controller: _payment,
+          money: m,
+          error: _tried && _positive(_payment) == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        Labeled(
+          label: l.rateLabel,
+          child: TextField(
+            controller: _rate,
+            maxLength: 6,
+            textDirection: TextDirection.ltr,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onTapOutside: (_) =>
+                FocusManager.instance.primaryFocus?.unfocus(),
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+              counterText: '',
+              errorText: _rateBps == null ? l.errAmount : null,
+            ),
+          ),
+        ),
+        PickerField(
+          label: l.billDue,
+          value: _date == null ? l.pickDate : context.dates.long(_date!),
+          placeholder: _date == null,
+          error: _tried && _date == null ? l.errDate : null,
+          onTap: () async {
+            final d =
+                await pickDay(context, initial: _date, first: widget.today);
+            if (d != null && mounted) setState(() => _date = d);
+          },
+        ),
+        if (value != null)
+          Text(
+            end!.end == null
+                ? l.tipGrowsBody(m.format(
+                    ((value.monthlyInterest * 11 ~/ 10) ~/ m.unit + 1) *
+                        m.unit))
+                : l.debtEnds(context.dates.month(end.end!)),
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: end.end == null ? AppColors.warnText : AppColors.green,
+            ),
+          ),
+        FilledButton(onPressed: _save, child: Text(l.save)),
+        if (widget.debt != null)
+          _delete(context,
+              () => Navigator.of(context).pop(const FormResult<Debt>(null))),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------- Birikim
+
+Future<void> editGoal(BuildContext context, {Goal? goal}) async {
+  final store = AppScope.read(context).store;
+  final result = await showFormSheet<FormResult<Goal>>(
+    context,
+    GoalSheet(
+      money: context.money(store.data!.currency),
+      suggest: suggestPerPay(store.plan!),
+      goal: goal,
+    ),
+  );
+  if (result == null) return;
+  final value = result.value;
+  if (value != null) {
+    await store.saveGoal(value);
+  } else if (goal != null) {
+    await store.removeGoal(goal.id);
+  }
+}
+
+class GoalSheet extends StatefulWidget {
+  const GoalSheet({
+    super.key,
+    required this.money,
+    required this.suggest,
+    this.goal,
+  });
+
+  final Money money;
+  final int suggest;
+  final Goal? goal;
+
+  @override
+  State<GoalSheet> createState() => _GoalSheetState();
+}
+
+class _GoalSheetState extends State<GoalSheet> {
+  late final _name = TextEditingController(text: widget.goal?.name ?? '');
+  late final _target = TextEditingController(
+    text: widget.goal == null ? '' : widget.money.toField(widget.goal!.target),
+  );
+  late final _saved = TextEditingController(
+    text: widget.goal == null || widget.goal!.saved == 0
+        ? ''
+        : widget.money.toField(widget.goal!.saved),
+  );
+  late final _perPay = TextEditingController(
+    text: switch (widget.goal?.perPay ?? widget.suggest) {
+      0 => '',
+      final v => widget.money.toField(v),
+    },
+  );
+  late bool _inAccount = widget.goal?.inAccount ?? true;
+  bool _tried = false;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _target, _saved, _perPay]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _named => !(widget.goal?.isCushion ?? false);
+
+  int? _read(TextEditingController c, {bool zero = false}) {
+    if (zero && c.text.trim().isEmpty) return 0;
+    final v = widget.money.parse(c.text);
+    return v != null && (v > 0 || (zero && v == 0)) ? v : null;
+  }
+
+  void _save() {
+    setState(() => _tried = true);
+    final target = _read(_target);
+    final saved = _read(_saved, zero: true);
+    final perPay = _read(_perPay, zero: true);
+    final name = _name.text.trim();
+    if (target == null || saved == null || perPay == null) return;
+    if (_named && name.isEmpty) return;
+    Navigator.of(context).pop(FormResult(Goal(
+      id: widget.goal?.id ?? newId(),
+      name: name,
+      target: target,
+      saved: saved,
+      perPay: perPay,
+      inAccount: _inAccount,
+    )));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = widget.money;
+    String? err(int? v) => _tried && v == null ? l.errAmount : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Heading(
+          widget.goal == null ? l.addGoal : goalName(l, widget.goal!),
+          size: 24,
+        ),
+        if (_named)
+          NameField(
+            controller: _name,
+            hint: l.goalHint,
+            error: _tried && _name.text.trim().isEmpty ? l.errName : null,
+            onChanged: (_) => setState(() {}),
+          ),
+        MoneyField(
+          label: l.goalTarget,
+          controller: _target,
+          money: m,
+          error: err(_read(_target)),
+          onChanged: (_) => setState(() {}),
+        ),
+        MoneyField(
+          label: l.goalSaved,
+          controller: _saved,
+          money: m,
+          error: err(_read(_saved, zero: true)),
+          onChanged: (_) => setState(() {}),
+        ),
+        MoneyField(
+          label: l.goalPerPay,
+          controller: _perPay,
+          money: m,
+          error: err(_read(_perPay, zero: true)),
+          onChanged: (_) => setState(() {}),
+        ),
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: SwitchListTile(
+            value: _inAccount,
+            onChanged: (on) => setState(() => _inAccount = on),
+            title: Text(l.goalSame),
+            subtitle: Text(l.goalSameHint),
+          ),
+        ),
+        FilledButton(onPressed: _save, child: Text(l.save)),
+        if (widget.goal != null)
+          _delete(context,
+              () => Navigator.of(context).pop(const FormResult<Goal>(null))),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------ Bakiye kontrolü
+
+/// Tek rakam: aradaki harcamayı uygulama bulur ve sonucu söyler.
+Future<void> checkBalance(BuildContext context) async {
+  final scope = AppScope.read(context);
+  final store = scope.store;
+  final plan = store.plan!;
+  final money = context.money(store.data!.currency);
+  final l = context.l10n;
+  final (int, bool)? done = await showFormSheet<(int, bool)>(
+    context,
+    Builder(
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          Heading(l.checkTitle, size: 24),
+          BalanceForm(
+            initial: plan.accountNow - plan.livingSoFar,
+            bills: plan.upcomingBills,
+            money: money,
+            hint: l.checkHint,
+            button: l.save,
+            autofocus: true,
+            askPaidEarly: plan.daysLeft <= 7,
+            onSave: (v, paid, early) {
+              if (early) {
+                store.confirmPayday(v, alreadyPaid: paid);
+              } else {
+                store.setBalance(v, alreadyPaid: paid);
+              }
+              Navigator.of(sheet).pop((v, early));
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+  if (done == null || done.$2 || !context.mounted) return;
+  final data = store.data;
+  if (data == null) return;
+  final diff = data.lastDiff;
+  final amount = money.format(diff.abs() ~/ money.unit * money.unit);
+  showNote(
+    context,
+    diff.abs() < money.unit
+        ? l.checkSame
+        : diff > 0
+            ? l.checkLess(amount)
+            : l.checkMore(amount),
+  );
+}

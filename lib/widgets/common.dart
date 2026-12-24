@@ -212,6 +212,29 @@ class AmountRow extends StatelessWidget {
   }
 }
 
+/// İnce ilerleme çubuğu.
+class Meter extends StatelessWidget {
+  const Meter(this.value, {super.key, this.color = AppColors.green});
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: SizedBox(
+          height: 8,
+          child: ColoredBox(
+            color: AppColors.line,
+            child: FractionallySizedBox(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: value.isFinite ? value.clamp(0.0, 1.0) : 0,
+              child: ColoredBox(color: color, child: const SizedBox.expand()),
+            ),
+          ),
+        ),
+      );
+}
+
 class Labeled extends StatelessWidget {
   const Labeled({super.key, required this.label, required this.child});
   final String label;

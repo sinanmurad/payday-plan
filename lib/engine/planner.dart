@@ -12,7 +12,10 @@ import 'recurrence.dart';
 ///  4. Kullanıcı bir açığı kapatmayı kabul ederse para, açığa en yakın önceki
 ///     dönemden geriye doğru ayrılır. Ayrılan para serbestten düşer.
 ///  5. Kapanmayan açık bir sonraki maaştan düşer (borç kaybolmaz).
-///  6. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
+///  7. Günlük giderler gün gün, borç taksitleri borç bitene kadar düşülür.
+///  8. Birikim en sondadır: hiçbir zaman açık yaratmaz, açık varsa küçülür.
+///  9. Aynı hesapta duran birikim harcanabilir sayılmaz.
+/// 10. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
 ///
 /// Bütün tutarlar para biriminin en küçük birimiyle (kuruş/cent) tamsayıdır.
 
@@ -22,6 +25,7 @@ class Bill {
     required this.name,
     required this.amount,
     required this.due,
+    this.last,
   });
 
   final String id;
@@ -29,8 +33,16 @@ class Bill {
   final int amount;
   final Recurrence due;
 
-  Map<String, Object?> toJson() =>
-      {'id': id, 'name': name, 'amount': amount, 'due': due.toJson()};
+  /// Son ödeme günü (borç o gün biter); null ise sürer.
+  final Day? last;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'amount': amount,
+        'due': due.toJson(),
+        if (last != null) 'last': '$last',
+      };
 
   static Bill? tryParse(Object? json) {
     if (json is! Map) return null;
@@ -43,7 +55,13 @@ class Bill {
     }
     return due == null
         ? null
-        : Bill(id: id, name: name, amount: amount, due: due);
+        : Bill(
+            id: id,
+            name: name,
+            amount: amount,
+            due: due,
+            last: Day.tryParse(json['last']),
+          );
   }
 }
 
@@ -56,6 +74,19 @@ class DueBill {
 
   String get key => keyOf(bill.id, date);
   static String keyOf(String billId, Day date) => '$billId|$date';
+}
+
+/// Her maaştan bir hedefe ayrılan.
+class Pace {
+  const Pace(this.perPay, this.remaining);
+  final int perPay;
+  final int remaining;
+
+  /// [n]. maaşta (1'den başlar) ayrılacak tutar; hedef dolunca durur.
+  int at(int n) {
+    final left = remaining - perPay * (n - 1);
+    return left <= 0 ? 0 : (left < perPay ? left : perPay);
+  }
 }
 
 class PlanInput {
@@ -73,9 +104,20 @@ class PlanInput {
     this.paid = const {},
     this.accepted = const [],
     this.unit = 1,
+    this.reserved = 0,
+    this.saving = const [],
   });
 
-  PlanInput _accepting(Day key) => PlanInput(
+  PlanInput _accepting(Day key) =>
+      copyWith(accepted: {...accepted, key}.toList());
+
+  PlanInput copyWith({
+    int? spentOther,
+    List<Bill>? bills,
+    List<Day>? accepted,
+    List<Pace>? saving,
+  }) =>
+      PlanInput(
         balance: balance,
         asOf: asOf,
         paycheck: paycheck,
@@ -84,11 +126,13 @@ class PlanInput {
         delayedTo: delayedTo,
         essentialsPerWeek: essentialsPerWeek,
         spentEssentials: spentEssentials,
-        spentOther: spentOther,
-        bills: bills,
+        spentOther: spentOther ?? this.spentOther,
+        bills: bills ?? this.bills,
         paid: paid,
-        accepted: {...accepted, key}.toList(),
+        accepted: accepted ?? this.accepted,
         unit: unit,
+        reserved: reserved,
+        saving: saving ?? this.saving,
       );
 
   /// Kullanıcının [asOf] günü bildirdiği bakiye (eksi olabilir).
@@ -120,6 +164,10 @@ class PlanInput {
 
   /// Bir tam para (100 kuruş). Market payı tam paraya yuvarlanır.
   final int unit;
+
+  /// Bakiyenin içinde duran birikim; harcanabilir sayılmaz.
+  final int reserved;
+  final List<Pace> saving;
 }
 
 class Period {
@@ -131,9 +179,11 @@ class Period {
     required this.income,
     required this.bills,
     required this.essentials,
-  });
+    int goal = 0,
+  }) : _goal = goal;
 
   final int index;
+  final int _goal;
 
   /// Takvimdeki maaş günü (gecikse bile değişmez). 0. dönemde anlamsızdır.
   final Day key;
@@ -165,7 +215,13 @@ class Period {
 
   int get gap => surplus < 0 ? -surplus : 0;
   int get openGap => gap > _covered ? gap - _covered : 0;
-  int get free => (surplus > 0 ? surplus : 0) - _held;
+
+  /// Faturalardan ve sonrakiler için ayrılandan sonra kalan.
+  int get spare => (surplus > 0 ? surplus : 0) - _held;
+
+  /// Bu maaştan birikime giden: istenen kadar, ama ancak para yetiyorsa.
+  int get saving => _goal < spare ? _goal : (spare > 0 ? spare : 0);
+  int get free => spare - saving;
 
   /// Paranın yetmediği faturalar, vade sırasıyla.
   List<DueBill> get unpaidBills {
@@ -226,9 +282,37 @@ class Plan {
   List<DueBill> get upcomingBills =>
       current.bills.where((b) => b.date >= today).toList();
 
-  /// Hesapta şu an olması beklenen para.
+  /// Hesapta şu an olması beklenen para (içindeki birikim dahil).
   int get accountNow =>
-      current.income - passedBills.fold(0, (sum, b) => sum + b.bill.amount);
+      current.income +
+      input.reserved -
+      passedBills.fold(0, (sum, b) => sum + b.bill.amount);
+
+  /// [p] sonuna kadar serbest para hiç harcanmazsa elde toplanan.
+  int unspentBy(Period p) => periods
+      .where((x) => x.index <= p.index)
+      .fold(0, (sum, x) => sum + x.free);
+
+  /// Son bakiyeden bugüne günlük giderlere gitmiş olması beklenen (henüz
+  /// yazılmamış kısım).
+  int get livingSoFar {
+    final spent = _essentials(
+          input.essentialsPerWeek,
+          input.asOf.daysUntil(today),
+          input.unit,
+        ) -
+        input.spentEssentials;
+    return spent > 0 ? spent : 0;
+  }
+
+  /// Tahmini bakiyeden düşülmüş günlük giderler.
+  int get estimatedLiving {
+    var total = current.essentials;
+    for (final p in periods.skip(1)) {
+      if (p.end <= today) total += p.essentials;
+    }
+    return total;
+  }
 
   /// Maaş günü ekranındaki öneri: gelen maaşlar eklenmiş, vadesi geçen
   /// faturalar ve geçen günlerin market parası düşülmüş tahmini bakiye.
@@ -278,7 +362,7 @@ class Plan {
     var need = target.openGap;
     final steps = <HoldStep>[];
     for (var i = target.index - 1; i >= 0 && need > 0; i--) {
-      final free = periods[i].free;
+      final free = periods[i].spare;
       if (free <= 0) continue;
       final take = free < need ? free : need;
       steps.insert(0, HoldStep(periods[i], take));
@@ -311,7 +395,8 @@ class Plan {
       final list = <DueBill>[
         for (final bill in input.bills)
           for (final date in bill.due.between(from, to))
-            if (!input.paid.contains(DueBill.keyOf(bill.id, date)))
+            if ((bill.last == null || date <= bill.last!) &&
+                !input.paid.contains(DueBill.keyOf(bill.id, date)))
               DueBill(bill, date),
       ];
       list.sort((a, b) {
@@ -335,7 +420,10 @@ class Plan {
         key: input.asOf,
         start: input.asOf,
         end: dates.first,
-        income: input.balance - input.spentEssentials - input.spentOther,
+        income: input.balance -
+            input.spentEssentials -
+            input.spentOther -
+            input.reserved,
         bills: firstBills,
         essentials: essentialsLeft > 0 ? essentialsLeft : 0,
       ),
@@ -352,6 +440,7 @@ class Plan {
             dates[i].daysUntil(dates[i + 1]),
             input.unit,
           ),
+          goal: input.saving.fold(0, (sum, s) => sum + s.at(i + 1)),
         ),
     ];
 

@@ -12,12 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:payday_plan/app_scope.dart';
 import 'package:payday_plan/engine/day.dart';
+import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
 import 'package:payday_plan/main.dart';
-import 'package:payday_plan/screens/fix_screen.dart';
+import 'package:payday_plan/screens/buy_screen.dart';
+import 'package:payday_plan/screens/path_screen.dart';
 import 'package:payday_plan/screens/plan_screen.dart';
-import 'package:payday_plan/screens/setup_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/theme.dart';
@@ -76,9 +77,9 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       final l = await AppLocalizations.delegate.load(Locale(lang));
       final (currency, k) = _money[lang]!;
-      final gap = Day(2027, 1, 29);
 
-      Future<void> app(int phone, Widget? screen, {bool pro = true}) async {
+      Future<void> app(Widget? screen,
+          {bool pro = true, bool rich = false}) async {
         t.view.devicePixelRatio = 3;
         t.view.physicalSize = const Size(390, 844) * 3;
         t.view.padding = const FakeViewPadding(top: 141);
@@ -103,6 +104,32 @@ void main() {
               bill(b.name, b.amount * k, b.due.anchor),
           ],
         );
+        if (rich) {
+          await store.saveSetup(
+            currency: currency,
+            balance: 88200 * k,
+            paycheck: 268000 * k,
+            pay: store.data!.pay,
+            living: store.data!.living,
+            bills: store.data!.bills,
+          );
+          await store.saveDebt(Debt(
+            id: 'card',
+            name: l.debtCard,
+            owed: 184000 * k,
+            asOf: sampleToday,
+            payment: 16000 * k,
+            due: Recurrence(Repeat.monthly, Day(2027, 1, 25)),
+            rateBps: 1990,
+          ));
+          await store.saveGoal(Goal(
+            id: Goal.cushionId,
+            name: '',
+            target: 300000 * k,
+            saved: 24000 * k,
+            perPay: 12000 * k,
+          ));
+        }
         await store.setReminders(true);
         await t.pumpWidget(RepaintBoundary(
           key: _key,
@@ -123,17 +150,16 @@ void main() {
         }
       }
 
-      final shots = <(String, Widget?, bool)>[
-        (l.paywallTitle, null, true),
-        ('${l.benefit2}. ${l.benefit2Body}', null, false),
-        ('${l.benefit3}. ${l.benefit3Body}', const PlanScreen(), true),
-        (l.fixBody(
-            Dates(lang).short(Day(2027, 2, 12))).tidy, FixScreen(target: gap), true),
-        (l.privacyLine, const SetupScreen(editing: true), true),
+      final shots = <(String, Widget?, bool, bool)>[
+        (l.paywallTitle, null, true, true),
+        (l.benefit4, BuyScreen(initial: 9900 * k), true, true),
+        (l.benefit5, const PathScreen(), true, true),
+        ('${l.benefit2}. ${l.benefit2Body}', null, false, false),
+        ('${l.benefit3}. ${l.benefit3Body}', const PlanScreen(), true, true),
       ];
-      for (final (i, (title, screen, pro)) in shots.indexed) {
+      for (final (i, (title, screen, pro, rich)) in shots.indexed) {
         Dates.setUp();
-        await app(i, screen, pro: pro);
+        await app(screen, pro: pro, rich: rich);
         expect(t.takeException(), isNull);
         final image = await _capture(t, 3);
         await t.pumpWidget(const SizedBox());
@@ -161,7 +187,7 @@ void main() {
         await t.pumpWidget(const SizedBox());
       }
       if (lang == 'en') {
-        await app(9, const SubscribeScreen(), pro: false);
+        await app(const SubscribeScreen(), pro: false);
         final image = await _capture(t, 3);
         await t.runAsync(() async {
           final data = await image.toByteData(format: ui.ImageByteFormat.png);

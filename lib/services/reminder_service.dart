@@ -96,6 +96,7 @@ class LocalReminders implements ReminderService {
           ReminderKind.payday => (l10n.notifPaydayTitle, l10n.notifPaydayBody),
           ReminderKind.paydayHold => (l10n.notifHoldTitle, l10n.notifHoldBody),
           ReminderKind.shortSoon => (l10n.notifShortTitle, l10n.notifShortBody),
+          ReminderKind.checkIn => (l10n.notifCheckTitle, l10n.notifCheckBody),
         };
         await _plugin.zonedSchedule(
           id: id++,

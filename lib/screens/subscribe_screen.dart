@@ -110,7 +110,7 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
     return PageFrame(
       background: AppColors.deep,
       top: const BackRow(color: Colors.white, close: true),
-      gap: 22,
+      gap: 16,
       bottom: [
         Container(
           padding: const EdgeInsets.all(20),
@@ -217,6 +217,8 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
           (l.benefit1, l.benefit1Body),
           (l.benefit2, l.benefit2Body),
           (l.benefit3, l.benefit3Body),
+          (l.benefit4, l.benefit4Body),
+          (l.benefit5, l.benefit5Body),
         ])
           MergeSemantics(
             child: Column(

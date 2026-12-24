@@ -7,7 +7,6 @@
   "howOftenLabel": "How often",
   "nextPaydayLabel": "Next payday",
   "secondPaydayLabel": "Your other payday (day of the month)",
-  "essentialsLabel": "Groceries and gas, per week",
   "repeatOnce": "Once",
   "repeatWeekly": "Every week",
   "repeatBiweekly": "Every 2 weeks",
@@ -72,7 +71,7 @@
       }
     }
   },
-  "needLabel": "Bills, groceries and gas",
+  "needLabel": "Bills and everyday costs",
   "missing": "{amount} missing",
   "@missing": {
     "placeholders": {
@@ -104,8 +103,8 @@
   "foundOkBody": "Your plan shows what's safe to spend each day and warns you if that changes.",
   "seePlan": "See my daily number",
   "paywallTitle": "Know what's safe to spend, every day.",
-  "benefit1": "One number until payday",
-  "benefit1Body": "Bills are already taken out.",
+  "benefit1": "What you can spend today",
+  "benefit1Body": "Bills and everyday costs are already out.",
   "benefit2": "Warnings weeks ahead",
   "benefit2Body": "See a short bill before it's late.",
   "benefit3": "A plan for each paycheck",
@@ -138,28 +137,9 @@
   "tryAgain": "Try again",
   "purchaseFailed": "The purchase didn't go through. Please try again.",
   "purchasePending": "Your payment is waiting for approval. Your plan opens as soon as it's approved.",
-  "safeUntil": "Safe to spend until {day}",
-  "@safeUntil": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "perDayLine": "{days, plural, one{That's {amount} for 1 day.} other{That's {amount} a day for {days} days.}}",
-  "@perDayLine": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "nothingSafe": "Everything you have is needed for bills before payday.",
   "inAccount": "In your account",
-  "essentialsRow": "Groceries and gas",
+  "essentialsRow": "Everyday costs",
   "heldRow": "Held for later bills",
   "safeRow": "Safe to spend",
   "shortRow": "Short",
@@ -189,10 +169,7 @@
     }
   },
   "spentSomething": "I spent something",
-  "seePaychecks": "See my next paychecks",
   "spendTitle": "What did you spend?",
-  "spendOther": "Something else",
-  "spendEssentials": "Groceries or gas",
   "takenOff": "{amount} taken off",
   "@takenOff": {
     "placeholders": {
@@ -201,8 +178,6 @@
       }
     }
   },
-  "updateBalance": "Update my balance",
-  "balanceHint": "Type what your bank shows right now.",
   "alreadyPaidHeader": "Already out of that balance?",
   "markPaidBody": "Has this already left your account?",
   "markPaid": "Yes, it's paid",
@@ -315,7 +290,7 @@
       }
     }
   },
-  "tightNote": "Groceries and gas are already taken out of this.",
+  "tightNote": "Everyday costs are already taken out of this.",
   "paydayTitle": "It's payday.",
   "paydayBody": "How much is in your account now?",
   "paydayHint": "This is our estimate. Change it if your bank shows something else.",
@@ -343,5 +318,413 @@
   "notifShortBody": "A coming bill isn't fully covered. Open to see how to fix it.",
   "paidEarly": "My paycheck is already in this balance",
   "carriedRow": "Short from before",
-  "privacy4": "If your phone's own backup is on, your numbers may be in that backup too."
+  "privacy4": "If your phone's own backup is on, your numbers may be in that backup too.",
+  "tabToday": "Today",
+  "tabPlan": "Paychecks",
+  "tabPath": "My way",
+  "tabHistory": "History",
+  "todayLabel": "You can spend today",
+  "totalUntil": "That's {amount} in total until {day}.",
+  "@totalUntil": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTomorrow": "Today's share is used up. From tomorrow it's {amount} a day.",
+  "@fromTomorrow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "canIBuy": "Can I buy it?",
+  "checkBalance": "Check my balance",
+  "nextStep": "Your next step",
+  "howWorked": "How we got there",
+  "reservedRow": "Your savings",
+  "savingRow": "Into savings",
+  "ifUnspent": "If you don't spend it, you'll have {amount} in all.",
+  "@ifUnspent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "allGoodTitle": "You're on track.",
+  "allGoodBody": "No bill is at risk. Check your balance every few days to keep it that way.",
+  "livingHint": "Groceries, transport, cigarettes, coffee: whatever you keep paying for. We take it out day by day.",
+  "addCost": "Add a cost",
+  "everyDay": "A day",
+  "everyWeek": "A week",
+  "everyMonth": "A month",
+  "catFood": "Groceries",
+  "catTransport": "Transport",
+  "catEatingOut": "Eating out and coffee",
+  "catSmoking": "Cigarettes",
+  "catKids": "Kids",
+  "catHealth": "Health",
+  "catHome": "Home",
+  "catClothes": "Clothes",
+  "catFun": "Fun",
+  "catSubs": "Subscriptions",
+  "catOther": "Something else",
+  "catAuto": "Between balance checks",
+  "fromLiving": "This comes out of your everyday costs, so today's amount doesn't change.",
+  "checkTitle": "What does your bank show?",
+  "checkHint": "One number is enough. We work out what you spent since last time, so you never have to log every purchase.",
+  "checkSame": "Exactly on plan.",
+  "checkLess": "You spent {amount} less than planned.",
+  "@checkLess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "checkMore": "You spent {amount} more than planned. Your plan is adjusted.",
+  "@checkMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipGapBody": "See which paycheck can cover it and what's left for you.",
+  "tipPaceTitle": "At this pace your money runs out on {date}.",
+  "@tipPaceTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tipPaceBody": "Stay under {amount} a day and you'll make it to {date}.",
+  "@tipPaceBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tipStaleTitle": "Time for a balance check",
+  "tipStaleBody": "One number, ten seconds, and your plan is exact again.",
+  "tipGrowsTitle": "{name} isn't getting smaller.",
+  "@tipGrowsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tipGrowsBody": "The payment doesn't cover the interest. It takes at least {amount} a month.",
+  "@tipGrowsBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipMoveTitle": "Ask to pay {name} after {date}.",
+  "@tipMoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tipMoveBody": "Your next paycheck has room for it. That closes a {amount} gap.",
+  "@tipMoveBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipBigTitle": "{name} is coming on {date}.",
+  "@tipBigTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tipBigBody": "Put {amount} aside from each paycheck and it won't hurt.",
+  "@tipBigBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipExtraTitle": "Pay {amount} extra on {name}.",
+  "@tipExtraTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tipExtraBody": "You'd be done by {date} and save {amount} in interest.",
+  "@tipExtraBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipUpTitle": "{category}: {amount} more",
+  "@tipUpTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipUpBody": "Compared with the same days of your last pay period.",
+  "tipAheadTitle": "You're {amount} ahead of plan.",
+  "@tipAheadTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipAheadBody": "Move it to savings before it slips away.",
+  "tipHabitTitle": "{name}: {amount} a year",
+  "@tipHabitTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipHabitBody": "Half of that would leave you {amount} more every month.",
+  "@tipHabitBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "startSaving": "Save {amount} from each paycheck",
+  "@startSaving": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moveToSavings": "Save {amount} now",
+  "@moveToSavings": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payExtraButton": "I paid extra",
+  "payExtraAsk": "Did you pay {amount} to {name}?",
+  "@payExtraAsk": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToPlan": "Your plan is updated.",
+  "removedNote": "Removed",
+  "pathTitle": "Your way forward",
+  "pathBody": "One step at a time, in the order that helps you most.",
+  "ideasTitle": "Ideas from your numbers",
+  "stepPayday": "Make it to {date}",
+  "@stepPayday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stepHorizon": "Cover every bill until {date}",
+  "@stepHorizon": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stepCushion": "Build a one-week cushion",
+  "stepCushionBody": "So a surprise doesn't turn into debt.",
+  "stepDebt": "Get out of debt",
+  "stepMonth": "Get one month ahead",
+  "stepMonthBody": "Then this month is paid with last month's money, and payday stops mattering.",
+  "stepDone": "Done",
+  "stepEta": "around {date}",
+  "@stepEta": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "savedOf": "{saved} of {target}",
+  "@savedOf": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "debtFirst": "start with {name}",
+  "@debtFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsTitle": "Debts",
+  "debtsEmpty": "Add cards, loans and installments. You'll see when each one ends.",
+  "addDebt": "Add a debt",
+  "changeDebt": "Change this debt",
+  "debtCard": "Credit card",
+  "debtInstalment": "Installments",
+  "owedLabel": "You still owe",
+  "paymentLabel": "Monthly payment",
+  "rateLabel": "Interest per year, % (can be empty)",
+  "debtEnds": "Paid off around {date}.",
+  "@debtEnds": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalsTitle": "Savings",
+  "goalsEmpty": "Save for something, a little from each paycheck. Bills always come first.",
+  "addGoal": "Add a goal",
+  "goalHint": "Holiday",
+  "goalTarget": "How much do you need?",
+  "goalSaved": "Saved so far",
+  "goalPerPay": "From each paycheck",
+  "goalSame": "The money is in this account",
+  "goalSameHint": "Then it isn't counted as safe to spend.",
+  "cushionName": "Safety cushion",
+  "buyCost": "What does it cost?",
+  "buyNow": "All at once",
+  "buyYes": "Yes, you can.",
+  "buyTight": "You can, but it gets tight.",
+  "buyNo": "Not now.",
+  "buyBillShort": "{bill} would be {amount} short on {date}.",
+  "@buyBillShort": {
+    "placeholders": {
+      "bill": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "buyShort": "You'd be {amount} short before {date}.",
+  "@buyShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "buyDaily": "Your daily amount goes from {before} to {after}.",
+  "@buyDaily": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "buyDays": "Days of spending money it costs: {count}",
+  "@buyDays": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "buyEarliest": "First good day: {date}.",
+  "@buyEarliest": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "buyNever": "It doesn't fit in the coming weeks.",
+  "buyAdd": "I bought it, add it to my plan",
+  "historyTitle": "Where it went",
+  "historyEmpty": "Nothing here yet. Check your balance or add a purchase.",
+  "spentRow": "Spent",
+  "savedRow": "Saved",
+  "autoHint": "“Between balance checks” is what we found from your balance. You didn't have to log it.",
+  "earlier": "Earlier",
+  "later": "Later",
+  "lowest": "Lowest point: {amount} on {date}",
+  "@lowest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "chartHint": "Your account if you only pay bills and everyday costs.",
+  "benefit4": "Answers before you buy",
+  "benefit4Body": "See what a purchase does to your bills.",
+  "benefit5": "A way out of debt and into savings",
+  "benefit5Body": "Step by step, with dates.",
+  "notifCheckTitle": "Ten-second balance check",
+  "notifCheckBody": "Type one number and your plan is exact again."
 }

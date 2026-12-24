@@ -56,6 +56,7 @@ class Dates {
   static void setUp() => DateFormat.useNativeDigitsByDefaultFor('ar', false);
 
   String short(Day d) => DateFormat.MMMd(locale).format(d.toLocal(12));
+  String month(Day d) => DateFormat.yMMM(locale).format(d.toLocal(12));
   String long(Day d) => DateFormat.MMMMEEEEd(locale).format(d.toLocal(12));
 
   /// Bir hafta içindeyse gün adı, değilse tarih.

@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../engine/advisor.dart';
 import '../engine/planner.dart';
 import '../theme.dart';
+import '../widgets/balance_chart.dart';
 import '../widgets/common.dart';
 import 'fix_screen.dart';
 
 /// Önümüzdeki maaşlar ve her birinin ödeyeceği faturalar.
 class PlanScreen extends StatelessWidget {
-  const PlanScreen({super.key});
+  const PlanScreen({super.key, this.tab = false});
+
+  /// Sekme olarak açıldıysa geri düğmesi yoktur.
+  final bool tab;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +22,7 @@ class PlanScreen extends StatelessWidget {
     if (plan == null) return const SizedBox.shrink();
     final gap = plan.openGaps.where((p) => p.index > 0).firstOrNull;
     return PageFrame(
-      top: const BackRow(),
+      top: tab ? null : const BackRow(),
       gap: 16,
       bottom: [
         if (gap != null)
@@ -32,22 +37,27 @@ class PlanScreen extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
           ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l.backToday),
-        ),
+        if (!tab)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l.backToday),
+          ),
       ],
       children: [
         Heading(l.planTitle),
-        for (final p in plan.periods.skip(1)) _PaycheckCard(p),
+        BalanceChart(balanceLine(plan)),
+        for (final p in plan.periods.skip(1)) _PaycheckCard(p, plan.unspentBy(p)),
       ],
     );
   }
 }
 
 class _PaycheckCard extends StatelessWidget {
-  const _PaycheckCard(this.period);
+  const _PaycheckCard(this.period, this.unspent);
   final Period period;
+
+  /// Hiç harcanmazsa o tarihe kadar biriken.
+  final int unspent;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +118,12 @@ class _PaycheckCard extends StatelessWidget {
             label: l.heldRow,
             amount: m.formatMinus(p.held),
           ),
+        if (p.saving > 0)
+          AmountRow(
+            lineColor: line,
+            label: l.savingRow,
+            amount: m.formatMinus(p.saving),
+          ),
         AmountRow(
           total: true,
           totalLine: short ? AppColors.warnInk : AppColors.ink,
@@ -115,6 +131,18 @@ class _PaycheckCard extends StatelessWidget {
           amount: short ? m.formatMinus(p.openGap) : m.format(p.free),
           amountColor: short ? AppColors.warnText : AppColors.green,
         ),
+        if (!short && unspent > p.free)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+            child: Text(
+              l.ifUnspent(m.format(unspent)),
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.35,
+                color: AppColors.muted,
+              ),
+            ),
+          ),
       ],
     );
   }

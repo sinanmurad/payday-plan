@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/day.dart';
+import '../engine/ledger.dart';
 import '../engine/money.dart';
 import '../engine/planner.dart';
 import '../engine/recurrence.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/forms.dart';
+import '../widgets/labels.dart';
 
 String repeatLabel(AppLocalizations l, Repeat r) => switch (r) {
       Repeat.once => l.repeatOnce,
@@ -44,8 +47,8 @@ class SetupScreen extends StatefulWidget {
 class _SetupScreenState extends State<SetupScreen> {
   final _balance = TextEditingController();
   final _paycheck = TextEditingController();
-  final _essentials = TextEditingController();
-  Repeat _repeat = Repeat.biweekly;
+  List<Living> _living = [];
+  Repeat _repeat = Repeat.monthly;
   Day? _nextPay;
   int? _secondDay;
   List<Bill> _bills = [];
@@ -66,6 +69,7 @@ class _SetupScreenState extends State<SetupScreen> {
     if (d == null) {
       final device = View.of(context).platformDispatcher.locale;
       _currency = currencyForRegion(device.countryCode, device.languageCode);
+      _repeat = payRepeatForRegion(device.countryCode);
       return;
     }
     _currency = d.currency;
@@ -73,9 +77,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final plan = store.plan!;
     _balance.text = m.toField(plan.accountNow);
     _paycheck.text = m.toField(d.paycheck);
-    if (d.essentialsPerWeek > 0) {
-      _essentials.text = m.toField(d.essentialsPerWeek);
-    }
+    _living = [...d.living];
     _repeat = d.pay.repeat;
     _secondDay = d.pay.secondDay;
     // Gecikme bildirildiyse beklenen gün.
@@ -88,7 +90,6 @@ class _SetupScreenState extends State<SetupScreen> {
   void dispose() {
     _balance.dispose();
     _paycheck.dispose();
-    _essentials.dispose();
     super.dispose();
   }
 
@@ -99,12 +100,6 @@ class _SetupScreenState extends State<SetupScreen> {
   int? get _paycheckValue {
     final v = _money.parse(_paycheck.text);
     return v != null && v > 0 ? v : null;
-  }
-
-  int? get _essentialsValue {
-    if (_essentials.text.trim().isEmpty) return 0;
-    final v = _money.parse(_essentials.text);
-    return v != null && v >= 0 ? v : null;
   }
 
   Future<void> _changeCurrency() async {
@@ -131,6 +126,10 @@ class _SetupScreenState extends State<SetupScreen> {
               amount: b.amount * to ~/ from,
               due: b.due,
             ),
+      ];
+      _living = [
+        for (final x in _living)
+          if (x.amount * to >= from) x.scaled(to, from),
       ];
       _currency = picked;
     });
@@ -209,6 +208,25 @@ class _SetupScreenState extends State<SetupScreen> {
     });
   }
 
+  Future<void> _editLiving({Living? item, Cat cat = Cat.other}) async {
+    final result = await showFormSheet<FormResult<Living>>(
+      context,
+      LivingSheet(money: _money, item: item, cat: cat),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      final saved = result.value;
+      final i = item == null ? -1 : _living.indexWhere((x) => x.id == item.id);
+      if (saved == null) {
+        if (i >= 0) _living.removeAt(i);
+      } else if (i >= 0) {
+        _living[i] = saved;
+      } else {
+        _living.add(saved);
+      }
+    });
+  }
+
   bool get _secondDayMissing =>
       (_payChanged || !widget.editing) &&
       _repeat == Repeat.semimonthly &&
@@ -218,11 +236,9 @@ class _SetupScreenState extends State<SetupScreen> {
     setState(() => _tried = true);
     final balance = _balanceValue;
     final paycheck = _paycheckValue;
-    final essentials = _essentialsValue;
     final next = _nextPay;
     if (balance == null ||
         paycheck == null ||
-        essentials == null ||
         next == null ||
         _secondDayMissing ||
         _saving) {
@@ -243,7 +259,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 next,
                 secondDay: _repeat == Repeat.semimonthly ? _secondDay : null,
               ),
-          essentialsPerWeek: essentials,
+          living: _living,
           bills: _bills,
         );
     _saving = false;
@@ -328,12 +344,61 @@ class _SetupScreenState extends State<SetupScreen> {
             error: _tried && _secondDayMissing ? l.errDate : null,
             onTap: _pickSecondDay,
           ),
-        MoneyField(
-          label: l.essentialsLabel,
-          controller: _essentials,
-          money: m,
-          error: _tried && _essentialsValue == null ? l.errAmount : null,
-          onChanged: (_) => setState(() {}),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Heading(l.essentialsRow, size: 20)),
+                TextButton(
+                  onPressed: _editLiving,
+                  child: Text(l.addCost),
+                ),
+              ],
+            ),
+            if (_living.isEmpty) ...[
+              Text(
+                l.livingHint,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.4,
+                  color: AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ] else
+              Panel(
+                children: [
+                  for (final (i, x) in _living.indexed)
+                    AmountRow(
+                      first: i == 0,
+                      label: '${livingName(l, x)} · ${everyLabel(l, x.every)}',
+                      amount: m.format(x.amount),
+                      onTap: () => _editLiving(item: x),
+                    ),
+                ],
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final c in const [
+                  Cat.food,
+                  Cat.transport,
+                  Cat.eatingOut,
+                  Cat.smoking,
+                  Cat.kids,
+                  Cat.subs,
+                ])
+                  if (!_living.any((x) => x.cat == c))
+                    ActionChip(
+                      avatar: Icon(catIcon(c), size: 18),
+                      label: Text(catLabel(l, c)),
+                      onPressed: () => _editLiving(cat: c),
+                    ),
+              ],
+            ),
+          ],
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

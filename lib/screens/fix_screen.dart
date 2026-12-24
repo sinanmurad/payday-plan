@@ -123,9 +123,14 @@ class FixScreen extends StatelessWidget {
                     ? l.safeRow
                     : l.leftOverFrom(dates.short(s.from.start)),
                 // Adımlar her zaman ayrılmış halin planından gelir.
-                amount: m.format(s.from.free + s.amount),
+                amount: m.format(s.from.spare + s.amount),
               ),
               AmountRow(label: l.holdRow, amount: m.formatMinus(s.amount)),
+              if (s.from.saving > 0)
+                AmountRow(
+                  label: l.savingRow,
+                  amount: m.formatMinus(s.from.saving),
+                ),
               AmountRow(
                 total: true,
                 label: l.yoursUntil(dates.short(s.from.end)),

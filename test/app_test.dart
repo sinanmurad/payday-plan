@@ -8,10 +8,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:payday_plan/engine/day.dart';
+import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
 import 'package:payday_plan/main.dart';
+import 'package:payday_plan/screens/buy_screen.dart';
 import 'package:payday_plan/screens/fix_screen.dart';
+import 'package:payday_plan/screens/history_screen.dart';
+import 'package:payday_plan/screens/path_screen.dart';
 import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/settings_screen.dart';
 import 'package:payday_plan/screens/setup_screen.dart';
@@ -139,6 +143,32 @@ Future<void> _open(WidgetTester tester, Widget screen) async {
   await tester.pumpAndSettle();
 }
 
+/// Borçlu, birikimli, geçmişi olan kullanıcı.
+Future<_App> _rich(WidgetTester t, String lang,
+    {bool pro = true, int paycheck = 2600}) async {
+  final app = await _pump(t, lang: lang, pro: pro, paycheck: paycheck);
+  final s = app.store;
+  final l = await AppLocalizations.delegate.load(Locale(lang));
+  await s.saveDebt(Debt(
+    id: 'card',
+    name: l.debtCard,
+    owed: 184000,
+    asOf: s.today,
+    payment: 12000,
+    due: Recurrence(Repeat.monthly, Day(2027, 1, 25)),
+    rateBps: 2490,
+  ));
+  await s.saveGoal(Goal(
+      id: Goal.cushionId, name: '', target: 200000, saved: 9000, perPay: 8000));
+  await s.saveGoal(
+      Goal(id: 'g', name: l.goalHint, target: 90000, perPay: 3000));
+  await s.spend(1840, essentials: false, cat: Cat.fun);
+  await s.spend(960, essentials: false, cat: Cat.eatingOut);
+  await s.spend(2210, essentials: true, cat: Cat.food);
+  await t.pumpAndSettle();
+  return app;
+}
+
 Future<void> _shot(WidgetTester tester, String name) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(const ValueKey('shot')),
@@ -182,6 +212,32 @@ void main() {
     '11_setup_dolu': (t, l) async {
       await _pump(t, lang: l);
       await _open(t, const SetupScreen(editing: true));
+    },
+    '13_yol': (t, l) async {
+      await _rich(t, l);
+      await _open(t, const PathScreen());
+    },
+    '14_yol_acik': (t, l) async {
+      await _pump(t, lang: l);
+      await _open(t, const PathScreen());
+    },
+    '15_gecmis': (t, l) async {
+      final app = await _rich(t, l);
+      await app.store.setBalance(26000);
+      await _open(t, const HistoryScreen());
+    },
+    '16_al_evet': (t, l) async {
+      await _rich(t, l);
+      await _open(t, const BuyScreen(initial: 1500));
+    },
+    '17_al_hayir': (t, l) async {
+      await _pump(t, lang: l);
+      await _open(t, const BuyScreen(initial: 60000, parts: 3));
+    },
+    '18_bugun_dolu': (t, l) => _rich(t, l),
+    '19_plan_dolu': (t, l) async {
+      await _rich(t, l);
+      await _open(t, const PlanScreen(tab: true));
     },
     '12_settings': (t, l) async {
       await _pump(t, lang: l);
@@ -274,7 +330,10 @@ void main() {
     expect(app.subscription.purchases, 1);
     expect(find.text(r'$412'), findsWidgets);
 
-    await tester.tap(find.text(r'Rent is $760 short on Jan 20'));
+    expect(find.text(r'Rent is $760 short on Jan 20'), findsOneWidget);
+    await tester.ensureVisible(find.text('See how to fix it'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See how to fix it'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(r'Hold $412'));
     await tester.pumpAndSettle();
@@ -398,6 +457,59 @@ void main() {
       }
     }
     expect(app.store.plan!.periods[1].free, 3400);
+  });
+
+  testWidgets('sekmeler, bakiye kontrolü, borç ve birikim girişi',
+      (tester) async {
+    _size(tester, const Size(390, 1400));
+    final app = await _pump(tester, paycheck: 2600);
+    Future<void> save() async {
+      await tester.tap(find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Save'),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Check my balance').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '400');
+    await save();
+    expect(find.text(r'You spent $12 more than planned. Your plan is adjusted.'),
+        findsOneWidget);
+    expect(app.store.data!.spends.single.amount, 1200);
+
+    await tester.tap(find.text('My way'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a debt'));
+    await tester.pumpAndSettle();
+    final f = find.byType(TextField);
+    await tester.enterText(f.at(0), 'Visa');
+    await tester.enterText(f.at(1), '1200');
+    await tester.enterText(f.at(2), '100');
+    await tester.enterText(f.at(3), '24.9');
+    await tester.tap(find.text('Pick a date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('25'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await save();
+    expect(app.store.data!.debts.single.rateBps, 2490);
+
+    await tester.tap(find.text('Add a goal'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Trip');
+    await tester.enterText(find.byType(TextField).at(1), '900');
+    await save();
+    expect(app.store.data!.goals.single.target, 90000);
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Between balance checks'), findsOneWidget);
+    await tester.tap(find.text('Paychecks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your next paychecks'), findsOneWidget);
+    expect(find.textContaining('Visa'), findsWidgets);
   });
 
   testWidgets('abone olmayan da ayarlara ulaşır', (tester) async {
