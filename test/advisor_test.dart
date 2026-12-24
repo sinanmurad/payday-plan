@@ -426,7 +426,7 @@ void main() {
             bank -= loan.payment;
           }
           if (!warned) {
-            expect(bank, greaterThanOrEqualTo(s.data!.reserved),
+            expect(bank, greaterThanOrEqualTo(s.plan!.input.reserved),
                 reason: 'u=$u $today');
           }
           tipsFor(s.facts!);

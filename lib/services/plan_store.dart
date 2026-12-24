@@ -257,8 +257,9 @@ class PlanData {
     }
     final parsedBills = bills.map(Bill.tryParse).toList();
     if (parsedBills.contains(null)) return null;
+    final map = json;
     List<T>? list<T>(String key, T? Function(Object?) parse) {
-      final v = json[key];
+      final v = map[key];
       if (v is! List) return null;
       return [
         for (final x in v)
@@ -497,8 +498,8 @@ class PlanStore extends ChangeNotifier {
   int _billsOut(PlanData d, Set<String> keys) {
     final p = Plan.build(d.inputAt(today), today);
     return d.billsPaid +
-        p.passedBills.fold(0, (sum, b) => sum + b.bill.amount) +
-        d.paid.values.fold(0, (sum, v) => sum + v) +
+        p.passedBills.fold<int>(0, (sum, b) => sum + b.bill.amount) +
+        d.paid.values.fold<int>(0, (sum, v) => sum + v) +
         _amountOf(p, keys);
   }
 
