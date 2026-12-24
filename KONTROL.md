@@ -36,3 +36,13 @@
 
 ## Durma noktası
 Yayından 90 gün sonra 50 ödeyenden azsa bırak.
+
+## Yayın durumu (24 Aralık 2026)
+- [x] com.saldovero.app paket kimliği Apple'da kayıtlı
+- [x] App Store dağıtım profili, hesaptaki smd_dagitim sertifikasıyla
+- [x] iPhone derlemesi: testler, derleme ve imza başarılı (Codemagic, 1.0.0)
+- [ ] App Store Connect uygulama kaydı (Apple girişi gerekiyor; yükleme yalnızca bu yüzden reddedildi)
+- [ ] saldovero destek/gizlilik sayfası (GitHub girişi gerekiyor)
+- [ ] Store setup: STEP=setup, sonra iOS TestFlight, sonra sürüme bağlama
+- [ ] Gerçek telefonda satın alma ve bildirim denemesi
+- [ ] Gizlilik etiketi, aboneliği sürüme ekleme, incelemeye gönderme
