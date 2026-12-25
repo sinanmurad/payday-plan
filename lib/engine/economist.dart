@@ -87,13 +87,13 @@ Month monthOf(Facts f) {
   int up(int year) => (year + 12 * unit - 1) ~/ (12 * unit) * unit;
   final pay = f.plan.input.pay;
   final income = Bill(
-          id: '', name: '', amount: f.plan.input.paycheck, due: pay)
+          id: '', name: '', amount: f.plan.input.rateAt(f.plan.input.nextPay), due: pay)
       .perYear;
   final today = f.plan.today;
   return Month(
     income: income ~/ (12 * unit) * unit,
     bills: up(f.bills
-        .where((b) => !f.onCard(b.pay) && (b.last == null || b.last! >= today))
+        .where((b) => !f.cardPaid(b) && (b.last == null || b.last! >= today))
         .fold(0, (sum, b) => sum + b.perYear)),
     living: up(f.living
         .where((x) => !f.onCard(x.pay))
@@ -148,12 +148,8 @@ Report reportFor(Facts f) {
     ...f.bills.where((b) => b.perYear > 0),
     ...f.debts.map((d) => d.bill),
   ]..sort((a, b) => b.perYear.compareTo(a.perYear));
-  var unknown = 0;
-  for (final c in f.cards) {
-    if (c.part == 0 && c.usual > f.loadOf(c).monthly) {
-      unknown += c.usual - f.loadOf(c).monthly;
-    }
-  }
+  final (total, listed) = f.cardSums;
+  final unknown = total > listed ? total - listed : 0;
   return Report(
     health: health,
     month: month,

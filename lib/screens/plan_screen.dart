@@ -6,6 +6,7 @@ import '../engine/planner.dart';
 import '../theme.dart';
 import '../widgets/balance_chart.dart';
 import '../widgets/common.dart';
+import '../widgets/forms.dart';
 import 'fix_screen.dart';
 
 /// Önümüzdeki maaşlar ve her birinin ödeyeceği faturalar.
@@ -70,7 +71,11 @@ class _PaycheckCard extends StatelessWidget {
     return Panel(
       color: short ? AppColors.warnCard : Colors.white,
       children: [
-        Padding(
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => editPay(context, p.key, p.start),
+            child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +90,15 @@ class _PaycheckCard extends StatelessWidget {
                   color: short ? AppColors.warnInk : AppColors.green,
                 ),
               ),
+              const SizedBox(width: 8),
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Icon(Icons.edit_outlined,
+                    size: 18, color: AppColors.muted),
+              ),
             ],
+          ),
+        ),
           ),
         ),
         if (p.debt > 0)

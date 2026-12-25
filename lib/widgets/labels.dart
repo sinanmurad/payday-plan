@@ -65,6 +65,8 @@ String percent(BuildContext context, int bps) =>
   final a = m.format(t.amount);
   final b = m.format(t.amount2);
   return switch (t.kind) {
+    TipKind.twice => (l.twiceTitle(t.name), l.twiceBody),
+    TipKind.lowPay => (l.lowPayTitle(a), l.lowPayBody(b)),
     TipKind.askPay => (l.payHow, l.askPayBody),
     TipKind.statement => (l.tipCutTitle(t.name), l.tipCutBody),
     TipKind.deficit => (l.anDeficit(a), l.anDeficitBody),

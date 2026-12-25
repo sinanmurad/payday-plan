@@ -68,6 +68,7 @@ class HomeScreen extends StatelessWidget {
                 CreditCard.isCardBill(b.bill) && b.date >= plan.today)
             .map((b) => b.date)
             .fold<Day?>(null, (a, b) => a == null || b < a ? b : a);
+    final ahead = store.billsAhead;
     void push(Widget s) =>
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => s));
 
@@ -173,6 +174,34 @@ class HomeScreen extends StatelessWidget {
               NoteCard(title: l.allGoodTitle, body: l.allGoodBody),
           ],
         ),
+        if (ahead.isNotEmpty)
+          _Fold(
+            title: '${l.yourBills} · ${ahead.length}',
+            open: ahead.first.date <= plan.today.addDays(3),
+            children: [
+              Panel(
+                children: [
+                  for (final (i, b) in ahead.indexed)
+                    AmountRow(
+                      first: i == 0,
+                      label: '${b.bill.name} · ${dates.short(b.date)}'
+                          '${facts.cardPaid(b.bill) ? ' · ${l.payCard}' : ''}',
+                      amount: m.format(b.bill.amount),
+                      actionIcon: Icons.check_circle_outline_rounded,
+                      onTap: () => payBill(context, b),
+                    ),
+                ],
+              ),
+              Text(
+                l.tapWhenPaid,
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.4,
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
+          ),
         WeekGlance(onOpen: () => ShellScreen.go(context, 1)),
         _Fold(
           title: l.howWorked,
@@ -194,7 +223,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                     amount: m.formatMinus(b.bill.amount),
                     actionIcon: Icons.check_rounded,
-                    onTap: () => _askPaid(context, b),
+                    onTap: () => payBill(context, b),
                   ),
                 if (now.essentials > 0)
                   AmountRow(
@@ -231,40 +260,6 @@ class HomeScreen extends StatelessWidget {
         ),
         if (store.remindersOn == null) const _RemindersCard(),
       ],
-    );
-  }
-
-  Future<void> _askPaid(BuildContext context, DueBill due) async {
-    final l = context.l10n;
-    final store = AppScope.read(context).store;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(
-          context.pair(due.bill.name, context.dates.short(due.date)),
-        ),
-        content: Text(l.markPaidBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(false),
-            child: Text(l.notYet),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text(l.markPaid),
-          ),
-        ],
-      ),
-    );
-    if (yes != true || !context.mounted) return;
-    final before = store.data!;
-    await store.markPaid(due);
-    if (!context.mounted) return;
-    showNote(
-      context,
-      l.takenOff(context.money(before.currency).format(due.bill.amount)),
-      action: l.undo,
-      onAction: () => store.restore(before),
     );
   }
 }
@@ -502,9 +497,14 @@ class _SpendSheetState extends State<_SpendSheet> {
         if (data.cards.isNotEmpty)
           PayChoice(
             cards: data.cards,
+            left: AppScope.of(context).store.cardsLeft,
             selected: _pay(data),
             onPick: (p) => setState(() => _picked = p),
           ),
+        LimitNote(
+          left: AppScope.of(context).store.cardsLeft[_pay(data)],
+          amount: _value,
+        ),
         if (_planned(data))
           Text(
             l.fromLiving,

@@ -39,6 +39,10 @@ class PlanData {
     this.checkAt = 0,
     this.lastDiff = 0,
     this.log = const {},
+    this.pays = const {},
+    this.raises = const {},
+    this.received = const {},
+    this.lowPay = 0,
   });
 
   final String currency;
@@ -80,21 +84,44 @@ class PlanData {
   /// Hesaptan çıkmış ödemeler: fatura anahtarı → ödeme.
   final Map<String, Paid> log;
 
+  /// Tek maaşa özel tutar, o günden sonra geçerli zam, geçmişte yatan.
+  final Map<Day, int> pays;
+  final Map<Day, int> raises;
+  final Map<Day, int> received;
+
+  /// Beklenenden az yatan en düşük maaş; plan ona göre güncellenince 0.
+  final int lowPay;
+
   /// Var olmayan bir kart hesaptan sayılır (temkinli).
-  bool onCard(String? pay) =>
-      pay != null && pay.isNotEmpty && cards.any((c) => c.id == pay);
+  bool onCard(String? pay) => pay == Living.anyCard
+      ? cards.isNotEmpty
+      : pay != null && pay.isNotEmpty && cards.any((c) => c.id == pay);
+
+  /// Fatura kart ödemesinin içinde mi? Yılda bir gelen büyük ödeme olağan
+  /// ekstreye sığmaz, ayrıca düşülür.
+  bool cardPaid(Bill b) => !b.isRare && onCard(b.pay);
 
   /// Yalnızca hesaptan ödenenler; kartla ödenen ekstrede sayılır.
   int get essentialsPerWeek => living
       .where((l) => !onCard(l.pay))
       .fold(0, (sum, l) => sum + l.perWeek);
 
-  CardLoad loadOf(CreditCard c) => CardLoad(
+  CardLoad loadOf(CreditCard c) {
+    final (total, listed) = cardTotals(
+        cards,
+        living.where((x) => onCard(x.pay)).toList(),
+        bills.where(cardPaid).toList(),
+        Money.unitOf(currency));
+    return CardLoad(
+      total: total,
+      listed: listed,
       card: c.id,
       living: living,
       bills: bills,
       spends: spends,
-      unit: Money.unitOf(currency));
+      unit: Money.unitOf(currency),
+    );
+  }
 
   /// Bu ödeme için açılmış birikim hedefi.
   Goal? goalFor(Bill b) =>
@@ -132,7 +159,7 @@ class PlanData {
       spentOther: spentOther,
       bills: [
         for (final b in bills)
-          if (onCard(b.pay))
+          if (cardPaid(b))
             ...const <Bill>[]
           else if (net[b.id] case final int saved)
             if (b.amount > saved)
@@ -151,6 +178,8 @@ class PlanData {
       unit: Money.unitOf(currency),
       reserved: reserved,
       saving: saving,
+      pays: pays,
+      raises: raises,
     );
   }
 
@@ -178,6 +207,10 @@ class PlanData {
     int? checkAt,
     int? lastDiff,
     Map<String, Paid>? log,
+    Map<Day, int>? pays,
+    Map<Day, int>? raises,
+    Map<Day, int>? received,
+    int? lowPay,
   }) =>
       PlanData(
         currency: currency ?? this.currency,
@@ -203,6 +236,10 @@ class PlanData {
         checkAt: checkAt ?? this.checkAt,
         lastDiff: lastDiff ?? this.lastDiff,
         log: log ?? this.log,
+        pays: pays ?? this.pays,
+        raises: raises ?? this.raises,
+        received: received ?? this.received,
+        lowPay: lowPay ?? this.lowPay,
       );
 
   /// Para biriminin kuruş sayısı değişti: aynı rakam, yeni birim.
@@ -229,6 +266,10 @@ class PlanData {
           log: {
             for (final e in log.entries) e.key: e.value.scaled(to, from),
           },
+          pays: _times(pays, to, from),
+          raises: _times(raises, to, from),
+          received: _times(received, to, from),
+          lowPay: lowPay * to ~/ from,
         );
 
   Map<String, Object?> toJson() => {
@@ -254,7 +295,24 @@ class PlanData {
         'billsPaid': billsPaid,
         'checkAt': checkAt,
         'lastDiff': lastDiff,
+        'pays': _days(pays),
+        'raises': _days(raises),
+        'received': _days(received),
+        'lowPay': lowPay,
         'log': {for (final e in log.entries) e.key: e.value.toJson()},
+      };
+
+  static Map<Day, int> _times(Map<Day, int> m, int to, int from) =>
+      {for (final e in m.entries) e.key: e.value * to ~/ from};
+
+  static Map<String, int> _days(Map<Day, int> m) =>
+      {for (final e in m.entries) '${e.key}': e.value};
+
+  static Map<Day, int> _readDays(Object? j) => {
+        if (j is Map)
+          for (final e in j.entries)
+            if (Day.tryParse(e.key) case final Day d)
+              if (e.value case final int v when v >= 0) d: v,
       };
 
   /// Eksik veya bozuk kayıtta null döner; yanlış rakam göstermektense
@@ -318,6 +376,10 @@ class PlanData {
       billsPaid: nonNegative(json['billsPaid']),
       checkAt: nonNegative(json['checkAt']),
       lastDiff: json['lastDiff'] is int ? json['lastDiff'] as int : 0,
+      pays: _readDays(json['pays']),
+      raises: _readDays(json['raises']),
+      received: _readDays(json['received']),
+      lowPay: nonNegative(json['lowPay']),
       log: {
         if (json['log'] case final Map log)
           for (final e in log.entries)
@@ -428,12 +490,14 @@ class PlanStore extends ChangeNotifier {
     final to = Money.unitOf(next.currency);
     final from = Money.unitOf(old.currency);
     final added = <String, Paid>{};
+    final opened = <String, int>{};
     void add(DueBill b) {
       if (next.log.containsKey(b.key) || added.containsKey(b.key)) return;
       var amount = b.bill.amount;
       var rest = amount;
       final card = old.cards.where((c) => c.billId == b.bill.id).firstOrNull;
       if (card != null) {
+        opened[card.id] = (opened[card.id] ?? 0) + amount * to ~/ from;
         rest = card
                 .dues(b.date.addDays(1), old.loadOf(card))
                 .where((x) => x.day == b.date)
@@ -464,11 +528,59 @@ class PlanStore extends ChangeNotifier {
     if (added.isEmpty && next.log.values.every((x) => x.day >= since)) {
       return next;
     }
-    return next.copyWith(log: {
-      for (final e in next.log.entries)
-        if (e.value.day >= since) e.key: e.value,
-      ...added,
-    });
+    return next.copyWith(
+      log: {
+        for (final e in next.log.entries)
+          if (e.value.day >= since) e.key: e.value,
+        ...added,
+      },
+      cards: [
+        for (final c in next.cards)
+          opened[c.id] == null ? c : c.freed(opened[c.id]!),
+      ],
+    );
+  }
+
+  /// Kartta şu an kullanılabilir limit; null: limit yazılmadı.
+  int? leftOn(CreditCard c) {
+    if (c.limit == 0) return null;
+    var left = c.free;
+    // Vadesi geçen kart ödemesi limiti açar.
+    for (final b in plan!.passedBills) {
+      if (b.bill.id == c.billId && !_data!.log.containsKey(b.key)) {
+        left += b.bill.amount;
+      }
+    }
+    return left > c.limit ? c.limit : left;
+  }
+
+  Map<String, int> get cardsLeft => {
+        for (final c in _data?.cards ?? const <CreditCard>[])
+          if (leftOn(c) case final int v) c.id: v,
+      };
+
+  /// Ödenmeyi bekleyen faturalar: her birinin sıradaki günü. Kartla
+  /// ödenenlerde bir hafta geçmişe de bakılır; ödendiği varsayılmaz.
+  List<DueBill> get billsAhead {
+    final d = _data!;
+    final start = flowSource!.start;
+    final list = <DueBill>[];
+    for (final b in d.bills) {
+      final back = today.addDays(-7);
+      final from = !d.cardPaid(b)
+          ? today
+          : back > start
+              ? back
+              : start;
+      for (final day in b.due.between(from, today.addDays(35))) {
+        if (b.last != null && day > b.last!) break;
+        final due = DueBill(b, day);
+        if (d.paid.containsKey(due.key) || d.log.containsKey(due.key)) continue;
+        list.add(due);
+        break;
+      }
+    }
+    return list..sort((a, b) => a.date.compareTo(b.date));
   }
 
   /// Gün, hafta ve ay analizi için.
@@ -480,7 +592,12 @@ class PlanStore extends ChangeNotifier {
     if (d.cycles.isNotEmpty && d.cycles.first.start < start) {
       start = d.cycles.first.start;
     }
-    return FlowSource(facts: f, start: start, checkAt: d.checkAt, paid: d.log);
+    return FlowSource(
+        facts: f,
+        start: start,
+        checkAt: d.checkAt,
+        paid: d.log,
+        received: d.received);
   }
 
   Future<void> setReminders(bool on) async {
@@ -504,6 +621,7 @@ class PlanStore extends ChangeNotifier {
       ],
       cards: d.cards,
       goals: d.goals,
+      lowPay: d.lowPay,
       spends: d.spends,
       cycles: d.cycles,
       cycleStart: d.cycleStart ?? d.asOf,
@@ -566,9 +684,16 @@ class PlanStore extends ChangeNotifier {
     return _set(_renamePaid(base.copyWith(
       cards: cards,
       paycheck: paycheck,
+      lowPay: 0,
       pay: pay,
       nextPay: samePay ? old.nextPay : pay.anchor,
       delayedTo: () => samePay ? old.delayedTo : null,
+      pays: samePay ? old.pays : const {},
+      raises: {
+        if (samePay)
+          for (final e in old.raises.entries)
+            if (e.key > old.nextPay) e.key: e.value,
+      },
       living: living ?? weeklyLiving(essentialsPerWeek),
       bills: bills,
     )));
@@ -621,7 +746,8 @@ class PlanStore extends ChangeNotifier {
   }
 
   Future<void> saveCard(CreditCard card) {
-    final d = _settlePassed(_data!);
+    // Önce geçmiş ödemeler işlenir ki yazılan limit yeniden değişmesin.
+    final d = _logged(_settlePassed(_data!), _data!);
     return _set(d.copyWith(
         cards: _upsert(d.cards, card, (x) => x.id)));
   }
@@ -664,6 +790,39 @@ class PlanStore extends ChangeNotifier {
       seen: _nextId(),
     );
     return _set(d.copyWith(cards: _upsert(d.cards, next, (x) => x.id)));
+  }
+
+  /// [key] maaş gününün tutarı; [onward]: o günden sonraki bütün maaşlar.
+  Future<void> setPay(Day key, int amount, {required bool onward}) {
+    final d = _data!;
+    final pays = {...d.pays}..remove(key);
+    if (onward) {
+      return _set(d.copyWith(pays: pays, lowPay: 0, raises: {
+        for (final e in d.raises.entries)
+          if (e.key < key) e.key: e.value,
+        key: amount,
+      }));
+    }
+    if (plan!.input.rateAt(key) != amount) pays[key] = amount;
+    return _set(d.copyWith(pays: pays));
+  }
+
+  /// Olağan (en düşük) maaş.
+  Future<void> setBasePay(int amount) => _set(_data!.copyWith(
+        paycheck: amount,
+        lowPay: 0,
+        raises: {
+          for (final e in _data!.raises.entries)
+            if (e.key > _data!.nextPay) e.key: e.value,
+        },
+      ));
+
+  Future<void> removeBill(String id) {
+    final d = _settlePassed(_data!);
+    return _set(d.copyWith(
+      bills: d.bills.where((b) => b.id != id).toList(),
+      goals: d.goals.where((g) => g.id != 'bill:$id').toList(),
+    ));
   }
 
   Future<void> saveLiving(Living item) {
@@ -811,21 +970,38 @@ class PlanStore extends ChangeNotifier {
   /// Maaş geldi (erken de gelmiş olabilir): yeni dönem, kullanıcının
   /// doğruladığı bakiyeyle başlar. Birikim payı burada kenara ayrılır.
   Future<void> confirmPayday(int balance,
-      {Set<String> alreadyPaid = const {}}) {
+      {Set<String> alreadyPaid = const {}, int? received}) {
     final d = _data!;
     final p = plan!;
-    final received = today > d.nextPay ? today : d.nextPay;
-    final next = d.pay.firstAfter(received);
+    final usual = p.input.payFor(d.nextPay);
+    final got = received ?? usual;
+    final day = today > d.nextPay ? today : d.nextPay;
+    final next = d.pay.firstAfter(day);
     final living = p.paydayDue ? p.estimatedLiving : p.livingSoFar;
     final expected = p.paydayDue
-        ? p.estimatedBalance + living
-        : p.accountNow + d.paycheck;
+        ? p.estimatedBalance + living + got - usual
+        : p.accountNow + got;
     final (spends, _) = _reconcile(
         d, expected - _amountOf(p, alreadyPaid), living, balance);
     var fresh = d.copyWith(
       balance: balance,
       asOf: today,
-      nextPay: next ?? received.addDays(14),
+      nextPay: next ?? day.addDays(14),
+      paycheck: p.input.rateAt(day),
+      raises: {
+        for (final e in d.raises.entries)
+          if (e.key > day) e.key: e.value,
+      },
+      pays: {
+        for (final e in d.pays.entries)
+          if (e.key > day) e.key: e.value,
+      },
+      received: {
+        for (final e in d.received.entries)
+          if (e.key >= today.addDays(-400)) e.key: e.value,
+        today: got,
+      },
+      lowPay: got < usual && (d.lowPay == 0 || got < d.lowPay) ? got : null,
       delayedTo: () => null,
       spentEssentials: 0,
       spentOther: 0,
@@ -837,7 +1013,7 @@ class PlanStore extends ChangeNotifier {
         for (final key in _keepFrom(d.paid, today).keys) key: 0,
         for (final key in alreadyPaid) key: 0,
       },
-      accepted: d.accepted.where((day) => day > received).toList(),
+      accepted: d.accepted.where((x) => x > day).toList(),
       // Geçmişte kalan tek seferlik ödemeler listeden çıkar.
       bills: d.bills
           .where((b) =>
@@ -890,7 +1066,7 @@ class PlanStore extends ChangeNotifier {
     final d = _data!;
     if (card != null) {
       final id = _nextId();
-      return _set(d.copyWith(spends: [
+      return _set(_use(d, card, amount).copyWith(spends: [
         ...d.spends,
         for (var i = 0; i < parts; i++)
           Spend(
@@ -920,10 +1096,24 @@ class PlanStore extends ChangeNotifier {
     ));
   }
 
+  /// Karttan [amount] kadar limit kullanır.
+  static PlanData _use(PlanData d, String card, int amount) => d.copyWith(
+        cards: [
+          for (final c in d.cards) c.id == card ? c.freed(-amount) : c,
+        ],
+      );
+
   /// Yanlış giriş: son kontrolden sonraysa para da geri gelir.
   Future<void> removeSpend(Spend s) {
-    final d = _data!;
+    var d = _data!;
     if (!d.spends.any((x) => x.id == s.id)) return Future.value();
+    if (s.card case final String card) d = _use(d, card, -s.amount);
+    if (s.bill case final String key) {
+      d = d.copyWith(
+        log: {...d.log}..remove(key),
+        paid: {...d.paid}..remove(key),
+      );
+    }
     final open = s.id > d.checkAt && !s.auto && s.card == null;
     int less(int v) => v > s.amount ? v - s.amount : 0;
     return _set(d.copyWith(
@@ -980,14 +1170,45 @@ class PlanStore extends ChangeNotifier {
   /// Geri alma için tam kopya.
   Future<void> restore(PlanData previous) => _set(previous);
 
-  /// Fatura erken ödendi: tutar bakiyeden çıkar, serbest para değişmez.
-  Future<void> markPaid(DueBill due) {
+  /// Fatura ödendi. [amount]: gerçek tutar. [card]: kartla ödendiyse para
+  /// hesaptan çıkmaz, kartın limitinden düşer.
+  Future<void> markPaid(DueBill due, {int? amount, String? card}) {
     final d = _data!;
-    if (d.paid.containsKey(due.key)) return Future.value();
-    final next = d.copyWith(
-      balance: d.balance - due.bill.amount,
-      paid: {...d.paid, due.key: due.bill.amount},
-    );
+    if (d.paid.containsKey(due.key) || d.log.containsKey(due.key)) {
+      return Future.value();
+    }
+    final real = d.bills.where((b) => b.id == due.bill.id).firstOrNull;
+    final paid = amount ?? due.bill.amount;
+    final whole = amount ?? real?.amount ?? paid;
+    final day = due.date < today ? due.date : today;
+    final log = CreditCard.isCardBill(due.bill)
+        ? d.log // kart ödemesini defter kendisi yazar
+        : {...d.log, due.key: Paid(day, due.bill.name, whole, whole)};
+    final PlanData next;
+    if (card == null) {
+      next = d.copyWith(
+        balance: d.balance - paid,
+        paid: {...d.paid, due.key: paid},
+        log: log,
+      );
+    } else {
+      next = _use(d, card, paid).copyWith(
+        paid: {...d.paid, due.key: 0},
+        log: log,
+        spends: [
+          ...d.spends,
+          Spend(
+              id: _nextId(),
+              day: today,
+              amount: paid,
+              cat: Cat.other,
+              // Olağan ekstrede olmayan ödeme kart ödemesini büyütür.
+              living: d.cardPaid(real ?? due.bill),
+              card: card,
+              bill: due.key),
+        ],
+      );
+    }
     return _set(_settleGoals(next, d, {due.key}));
   }
 

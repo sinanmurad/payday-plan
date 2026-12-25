@@ -45,12 +45,12 @@ void main() {
     final f = flow(s, Day(2027, 1, 1), Day(2027, 2, 1));
     expect(f.income, 8000000);
     expect(of(f, FlowKind.bills), 3000000);
-    // Kendi kartının içi yazılı; yalnızca öbür kart kalır.
-    expect(of(f, FlowKind.cards), 1500000);
+    // 35.000'lik kart ödemelerinin 33.702'si yazılı; kalanı bilinmiyor.
+    expect(of(f, FlowKind.cards), closeTo(129800, 2));
     expect(of(f, FlowKind.spending, Cat.eatingOut), 31 * 50000);
     expect(of(f, FlowKind.spending, Cat.smoking), 31 * 13000);
     expect(of(f, FlowKind.spending, Cat.food), closeTo(1107143, 2));
-    expect(f.total, closeTo(3000000 + 1500000 + 2263000 + 1107143, 2));
+    expect(f.total, closeTo(3000000 + 129800 + 2263000 + 1107143, 4));
     expect(f.sure, 0);
   });
 
@@ -96,7 +96,7 @@ void main() {
     expect(of(flow(s, jan.$1, jan.$2), FlowKind.bills), before);
     await s.setBalance(3000000);
     expect(of(flow(s, jan.$1, jan.$2), FlowKind.bills), before);
-    expect(of(flow(s, jan.$1, jan.$2), FlowKind.cards), 1500000);
+    expect(of(flow(s, jan.$1, jan.$2), FlowKind.cards), closeTo(129800, 2));
     final d = s.data!;
     await s.saveSetup(
       currency: d.currency,

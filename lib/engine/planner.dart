@@ -41,6 +41,9 @@ class Bill {
   /// Bu ödeme bir kredi kartından çekiliyorsa kartın kimliği.
   final String? pay;
 
+  /// Yılda bir ya da bir kez: olağan ayın kart ödemesine sığmaz.
+  bool get isRare => due.repeat == Repeat.yearly || due.repeat == Repeat.once;
+
   /// Yıllık toplam; tek seferlik ödeme sayılmaz.
   int get perYear => switch (due.repeat) {
         Repeat.weekly => amount * 52,
@@ -132,6 +135,8 @@ class PlanInput {
     this.unit = 1,
     this.reserved = 0,
     this.saving = const [],
+    this.pays = const {},
+    this.raises = const {},
   });
 
   PlanInput _accepting(Day key) =>
@@ -159,13 +164,32 @@ class PlanInput {
         unit: unit,
         reserved: reserved,
         saving: saving ?? this.saving,
+        pays: pays,
+        raises: raises,
       );
+
+  /// [key] maaş gününde beklenen: o maaşa yazılan tutar, yoksa o güne kadarki
+  /// son zamlı maaş, yoksa olağan maaş.
+  int payFor(Day key) => pays[key] ?? rateAt(key);
+
+  int rateAt(Day key) {
+    Day? last;
+    for (final d in raises.keys) {
+      if (d <= key && (last == null || d > last)) last = d;
+    }
+    return last == null ? paycheck : raises[last]!;
+  }
 
   /// Kullanıcının [asOf] günü bildirdiği bakiye (eksi olabilir).
   final int balance;
   final Day asOf;
 
+  /// Olağan maaş (mesaisiz, en düşük).
   final int paycheck;
+
+  /// Yalnızca o maaşa özel tutarlar ve o günden sonra geçerli zamlar.
+  final Map<Day, int> pays;
+  final Map<Day, int> raises;
   final Recurrence pay;
 
   /// Henüz onaylanmamış ilk maaşın takvimdeki günü.
@@ -459,7 +483,7 @@ class Plan {
           key: keys[i],
           start: dates[i],
           end: dates[i + 1],
-          income: input.paycheck,
+          income: input.payFor(keys[i]),
           bills: dueIn(dates[i], dates[i + 1]),
           essentials: _essentials(
             input.essentialsPerWeek,

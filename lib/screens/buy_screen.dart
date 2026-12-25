@@ -119,9 +119,11 @@ class _BuyScreenState extends State<BuyScreen> {
         if (cards.isNotEmpty)
           PayChoice(
             cards: cards,
+            left: store.cardsLeft,
             selected: card?.id ?? Living.cash,
             onPick: (p) => setState(() => _pay = p),
           ),
+        LimitNote(left: store.cardsLeft[card?.id], amount: amount),
         if (_parts > 1 && card == null)
           NameField(
             controller: _name,

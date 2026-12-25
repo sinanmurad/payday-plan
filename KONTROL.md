@@ -86,3 +86,11 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] 25 Aralık 2026 00:01 incelemeye gönderildi, aynı gece geri çekildi
 - [ ] Gerçek telefonda satın alma, geri yükleme ve bildirim denemesi (yayın düğmesinden önce)
 - [ ] saldovero.com ve sosyal hesaplar (smd)
+
+## Kart limiti ve değişen maaş (25 Aralık 2026, smd'nin üçüncü denemesi)
+- [x] Kart ödemesi yazılan ekstredir; karta yazılı gider ve fatura onu büyütmez
+- [x] "Ödedim" deyince hangi kart olduğu sorulur; tutar maaştan değil o kartın limitinden düşer, geri alınabilir
+- [x] Kart ödenince limit bir kez geri açılır
+- [x] Aynı ödeme hem kart hem fatura yazılmışsa uyarı ve tek dokunuşla düzeltme
+- [x] Maaş: en düşük tutarla plan; tek maaş ya da zam değiştirilebilir; maaş günü yatan tutar sorulur
+- [x] Yazılı kart giderleri ekstreleri aşıyorsa fark açıkça yazılır

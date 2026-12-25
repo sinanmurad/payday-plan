@@ -313,6 +313,38 @@ void main() {
       await t.tap(find.byIcon(Icons.remove_rounded));
       await t.pumpAndSettle();
     },
+    '32_fatura_ode': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      final c = app.store.data!.cards.last;
+      await app.store.saveCard(CreditCard(
+          id: c.id, name: c.name, statement: c.statement,
+          statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
+          limit: 5000000, free: 3000000));
+      await t.pumpAndSettle();
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final fold = find.textContaining('${loc.yourBills} ·');
+      await t.scrollUntilVisible(fold, 200,
+          scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+      await t.tap(fold);
+      await t.pumpAndSettle();
+      final row = find.textContaining('Telefon ·');
+      await t.scrollUntilVisible(row, 200,
+          scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+      await t.tap(row);
+      await t.pumpAndSettle();
+    },
+    '33_maas': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      await _open(t, const PlanScreen());
+      final edit = find.byIcon(Icons.edit_outlined).first;
+      await t.scrollUntilVisible(edit, 200,
+          scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+      await t.tap(edit);
+      await t.pumpAndSettle();
+    },
     '12_settings': (t, l) async {
       await _pump(t, lang: l);
       await _open(t, const SettingsScreen());
@@ -646,6 +678,47 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(app.store.data!.living.every((x) => x.pay == Living.cash), isTrue);
+  });
+
+  testWidgets('fatura ödendi: kart seçilir, limit düşer, geri alınır',
+      (tester) async {
+    _size(tester, const Size(390, 2400));
+    final app = await _smd(tester, 'en', pay: 'k1');
+    final account = app.store.plan!.accountNow;
+    await tester.tap(find.textContaining('Your bills ·'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Telefon ·'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+    await tester.enterText(inSheet(find.byType(TextField)), '2000');
+    await tester.pump();
+    await tester.tap(inSheet(find.text('Credit card 2')));
+    await tester.pumpAndSettle();
+    await tester.tap(inSheet(find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+    final s = app.store.data!.spends.single;
+    expect((s.card, s.amount), ('k2', 200000));
+    expect(app.store.plan!.accountNow, account);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.spends, isEmpty);
+  });
+
+  testWidgets('maaş ekranında zam yazılır', (tester) async {
+    _size(tester, const Size(390, 1400));
+    final app = await _smd(tester, 'en', pay: 'k1');
+    await _open(tester, const PlanScreen());
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '90000');
+    await tester.pump();
+    await tester.tap(find.text('From now on'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(app.store.plan!.periods.skip(1).map((p) => p.income).toSet(),
+        {9000000});
   });
 
   testWidgets('abone olmayan da ayarlara ulaşır', (tester) async {

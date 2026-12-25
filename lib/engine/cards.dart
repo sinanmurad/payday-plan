@@ -5,11 +5,12 @@ import 'recurrence.dart';
 
 /// KREDİ KARTI KURALLARI
 ///  1. Kartla yapılan gider hesaptan o gün değil, kart ödemesi günü çıkar.
-///     Aynı para hem günlük gider hem ekstre olarak iki kez sayılmaz.
-///  2. Kesilmiş ekstre kesin rakamdır. Kesilmemiş ekstre tahmindir ve hep
-///     temkinli yöndedir: kullanıcının ödediği ile karta yazılı giderlerin
-///     büyük olanı, üstüne sonradan girilen kart harcamaları.
-///  3. Bir kısmı ödeniyorsa kalan, faiziyle sonraki ekstreye geçer.
+///     Aynı para hem gider hem ekstre olarak iki kez sayılmaz.
+///  2. Kullanıcının yazdığı ekstre esastır: günlük giderler ve kartla ödenen
+///     faturalar onun içindedir, onu büyütmez. Yalnızca gerçekten girilenler
+///     ekstreyi aşarsa ya da plan dışı bir alışveriş yapılırsa büyür.
+///  3. Kartla ödenen, limitten düşer; kart ödenince limit geri açılır.
+///  4. Bir kısmı ödeniyorsa kalan, faiziyle sonraki ekstreye geçer.
 class CreditCard {
   const CreditCard({
     required this.id,
@@ -24,6 +25,8 @@ class CreditCard {
     this.seen = 0,
     this.part = 0,
     this.rateBps = 0,
+    this.limit = 0,
+    this.free = 0,
   });
 
   final String id;
@@ -54,6 +57,17 @@ class CreditCard {
 
   /// Yıllık faiz, on binde.
   final int rateBps;
+
+  /// Kart limiti; 0: yazılmadı.
+  final int limit;
+
+  /// Kayıttaki son duruma göre kullanılabilir limit (eksi olabilir).
+  final int free;
+
+  /// [by] kadar limit açar (eksi: kullanır); limitin üstüne çıkmaz.
+  CreditCard freed(int by) => limit == 0
+      ? this
+      : copyWith(free: free + by > limit ? limit : free + by);
 
   static const prefix = 'card:';
   static bool isCardBill(Bill b) => b.id.startsWith(prefix);
@@ -99,26 +113,24 @@ class CreditCard {
       final close = closeOf(d);
       final int billed;
       if (last == null) {
+        final from = asOf.addDays(-1);
+        final seenSpends = load.planned(from, close, after: seen);
         billed = exact
             ? statement
-            : (part == 0 && load.cycle > statement
-                    ? load.cycle
-                    : statement) +
-                load.extra(asOf.addDays(-1), close, after: seen);
+            : _max(_expected(statement, load), seenSpends) +
+                load.extra(from, close, after: seen);
       } else {
-        final usually = part == 0 && usual > load.cycle
-            ? usual
-            : load.cycle;
         billed = carried +
             _interest(carried) +
-            usually +
+            _max(part > 0 ? load.cycle : _expected(usual, load),
+                load.planned(last, close)) +
             load.extra(last, close);
       }
       final pay = part == 0 || billed < part ? billed : part;
       carried = billed - pay;
       final window = last ?? close.addDays(-31);
-      final known = load.cycle + load.extra(window, close);
-      result.add(CardDue(d, billed, pay, pay > known ? pay - known : 0));
+      result.add(CardDue(
+          d, billed, pay, load.unexplained(pay, load.extra(window, close))));
       last = close;
     }
     return result;
@@ -135,10 +147,14 @@ class CreditCard {
             ),
       ];
 
+  static int _max(int a, int b) => a > b ? a : b;
+
+  /// Ekstre hiç yazılmadıysa karta yazılı giderler.
+  int _expected(int known, CardLoad load) =>
+      known > 0 || part > 0 ? known : load.cycle;
+
   /// Hesaptan bu karta ayda çıkan.
-  int monthly(CardLoad load) => part > 0
-      ? part
-      : (usual > load.monthly ? usual : load.monthly);
+  int monthly(CardLoad load) => part > 0 ? part : _expected(usual, load);
 
   /// Bir kısmı ödenen kartın borcu ayda ne kadar büyüyor (eksi: küçülüyor).
   int growth(CardLoad load) => part == 0
@@ -171,6 +187,7 @@ class CreditCard {
     int? base,
     List<int>? past,
     int? seen,
+    int? free,
   }) =>
       CreditCard(
         id: id,
@@ -185,6 +202,8 @@ class CreditCard {
         seen: seen ?? this.seen,
         part: part,
         rateBps: rateBps,
+        limit: limit,
+        free: free ?? this.free,
       );
 
   CreditCard scaled(int to, int from) => CreditCard(
@@ -201,6 +220,8 @@ class CreditCard {
         // Sıfıra inerse "tamamı" anlamına gelmesin.
         part: part == 0 ? 0 : (part * to ~/ from < 1 ? 1 : part * to ~/ from),
         rateBps: rateBps,
+        limit: limit * to ~/ from,
+        free: free * to ~/ from,
       );
 
   Map<String, Object?> toJson() => {
@@ -216,6 +237,8 @@ class CreditCard {
         'seen': seen,
         'part': part,
         'rate': rateBps,
+        'limit': limit,
+        'free': free,
       };
 
   static CreditCard? tryParse(Object? j) {
@@ -246,6 +269,8 @@ class CreditCard {
       seen: count(j['seen']),
       part: count(j['part']),
       rateBps: count(j['rate']),
+      limit: count(j['limit']),
+      free: j['free'] is int ? j['free'] as int : 0,
     );
   }
 }
@@ -269,8 +294,9 @@ class CardLoad {
     required List<Bill> bills,
     required List<Spend> spends,
     required int unit,
-  })  : _rare = bills.where((b) => b.pay == card && _isRare(b)).toList(),
-        _spends = spends.where((s) => s.card == card && !s.living).toList(),
+    this.total = 0,
+    this.listed = 0,
+  })  : _spends = spends.where((s) => s.card == card).toList(),
         cycle = _cycle(card, living, bills, unit);
 
   /// En uzun ekstre döneminde (31 gün) karta girebilecek olan.
@@ -278,17 +304,27 @@ class CardLoad {
 
   /// Her ekranda aynı rakam görünsün diye aylık karşılığı da budur.
   int get monthly => cycle;
-  final List<Bill> _rare;
+
+  /// Bütün kartların aylık ödemesi ve kartlara yazılı bütün giderler.
+  final int total;
+  final int listed;
   final List<Spend> _spends;
 
-  static bool _isRare(Bill b) =>
-      b.due.repeat == Repeat.yearly || b.due.repeat == Repeat.once;
+  /// [pay] ödemesinin neye gittiği yazılmamış kısmı. Hangi faturanın hangi
+  /// kartla ödendiği değişebildiği için bütün kartlara birlikte bakılır.
+  int unexplained(int pay, int extra) {
+    final all = total > 0 ? total : pay;
+    final known = total > 0 ? listed : cycle;
+    final rest = known >= all ? 0 : pay * (all - known) ~/ all;
+    return rest > extra ? rest - extra : 0;
+  }
 
+  /// [card] null: hepsi.
   static int _cycle(
-      String card, List<Living> living, List<Bill> bills, int unit) {
+      String? card, List<Living> living, List<Bill> bills, int unit) {
     var total = 0;
     for (final x in living) {
-      if (x.pay != card) continue;
+      if (card != null && x.pay != card) continue;
       total += switch (x.every) {
         Every.day => x.amount * 31,
         Every.week => (x.amount * 31 + 6) ~/ 7,
@@ -296,7 +332,7 @@ class CardLoad {
       };
     }
     for (final b in bills) {
-      if (b.pay != card) continue;
+      if (card != null && b.pay != card) continue;
       total += switch (b.due.repeat) {
         Repeat.weekly => b.amount * 5,
         Repeat.biweekly => b.amount * 3,
@@ -308,18 +344,35 @@ class CardLoad {
     return (total + unit - 1) ~/ unit * unit;
   }
 
-  /// ([from], [to]] aralığında karta giren tek seferlik harcamalar.
-  int extra(Day from, Day to, {int after = 0}) {
+  /// ([from], [to]] aralığında girilen plan dışı kart harcamaları.
+  int extra(Day from, Day to, {int after = 0}) => _sum(from, to, after, false);
+
+  /// Aynı aralıkta girilen günlük giderler ve kartla ödenen faturalar.
+  int planned(Day from, Day to, {int after = 0}) =>
+      _sum(from, to, after, true);
+
+  int _sum(Day from, Day to, int after, bool living) {
     var total = 0;
     for (final s in _spends) {
-      if (s.day > from && s.day <= to && s.id > after) total += s.amount;
-    }
-    for (final b in _rare) {
-      total += b.amount *
-          b.due.between(from.addDays(1), to.addDays(1)).length;
+      if (s.living == living && s.day > from && s.day <= to && s.id > after) {
+        total += s.amount;
+      }
     }
     return total;
   }
+
+  static int cycleOf(
+          List<Living> living, List<Bill> bills, int unit) =>
+      _cycle(null, living, bills, unit);
+}
+
+/// Kartların aylık toplamı ile kartlara yazılı giderlerin toplamı.
+/// [living] ve [bills]: yalnızca kartla ödenenler.
+(int, int) cardTotals(List<CreditCard> cards, List<Living> living,
+    List<Bill> bills, int unit) {
+  final total = cards.fold<int>(
+      0, (sum, c) => sum + (c.part > 0 ? c.part : c.usual));
+  return (total, CardLoad.cycleOf(living, bills, unit));
 }
 
 /// Kesim ile son ödeme arasındaki olağan süre (kullanıcı değiştirebilir).
@@ -376,3 +429,21 @@ CreditCard cardFromBill(Bill b, Day today, int closeDays) {
 List<Bill> likelyCards(List<Bill> bills) => bills
     .where((b) => b.due.repeat == Repeat.monthly && looksLikeCard(b.name))
     .toList();
+
+/// Aynı kart hem kart hem fatura olarak mı yazılmış? "Ayşe" ile
+/// "Ayşe kredi kartı" aynıdır; "Ziraat kredi" ile "Ziraat kredi kartı" değil.
+bool sameCard(String bill, String card) {
+  String plain(String s) =>
+      s.trim().toLowerCase().replaceAll('i̇', 'i').replaceAll('ı', 'i');
+  String bare(String s) => looksLikeCard(s)
+      ? plain(s).replaceAll(_cardPart, '').replaceAll(RegExp(r'\s+'), ' ').trim()
+      : plain(s);
+  if (plain(bill) == plain(card)) return true;
+  final a = bare(bill);
+  return a.isNotEmpty && a == bare(card);
+}
+
+final _cardPart = RegExp(r'(kredi|bonus|maximum)? ?karti?m?(?=\s|$)|credit ?card'
+    r'|tarjeta( de cr[eé]dito)?|cart[aã]o( de cr[eé]dito)?|carta di credito'
+    r'|carte (de cr[eé]dit|bancaire)|kreditkarte|kreditkort'
+    r'|visa|master ?card|amex');

@@ -5,6 +5,7 @@ import '../engine/cards.dart';
 import '../engine/day.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
+import '../engine/planner.dart';
 import '../engine/recurrence.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/setup_screen.dart' show pickDay;
@@ -28,12 +29,16 @@ class PayChoice extends StatelessWidget {
     required this.selected,
     required this.onPick,
     this.offerNew = false,
+    this.left = const {},
   });
 
   /// Henüz kart yokken "kredi kartı" seçeneğinin değeri.
   static const newCard = 'new';
 
   final List<CreditCard> cards;
+
+  /// Kartların kullanılabilir limiti; yazılmışsa adın yanında görünür.
+  final Map<String, int> left;
   final String? selected;
   final ValueChanged<String> onPick;
   final bool offerNew;
@@ -46,10 +51,167 @@ class PayChoice extends StatelessWidget {
           if (offerNew && cards.isEmpty) newCard,
         ],
         selected: selected,
-        label: (p) => payLabel(context.l10n, cards, p),
+        label: (p) {
+          final name = payLabel(context.l10n, cards, p);
+          final v = left[p];
+          return v == null
+              ? name
+              : '$name · ${context.l10n.limitLeft(context.planMoney.format(v))}';
+        },
         icon: payIcon,
         onPick: onPick,
       );
+}
+
+/// Seçilen kartın limiti bu tutara yetmiyorsa uyarı.
+class LimitNote extends StatelessWidget {
+  const LimitNote({super.key, required this.left, required this.amount});
+  final int? left;
+  final int? amount;
+
+  @override
+  Widget build(BuildContext context) {
+    if (left == null || amount == null || amount! <= left!) {
+      return const SizedBox.shrink();
+    }
+    return Text(
+      context.l10n.limitShort,
+      style: const TextStyle(
+        fontSize: 15,
+        height: 1.4,
+        fontWeight: FontWeight.w700,
+        color: AppColors.warnText,
+      ),
+    );
+  }
+}
+
+/// Fatura ödendi: ne kadar ve neyle?
+Future<void> payBill(BuildContext context, DueBill due) async {
+  final l = context.l10n;
+  final store = AppScope.read(context).store;
+  final before = store.data!;
+  final real =
+      before.bills.where((b) => b.id == due.bill.id).firstOrNull ?? due.bill;
+  final result = await showFormSheet<(int, String)>(
+    context,
+    _PaySheet(
+      bill: real,
+      day: due.date,
+      money: context.money(before.currency),
+      cards: CreditCard.isCardBill(due.bill) ? const [] : before.cards,
+      left: store.cardsLeft,
+      selected: before.cardPaid(real)
+          ? before.cards.any((c) => c.id == real.pay)
+              ? real.pay
+              : before.cards.length == 1
+                  ? before.cards.single.id
+                  : null
+          : Living.cash,
+    ),
+  );
+  if (result == null || !context.mounted) return;
+  final (amount, pay) = result;
+  final card = before.cards.where((c) => c.id == pay).firstOrNull;
+  await store.markPaid(due,
+      amount: amount == real.amount && card == null ? null : amount,
+      card: card?.id);
+  if (!context.mounted) return;
+  final text = context.money(before.currency).format(amount);
+  showNote(
+    context,
+    card == null ? l.takenOff(text) : l.paidOnCard(text, card.name),
+    action: l.undo,
+    onAction: () => store.restore(before),
+  );
+}
+
+class _PaySheet extends StatefulWidget {
+  const _PaySheet({
+    required this.bill,
+    required this.day,
+    required this.money,
+    required this.cards,
+    required this.left,
+    required this.selected,
+  });
+
+  final Bill bill;
+  final Day day;
+  final Money money;
+  final List<CreditCard> cards;
+  final Map<String, int> left;
+  final String? selected;
+
+  @override
+  State<_PaySheet> createState() => _PaySheetState();
+}
+
+class _PaySheetState extends State<_PaySheet> {
+  late final _amount =
+      TextEditingController(text: widget.money.toField(widget.bill.amount));
+  late String? _pay = widget.selected;
+  bool _tried = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  int? get _value {
+    final v = widget.money.parse(_amount.text);
+    return v != null && v > 0 ? v : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Heading(
+          context.pair(widget.bill.name, context.dates.short(widget.day)),
+          size: 24,
+        ),
+        MoneyField(
+          label: l.billAmount,
+          controller: _amount,
+          money: widget.money,
+          error: _tried && _value == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        if (widget.cards.isNotEmpty) ...[
+          Text(
+            l.payWithTitle,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: _tried && _pay == null ? AppColors.warnText : null,
+            ),
+          ),
+          PayChoice(
+            cards: widget.cards,
+            left: widget.left,
+            selected: _pay,
+            onPick: (p) => setState(() => _pay = p),
+          ),
+          LimitNote(left: widget.left[_pay], amount: _value),
+        ],
+        FilledButton(
+          onPressed: () {
+            setState(() => _tried = true);
+            final v = _value;
+            final pay = _pay;
+            if (v == null || pay == null) return;
+            Navigator.of(context).pop((v, pay));
+          },
+          child: Text(l.markPaid),
+        ),
+      ],
+    );
+  }
 }
 
 /// "Kartla ödüyorum": kart varsa onu, yoksa karta benzeyen ödemeyi sorar.
@@ -115,6 +277,7 @@ Future<void> editCard(BuildContext context, {CreditCard? card}) async {
       currency: d.currency,
       card: card,
       load: card == null ? null : d.loadOf(card),
+      left: card == null ? null : store.leftOn(card),
     ),
   );
   if (result == null) return;
@@ -203,7 +366,11 @@ class CardSheet extends StatefulWidget {
     required this.currency,
     this.card,
     this.load,
+    this.left,
   });
+
+  /// Şu an kullanılabilir limit.
+  final int? left;
 
   final Money money;
   final Day today;
@@ -221,6 +388,14 @@ class _CardSheetState extends State<CardSheet> {
     text: widget.card == null
         ? ''
         : widget.money.toField(widget.card!.statement),
+  );
+  late final _limit = TextEditingController(
+    text: (widget.card?.limit ?? 0) == 0
+        ? ''
+        : widget.money.toField(widget.card!.limit),
+  );
+  late final _free = TextEditingController(
+    text: widget.left == null ? '' : widget.money.toField(widget.left!),
   );
   late final _part = TextEditingController(
     text: (widget.card?.part ?? 0) == 0
@@ -244,7 +419,7 @@ class _CardSheetState extends State<CardSheet> {
 
   @override
   void dispose() {
-    for (final c in [_name, _statement, _part, _rate]) {
+    for (final c in [_name, _statement, _part, _rate, _limit, _free]) {
       c.dispose();
     }
     super.dispose();
@@ -255,6 +430,23 @@ class _CardSheetState extends State<CardSheet> {
   int? get _statementValue {
     final v = widget.money.parse(_statement.text);
     return v != null && v >= 0 ? v : null;
+  }
+
+  /// Boş: limit izlenmez. null: okunamadı.
+  int? get _limitValue {
+    if (_limit.text.trim().isEmpty) return 0;
+    final v = widget.money.parse(_limit.text);
+    return v != null && v > 0 ? v : null;
+  }
+
+  /// Boşsa ekstre borcu düşülmüş limit.
+  int? get _freeValue {
+    final limit = _limitValue;
+    if (limit == null) return null;
+    if (limit == 0) return 0;
+    if (_free.text.trim().isEmpty) return limit - (_statementValue ?? 0);
+    final v = widget.money.parse(_free.text);
+    return v != null && v <= limit ? v : null;
   }
 
   int? get _partValue {
@@ -276,6 +468,9 @@ class _CardSheetState extends State<CardSheet> {
     final part = _partValue;
     final rate = _rateBps;
     final date = _date;
+    final limit = _limitValue;
+    final free = _freeValue;
+    if (limit == null || free == null) return null;
     if (statement == null || part == null || rate == null || date == null) {
       return null;
     }
@@ -299,6 +494,8 @@ class _CardSheetState extends State<CardSheet> {
       seen: same ? old.seen : DateTime.now().microsecondsSinceEpoch,
       part: part,
       rateBps: rate,
+      limit: limit,
+      free: free,
     );
   }
 
@@ -335,6 +532,21 @@ class _CardSheetState extends State<CardSheet> {
           onChanged: (_) => setState(() {}),
         ),
         Text(l.cardStatementHint, style: _hint),
+        MoneyField(
+          label: l.cardLimit,
+          controller: _limit,
+          money: m,
+          error: _limitValue == null ? l.errAmount : null,
+          onChanged: (_) => setState(() {}),
+        ),
+        if ((_limitValue ?? 0) > 0)
+          MoneyField(
+            label: l.cardFree,
+            controller: _free,
+            money: m,
+            error: _freeValue == null ? l.errAmount : null,
+            onChanged: (_) => setState(() {}),
+          ),
         PickerField(
           label: l.billDue,
           value: date == null ? l.pickDate : context.dates.long(date),
@@ -402,8 +614,6 @@ class _CardSheetState extends State<CardSheet> {
             onPick: (x) => setState(() => _monthlyRate = x),
           ),
         ],
-        if (load != null && load.monthly > 0)
-          Text(l.cardIncludes(m.format(load.monthly)), style: _hint),
         if (value != null && load != null && !_partly)
           Text(
             l.cardNext(m.format(value.monthly(load))),

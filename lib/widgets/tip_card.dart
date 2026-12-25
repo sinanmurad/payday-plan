@@ -120,6 +120,21 @@ class TipCard extends StatelessWidget {
       );
     }
     final (String, VoidCallback)? action = switch (t.kind) {
+      TipKind.twice => (
+          l.twiceFix,
+          () async {
+            final store = AppScope.read(context).store;
+            final before = store.data!;
+            await store.removeBill(t.bill!.id);
+            if (context.mounted) {
+              _done(context, () => store.restore(before));
+            }
+          },
+        ),
+      TipKind.lowPay => (
+          l.lowPayFix(m.format(t.amount)),
+          () => AppScope.read(context).store.setBasePay(t.amount),
+        ),
       TipKind.statement => (
           l.enterStatement,
           () => askStatement(context, t.card!),

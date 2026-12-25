@@ -3,7 +3,7 @@
   "appTitle": "Saldovero",
   "setupTitle": "When do you get paid, and what's due?",
   "balanceLabel": "In your account now",
-  "paycheckLabel": "Each paycheck",
+  "paycheckLabel": "Your lowest paycheck",
   "howOftenLabel": "How often",
   "nextPaydayLabel": "Next payday",
   "secondPaydayLabel": "Your other payday (day of the month)",
@@ -179,7 +179,6 @@
     }
   },
   "alreadyPaidHeader": "Already out of that balance?",
-  "markPaidBody": "Has this already left your account?",
   "markPaid": "Yes, it's paid",
   "notYet": "Not yet",
   "planTitle": "Your next paychecks",
@@ -750,14 +749,6 @@
       }
     }
   },
-  "cardIncludes": "Includes {amount} a month from the costs you listed.",
-  "@cardIncludes": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "cardNote": "Everyday costs on your card aren't taken off here. They count on {date}, when the card is due.",
   "@cardNote": {
     "placeholders": {
@@ -927,5 +918,91 @@
   "flowThisWeek": "This week",
   "seeAll": "See all",
   "flowCards": "Cards, purpose not listed",
-  "flowGuessRow": "Estimated"
+  "flowGuessRow": "Estimated",
+  "payLowHint": "Leave out overtime. You can change any single paycheck, or enter a raise, on the Paychecks tab.",
+  "payOnce": "Only this paycheck",
+  "payOnward": "From now on",
+  "receivedLabel": "Paycheck amount",
+  "cardLimit": "Card limit (optional)",
+  "cardFree": "Available limit right now",
+  "limitLeft": "{amount} left",
+  "@limitLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitOf": "Available {amount} of {limit}",
+  "@limitOf": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "limitShort": "This card doesn't have enough limit left.",
+  "payWithTitle": "What did you pay with?",
+  "anyCardHint": "You pick the card when you pay. It counts inside your card payment, so it isn't taken from your paycheck again.",
+  "paidOnCard": "{amount} taken off the limit of {name}",
+  "@paidOnCard": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tapWhenPaid": "Tap a bill when you've paid it. We'll ask what you paid with.",
+  "twiceTitle": "{name} is listed as both a card and a bill.",
+  "@twiceTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "twiceBody": "The same money is being taken off twice. Keep the card and remove the bill?",
+  "twiceFix": "Remove the bill",
+  "lowPayTitle": "You were paid {amount}.",
+  "@lowPayTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lowPayBody": "Your plan counts on {amount}. Plan with your lowest paycheck and add the rest when it arrives.",
+  "@lowPayBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lowPayFix": "Plan with {amount}",
+  "@lowPayFix": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "listedTitle": "You listed {listed} a month on cards, but your statements add up to {total}.",
+  "@listedTitle": {
+    "placeholders": {
+      "listed": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "listedBody": "Your plan uses the statements. Either you pay some of these in cash or the next statement will be higher."
 }

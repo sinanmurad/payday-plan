@@ -43,6 +43,7 @@ class FlowSource {
     required this.start,
     required this.checkAt,
     required this.paid,
+    this.received = const {},
   });
 
   final Facts facts;
@@ -53,6 +54,9 @@ class FlowSource {
 
   /// Fatura anahtarı → ödeme.
   final Map<String, Paid> paid;
+
+  /// Maaş günü → yatan.
+  final Map<Day, int> received;
 }
 
 enum FlowKind { bills, cards, debts, spending }
@@ -139,17 +143,19 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
       bill(kindOf(e.key), p.day, p.name, p.rest, true);
     }
   }
-  void due(Bill b, Day since) {
+  void due(Bill b, Day since, {bool card = false}) {
     for (final d in b.due.between(_later(from, since), to)) {
       if (b.last != null && d > b.last!) continue;
       final key = DueBill.keyOf(b.id, d);
       if (s.paid.containsKey(key) || f.plan.input.paid.contains(key)) continue;
-      bill(kindOf(b.id), d, b.name, b.amount, d < today);
+      bill(kindOf(b.id), d, b.name, b.amount,
+          !card && d < today);
     }
   }
 
+  // Kartla ödenen fatura, "ödedim" denene kadar tahmindir.
   for (final b in f.bills) {
-    due(b, f.onCard(b.pay) ? s.start : asOf);
+    f.cardPaid(b) ? due(b, s.start, card: true) : due(b, asOf);
   }
   for (final d in f.debts) {
     due(d.bill, asOf);
@@ -178,6 +184,7 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
 
   final cash = f.living.where((x) => !f.onCard(x.pay)).toList();
   for (final x in f.spends) {
+    if (x.bill != null) continue; // faturalarda sayıldı
     if (!x.auto) {
       if (x.day < from || x.day >= to) continue;
       final certain = x.day <= today;
@@ -227,6 +234,7 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
       final typed = f.spends
           .where((x) =>
               x.living &&
+              x.bill == null &&
               !x.auto &&
               x.cat == cat &&
               (x.card != null) == onCard &&
@@ -247,13 +255,18 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
     }
   }
 
-  var pays = 0;
+  final input = f.plan.input;
+  var income = 0;
   for (final c in f.cycles) {
-    if (c.end >= from && c.end < to) pays++;
+    if (c.end >= from && c.end < to) {
+      income += s.received[c.end] ?? input.paycheck;
+    }
   }
   final next = f.plan.nextPayday;
-  if (next >= from && next < to) pays++;
-  pays += f.plan.input.pay.between(_later(from, next.addDays(1)), to).length;
+  if (next >= from && next < to) income += input.payFor(input.nextPay);
+  for (final d in input.pay.between(_later(from, next.addDays(1)), to)) {
+    income += input.payFor(d);
+  }
 
   final list = items.values.where((x) => x.total > 0).toList()
     ..sort((a, b) => b.total.compareTo(a.total));
@@ -265,7 +278,7 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
     to,
     list,
     [for (var i = 0; i < sure.length; i++) (sure[i], guess[i])],
-    pays * f.plan.input.paycheck,
+    income,
   );
 }
 

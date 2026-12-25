@@ -43,6 +43,8 @@ class AnalysisScreen extends StatelessWidget {
     final month = report.month;
     final (title, body) = healthText(context, report);
     final bad = report.health == Health.deficit;
+    final (total, listed) = facts.cardSums;
+    final listedMore = total > 0 && listed * 10 > total * 11;
     final asks = facts.living.any((x) => x.pay == null);
     final gap = facts.plan.openGaps.firstOrNull;
     final biggest = report.biggest;
@@ -107,6 +109,11 @@ class AnalysisScreen extends StatelessWidget {
           spacing: 8,
           children: [
             Heading(l.whatToDo, size: 20),
+            if (listedMore)
+              NoteCard(
+                title: l.listedTitle(m.format(listed), m.format(total)),
+                body: l.listedBody,
+              ),
             if (report.unknownCard > 0)
               NoteCard(
                 title: l.unknownCard(m.format(report.unknownCard)),
@@ -229,6 +236,10 @@ class CardList extends StatelessWidget {
                   label: '${c.name}${when(c.billId)}',
                   amount: m.format(amount(c.billId, c.statement)),
                   onTap: () => editCard(context, card: c),
+                  below: switch (store.leftOn(c)) {
+                    null => null,
+                    final v => l.limitOf(m.format(v), m.format(c.limit)),
+                  },
                 ),
             ],
           ),

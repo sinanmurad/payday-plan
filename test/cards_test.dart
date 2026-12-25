@@ -65,15 +65,17 @@ void main() {
       c.dues(Day(2027, 4, 1), l).map((x) => x.pay).toList();
 
   group('ekstre', () {
-    test('kesilmemişse yazılı giderle ekstrenin büyüğü', () {
+    test('yazılı gider ekstreyi büyütmez; ekstre yoksa tahmin olur', () {
       expect(pays(card(), load(perMonth: 60000)), [100000, 100000, 100000]);
-      expect(pays(card(), load(perMonth: 150000)), [150000, 150000, 150000]);
+      expect(pays(card(), load(perMonth: 150000)), [100000, 100000, 100000]);
+      expect(pays(card(statement: 0), load(perMonth: 150000)),
+          [150000, 150000, 150000]);
     });
 
     test('kesilmişse yazılan rakam kesindir', () {
       final c = card(asOf: Day(2027, 1, 12));
       expect(c.exact, isTrue);
-      expect(pays(c, load(perMonth: 150000)), [100000, 150000, 150000]);
+      expect(pays(c, load(perMonth: 150000)), [100000, 100000, 100000]);
     });
 
     test('harcama, kesim gününe göre doğru ekstreye girer', () {
@@ -160,9 +162,9 @@ void main() {
       expect(p.current.essentials, 0);
       expect(p.safeToSpend, 3000000);
       final r = reportFor(s.facts!);
-      // Kartta yazılı gider 33.702, ekstre 20.000: büyük olan sayılır.
-      expect(r.month.cards, 3370200 + 1500000);
-      expect(r.month.left, 8000000 - 3000000 - 4870200);
+      // Yazılı giderler 35.000'lik kart ödemesinin içindedir.
+      expect(r.month.cards, 3500000);
+      expect(r.month.left, 8000000 - 3000000 - 3500000);
       expect(r.health, Health.thin);
       expect(open().data!.toJson(), s.data!.toJson());
     });
@@ -190,6 +192,146 @@ void main() {
     final buy = checkBuy(s.plan!, 9000000,
         card: s.data!.cards.first);
     expect(buy.verdict, Verdict.no);
+  });
+
+  /// İkinci karta limit yazar.
+  Future<void> withLimit(PlanStore s) {
+    final c = s.data!.cards.firstWhere((c) => c.id == 'k2');
+    return s.saveCard(CreditCard(
+        id: c.id,
+        name: c.name,
+        statement: c.statement,
+        statementDue: c.statementDue,
+        due: c.due,
+        asOf: c.asOf,
+        limit: 5000000,
+        free: 3000000));
+  }
+
+  test('karttan ödenen fatura limitten düşer, maaştan değil', () async {
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    await withLimit(s);
+    int left() => s.cardsLeft['k2']!;
+    int cardsPay() => s.plan!.periods[1].bills
+        .where((b) => CreditCard.isCardBill(b.bill))
+        .fold(0, (a, b) => a + b.bill.amount);
+    final d = s.data!;
+    await s.saveSetup(
+      currency: d.currency,
+      balance: d.balance,
+      paycheck: d.paycheck,
+      pay: d.pay,
+      living: d.living,
+      cards: d.cards,
+      bills: [
+        for (final b in d.bills)
+          b.id == 'Telefon' ? b.copyWith(pay: () => Living.anyCard) : b,
+      ],
+    );
+    expect(cardsPay(), 3500000);
+    expect(reportFor(s.facts!).month.cards, 3500000);
+    expect(left(), 3000000);
+    final account = s.plan!.accountNow;
+    final before = s.data!;
+    final due = s.billsAhead.firstWhere((b) => b.bill.id == 'Telefon');
+    await s.markPaid(due, amount: 200000, card: 'k2');
+    expect(left(), 2800000);
+    expect(s.plan!.accountNow, account);
+    expect(cardsPay(), 3500000);
+    expect(s.billsAhead.any((b) => b.bill.id == 'Telefon'), isFalse);
+    // İki kez basmak iki kez düşmez.
+    await s.markPaid(due, amount: 200000, card: 'k2');
+    expect(left(), 2800000);
+    expect(open().data!.toJson(), s.data!.toJson());
+    // Geri alma ve kaydı silme aynı sonucu verir.
+    final after = s.data!;
+    await s.restore(before);
+    expect(left(), 3000000);
+    await s.restore(after);
+    await s.removeSpend(s.data!.spends.single);
+    expect(left(), 3000000);
+    expect(s.billsAhead.any((b) => b.bill.id == 'Telefon'), isTrue);
+    await s.restore(after);
+    // Kart ödenince limit geri açılır, bir kez.
+    today = today.addDays(24);
+    await s.confirmPayday(8000000);
+    today = today.addDays(3);
+    expect(left(), 4300000);
+    await s.setBalance(3000000);
+    expect(left(), 4300000);
+    // Kartla alışveriş limitten düşer, taksitte tamamı.
+    await s.spend(300000, essentials: false, card: 'k2', parts: 3);
+    expect(left(), 4000000);
+  });
+
+  test('hesaptan ödenecek fatura kartla ödenirse ekstre büyür', () async {
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    final due = s.billsAhead.firstWhere((b) => b.bill.id == 'Dogalgaz');
+    final account = s.plan!.accountNow;
+    int sum() => s.plan!.periods
+        .expand((p) => p.bills)
+        .where((b) => b.date <= due.date || CreditCard.isCardBill(b.bill))
+        .where((b) => b.date <= due.date.addDays(35))
+        .fold(0, (a, b) => a + b.bill.amount);
+    final before = sum();
+    await s.markPaid(due, card: 'k2');
+    expect(s.plan!.accountNow, account);
+    expect(sum(), before);
+  });
+
+  test('aynı kart hem kart hem fatura: uyarı ve silme', () async {
+    expect(sameCard('Oğuzhan', 'Oğuzhan kredi kartı'), isTrue);
+    expect(sameCard('oğuzhan ', 'Oğuzhan'), isTrue);
+    expect(sameCard('Ziraat kredi', 'Ziraat kredi kartı'), isFalse);
+    expect(sameCard('Kredi', 'Kredi kartı'), isFalse);
+    expect(sameCard('Kira', 'Kredi kartı'), isFalse);
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    final d = s.data!;
+    await s.saveSetup(
+      currency: d.currency,
+      balance: d.balance,
+      paycheck: d.paycheck,
+      pay: d.pay,
+      living: d.living,
+      cards: d.cards,
+      bills: [
+        ...d.bills,
+        bill('Kredi kartı 2', 1500000, today.addDays(26)),
+      ],
+    );
+    final tip = tipsFor(s.facts!).first;
+    expect(tip.kind, TipKind.twice);
+    await s.removeBill(tip.bill!.id);
+    expect(tipsFor(s.facts!).any((t) => t.kind == TipKind.twice), isFalse);
+    expect(s.data!.bills.length, 7);
+  });
+
+  test('maaş: tek seferlik, zam, eksik yatan', () async {
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    List<int> income() =>
+        s.plan!.periods.skip(1).map((p) => p.income).toList();
+    expect(income().take(2), [8000000, 8000000]);
+    await s.setPay(s.plan!.periods[1].key, 9500000, onward: false);
+    expect(income().take(2), [9500000, 8000000]);
+    await s.setPay(s.plan!.periods[2].key, 10000000, onward: true);
+    expect(income()[1], 10000000);
+    expect(income().last, 10000000);
+    expect(s.data!.paycheck, 8000000);
+    today = today.addDays(24);
+    await s.confirmPayday(12000000, received: 9000000);
+    // Beklenen 95.000, yatan 90.000.
+    expect(s.data!.lowPay, 9000000);
+    expect(income().first, 10000000);
+    expect(open().data!.toJson(), s.data!.toJson());
+    final f = tipsFor(s.facts!).firstWhere((t) => t.kind == TipKind.lowPay);
+    expect((f.amount, f.amount2), (9000000, 10000000));
+    await s.setBasePay(9000000);
+    expect(income().toSet(), {9000000});
+    expect(tipsFor(s.facts!).any((t) => t.kind == TipKind.lowPay), isFalse);
   });
 
   test('ekstre kesilince sorulur, gerçek rakam geçer', () async {
@@ -276,8 +418,9 @@ void main() {
           Recurrence(Repeat.monthly, start.addDays(12 + rnd.nextInt(16)));
       const close = 10;
       // Kurulumda karttaki gerçek borç biliniyor.
-      var owed = rnd.nextInt(20000);
       final toClose = start.daysUntil(cardDue.anchor.addDays(-close)) + 1;
+      // Olağan bir ay: ilk ekstre de tam aylıktır.
+      var owed = perDay * (31 - toClose) + rnd.nextInt(20000);
       await s.saveSetup(
         currency: 'USD',
         balance: bank,
@@ -316,7 +459,10 @@ void main() {
           warned = s.plan!.current.openGap > 0;
         }
         final c = s.data!.cards.single;
-        if (c.waiting(today) != null) await s.setStatement('c', billed);
+        if (c.waiting(today) != null) {
+          await s.setStatement('c', billed);
+          warned = warned || s.plan!.current.openGap > 0;
+        }
         for (final g in s.plan!.openGaps.where((p) => p.index > 0)) {
           await s.hold(g.key);
         }

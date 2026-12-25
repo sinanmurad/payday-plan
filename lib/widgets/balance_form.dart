@@ -17,15 +17,19 @@ class BalanceForm extends StatefulWidget {
     required this.onSave,
     this.autofocus = false,
     this.askPaidEarly = false,
+    this.expectedPay,
   });
+
+  /// Yatması beklenen maaş; yazılan farklıysa bakiye önerisi de değişir.
+  final int? expectedPay;
 
   final int initial;
   final List<DueBill> bills;
   final Money money;
   final String hint;
   final String button;
-  final void Function(int balance, Set<String> alreadyPaid, bool paidEarly)
-      onSave;
+  final void Function(int balance, Set<String> alreadyPaid, bool paidEarly,
+      int? received) onSave;
 
   /// Maaş takvimden önce yatmış olabilir (hafta sonu, tatil).
   final bool askPaidEarly;
@@ -38,6 +42,12 @@ class BalanceForm extends StatefulWidget {
 class _BalanceFormState extends State<BalanceForm> {
   late final _text =
       TextEditingController(text: widget.money.toField(widget.initial));
+  late final _got = TextEditingController(
+    text: widget.expectedPay == null
+        ? ''
+        : widget.money.toField(widget.expectedPay!),
+  );
+  bool _typed = false;
   final _paid = <String>{};
   bool _tried = false;
   bool _paidEarly = false;
@@ -45,6 +55,7 @@ class _BalanceFormState extends State<BalanceForm> {
   @override
   void dispose() {
     _text.dispose();
+    _got.dispose();
     super.dispose();
   }
 
@@ -52,10 +63,29 @@ class _BalanceFormState extends State<BalanceForm> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final value = widget.money.parse(_text.text);
+    final asks =
+        widget.expectedPay != null && (!widget.askPaidEarly || _paidEarly);
+    final got = asks ? widget.money.parse(_got.text) : null;
+    final gotOk = !asks || (got != null && got >= 0);
+    final received = MoneyField(
+      label: l.receivedLabel,
+      controller: _got,
+      money: widget.money,
+      error: _tried && !gotOk ? l.errAmount : null,
+      onChanged: (_) => setState(() {
+        final v = widget.money.parse(_got.text);
+        // Bakiye elle yazılmadıysa farkı ona da yansıt.
+        if (v != null && !_typed && !widget.askPaidEarly) {
+          _text.text = widget.money
+              .toField(widget.initial + v - widget.expectedPay!);
+        }
+      }),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
+        if (asks && !widget.askPaidEarly) received,
         MoneyField(
           label: l.balanceLabel,
           controller: _text,
@@ -63,7 +93,7 @@ class _BalanceFormState extends State<BalanceForm> {
           allowNegative: true,
           autofocus: widget.autofocus,
           error: _tried && value == null ? l.errAmount : null,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(() => _typed = true),
         ),
         Text(widget.hint, style: const TextStyle(fontSize: 16, height: 1.4)),
         if (widget.bills.isNotEmpty) ...[
@@ -111,10 +141,13 @@ class _BalanceFormState extends State<BalanceForm> {
               controlAffinity: ListTileControlAffinity.leading,
             ),
           ),
+        if (asks && widget.askPaidEarly) received,
         FilledButton(
           onPressed: () {
             setState(() => _tried = true);
-            if (value != null) widget.onSave(value, _paid, _paidEarly);
+            if (value != null && gotOk) {
+              widget.onSave(value, _paid, _paidEarly, got);
+            }
           },
           child: Text(widget.button, textAlign: TextAlign.center),
         ),

@@ -15,13 +15,14 @@ import 'recurrence.dart';
 ///  7 fazlayla borç kapat · 8 artan harcama · 9 plandan iyi · 10 alışkanlık
 
 class Facts {
-  const Facts({
+  Facts({
     required this.plan,
     this.bills = const [],
     this.living = const [],
     this.debts = const [],
     this.cards = const [],
     this.goals = const [],
+    this.lowPay = 0,
     this.spends = const [],
     this.cycles = const [],
     required this.cycleStart,
@@ -38,16 +39,32 @@ class Facts {
   final List<Debt> debts;
   final List<CreditCard> cards;
 
-  bool onCard(String? pay) =>
-      pay != null && pay.isNotEmpty && cards.any((c) => c.id == pay);
+  bool onCard(String? pay) => pay == Living.anyCard
+      ? cards.isNotEmpty
+      : pay != null && pay.isNotEmpty && cards.any((c) => c.id == pay);
+
+  /// Fatura kart ödemesinin içinde mi?
+  bool cardPaid(Bill b) => !b.isRare && onCard(b.pay);
+
+  /// (kartlara ayda ödenen, kartlara yazılı giderler)
+  late final (int, int) cardSums = cardTotals(
+      cards,
+      living.where((x) => onCard(x.pay)).toList(),
+      bills.where(cardPaid).toList(),
+      plan.input.unit);
 
   CardLoad loadOf(CreditCard c) => CardLoad(
       card: c.id,
       living: living,
       bills: bills,
       spends: spends,
+      total: cardSums.$1,
+      listed: cardSums.$2,
       unit: plan.input.unit);
   final List<Goal> goals;
+
+  /// Beklenenden az yatan en düşük maaş; 0: yok.
+  final int lowPay;
   final List<Spend> spends;
   final List<Cycle> cycles;
   final Day cycleStart;
@@ -57,7 +74,7 @@ class Facts {
 }
 
 enum TipKind {
-  askPay, statement, deficit, cardGrows, //
+  twice, lowPay, askPay, statement, deficit, cardGrows, //
   gap, pace, stale, debtGrows, moveBill, bigBill, payExtra, catUp, //
   ahead, habit, cushion,
 }
@@ -131,7 +148,20 @@ List<Tip> tipsFor(Facts f) {
 
   final gaps = plan.openGaps;
   // Cevap bilinmeden hesap güvenilir değil: aynı para iki kez sayılabilir.
+  for (final c in f.cards) {
+    for (final b in f.bills) {
+      if (!f.cardPaid(b) && sameCard(b.name, c.name)) {
+        tips.add(Tip(TipKind.twice, name: c.name, bill: b, card: c));
+      }
+    }
+  }
   if (f.living.any((x) => x.pay == null)) tips.add(const Tip(TipKind.askPay));
+  // Plan en düşük maaşa göre yapılır; daha azı yattıysa taban iner.
+  final low = f.lowPay;
+  final rate = plan.input.rateAt(plan.input.nextPay);
+  if (low >= unit && rate - low >= unit) {
+    tips.add(Tip(TipKind.lowPay, amount: low, amount2: rate));
+  }
   for (final c in f.cards) {
     final d = c.waiting(today);
     if (d != null && !plan.input.paid.contains(DueBill.keyOf(c.billId, d))) {
@@ -217,10 +247,9 @@ List<Tip> tipsFor(Facts f) {
 
   // 60 günün ötesindeki yıllık ya da tek seferlik büyük ödeme.
   final horizon = plan.periods.last.end;
-  final perPay = plan.input.paycheck;
+  final perPay = plan.input.rateAt(plan.input.nextPay);
   Tip? big;
   for (final b in f.bills) {
-    if (f.onCard(b.pay)) continue;
     if (b.due.repeat != Repeat.yearly && b.due.repeat != Repeat.once) continue;
     if (f.goals.any((g) => g.id == 'bill:${b.id}')) continue;
     final day = b.due.firstAfter(horizon.addDays(-1));
@@ -375,7 +404,8 @@ Day? reachDay(Plan plan, int need, int perPay) {
   while (--count > 0 && d != null) {
     d = plan.input.pay.firstAfter(d);
   }
-  return d;
+  // On yıldan uzak bir tarih yol göstermez.
+  return d != null && plan.today.daysUntil(d) > 3650 ? null : d;
 }
 
 /// Sırayla gidilen yol. İlk bitmemiş adım "şimdi"dir.

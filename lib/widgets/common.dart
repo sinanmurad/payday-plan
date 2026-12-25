@@ -153,7 +153,11 @@ class AmountRow extends StatelessWidget {
     this.totalLine = AppColors.ink,
     this.amountColor,
     this.actionIcon = Icons.edit_outlined,
+    this.below,
   });
+
+  /// Adın altındaki küçük satır.
+  final String? below;
 
   final String label;
   final String amount;
@@ -185,8 +189,21 @@ class AmountRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(
-              label,
+              child: Text.rich(
+              TextSpan(
+                text: label,
+                children: [
+                  if (below != null)
+                    TextSpan(
+                      text: '\n$below',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                ],
+              ),
               style: TextStyle(
                 fontSize: total ? 17 : 16,
                 fontWeight: total ? FontWeight.w700 : FontWeight.w500,

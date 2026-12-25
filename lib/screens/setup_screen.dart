@@ -79,7 +79,8 @@ class _SetupScreenState extends State<SetupScreen> {
     final m = context.money(_currency);
     final plan = store.plan!;
     _balance.text = m.toField(plan.accountNow);
-    _paycheck.text = m.toField(d.paycheck);
+    // Zam geldiyse bugün geçerli olan maaş.
+    _paycheck.text = m.toField(d.inputAt(_today).rateAt(d.nextPay));
     _living = [...d.living];
     _repeat = d.pay.repeat;
     _secondDay = d.pay.secondDay;
@@ -428,6 +429,14 @@ class _SetupScreenState extends State<SetupScreen> {
           money: m,
           error: _tried && _paycheckValue == null ? l.errAmount : null,
           onChanged: (_) => setState(() {}),
+        ),
+        Text(
+          l.payLowHint,
+          style: const TextStyle(
+            fontSize: 15,
+            height: 1.4,
+            color: AppColors.muted,
+          ),
         ),
         PickerField(
           label: l.howOftenLabel,
@@ -782,11 +791,25 @@ class _BillSheetState extends State<_BillSheet> {
           },
         ),
         if (widget.cards.isNotEmpty)
-          PayChoice(
-            cards: widget.cards,
-            selected: _pay ?? Living.cash,
-            onPick: (p) => setState(() => _pay = p),
-          ),
+          ...[
+            Choices<bool>(
+              options: const [false, true],
+              selected: _pay != null && _pay != Living.cash,
+              label: (x) => x ? l.payCard : l.payCash,
+              icon: (x) => payIcon(x ? Living.anyCard : Living.cash),
+              onPick: (x) =>
+                  setState(() => _pay = x ? Living.anyCard : null),
+            ),
+            if (_pay != null && _pay != Living.cash)
+              Text(
+                l.anyCardHint,
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.4,
+                  color: AppColors.muted,
+                ),
+              ),
+          ],
         // Kart ödemesi sıradan fatura değildir: ekstre ve giderler içindedir.
         if (_repeat == Repeat.monthly && looksLikeCard(_name.text))
           OutlinedButton.icon(
