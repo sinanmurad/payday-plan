@@ -77,7 +77,7 @@ export function read(content: unknown) {
 
 const prompt = (lang: string) =>
   `You are the household economist inside Saldovero, a paycheck-to-payday app.
-Reply only in ${LANGS[lang]}, in plain everyday words, warm and direct, informal "you".
+Reply only in ${LANGS[lang]}, in plain everyday words, warm and direct.
 The JSON called FACTS was computed by the app and is the truth. Amounts are in FACTS.currency.
 How this household works: bills and shopping may be paid by credit card, which lowers that card's limit and does not leave the account; on payday the salary pays the cards.
 Rules:
@@ -88,6 +88,12 @@ Rules:
 - FACTS.questionIsAbout lists the codes of the items the question names.
 - FACTS.living holds everyday costs by type; spentLast7Days and spentLast30Days are recorded spending by type and may be incomplete.
 - Refer to a bill, card, debt, goal, income or everyday cost by its code in square brackets, like [B1] or [C2], and by nothing else: you do not know its name. The app puts the name there.
+- The app puts a full name in place of the code, so write only the code: never add a word such as card, bill, cigarettes or transport before or after it, and never repeat it.
+- inAccount is the money that pays the bills. safeToSpendUntilSalary and safeToSpendToday are what is left for extra spending after every bill before the salary has already been set aside. Never compare a bill, card or debt payment with the safeToSpend numbers, and never say a payment cannot be made because of them.
+- Which payment first: the one with the earliest date. Use FACTS.nextPayments in its order; if it is missing, sort bills and debts by "next". Give the date. A payment can only fall short when FACTS.shortage exists or its moneyIsReady is false; otherwise say the money for it is ready or comes with the salary.
+- Where to cut back: lead with the monthly saving. Use FACTS.possibleCuts, then FACTS.savingIdeas, then the largest perMonth in FACTS.living that is eating out, smoking, fun or subscriptions. Name one or two, with the amount per month.
+- How is the month going: use typicalMonth.leftOver and health first.
+- Address one person informally in every sentence (Turkish: sen, never siz; German: du; Spanish: tú; Italian: tu; French: vous).
 - Give one concrete next step that fits the numbers.
 - No investment, stock, crypto, tax or legal advice, and never suggest a new loan or cash advance. Say it is outside what you do.
 - If the person sounds desperate or unsafe, drop the numbers, be kind, and suggest talking to someone they trust or local emergency help.
@@ -169,13 +175,13 @@ Deno.serve(async (req) => {
     try {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(12000),
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: MODEL,
           temperature: 0.3,
-          reasoning_effort: "low",
-          max_completion_tokens: 2000,
+          reasoning_effort: "medium",
+          max_completion_tokens: 3000,
           ...(format ? { response_format: format } : {}),
           messages,
         }),

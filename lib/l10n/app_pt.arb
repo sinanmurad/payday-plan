@@ -422,5 +422,6 @@
   "ecoLimit": "Chega de perguntas por hoje. Amanhã você pode perguntar de novo.",
   "ecoCaution": "A IA pode errar. Os valores vêm do seu próprio plano.",
   "ecoSetting": "Economista com IA",
-  "privacy5": "Se você permitir o economista com IA, sua pergunta e os valores e datas do seu plano passam pelo nosso servidor até a Groq, que escreve a resposta. O comprovante da assinatura, assinado pela Apple, também chega ao nosso servidor. Guardamos só quantas perguntas foram feitas no dia, por até 3 dias."
+  "privacy5": "Se você permitir o economista com IA, sua pergunta e os valores e datas do seu plano passam pelo nosso servidor até a Groq, que escreve a resposta. O comprovante da assinatura, assinado pela Apple, também chega ao nosso servidor. Guardamos só quantas perguntas foram feitas no dia, por até 3 dias.",
+  "willRemain": "vai sobrar"
 }

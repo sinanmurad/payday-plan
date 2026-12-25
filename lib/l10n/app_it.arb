@@ -422,5 +422,6 @@
   "ecoLimit": "Per oggi bastano le domande. Domani puoi chiedere di nuovo.",
   "ecoCaution": "L'IA può sbagliare. Gli importi vengono dal tuo piano.",
   "ecoSetting": "Economista IA",
-  "privacy5": "Se consenti l'economista IA, la tua domanda e gli importi e le date del tuo piano passano dal nostro server a Groq, che scrive la risposta. Al nostro server arriva anche la prova dell'abbonamento firmata da Apple. Conserviamo solo quante domande sono state fatte quel giorno, per 3 giorni al massimo."
+  "privacy5": "Se consenti l'economista IA, la tua domanda e gli importi e le date del tuo piano passano dal nostro server a Groq, che scrive la risposta. Al nostro server arriva anche la prova dell'abbonamento firmata da Apple. Conserviamo solo quante domande sono state fatte quel giorno, per 3 giorni al massimo.",
+  "willRemain": "ti resterà"
 }

@@ -208,6 +208,25 @@ Brief briefOf(
   final buy =
       asked != null && asked > 0 ? checkBuy(plan, asked) : null;
 
+  // Sıradaki ödemeler: parası hazır mı, motor söyler.
+  for (final c in f.cards) {
+    if (codes[c.id] case final String k) codes[c.billId] = k;
+  }
+  for (final d in f.debts) {
+    if (codes[d.id] case final String k) codes[d.bill.id] = k;
+  }
+  final short = {
+    for (final p in plan.periods)
+      for (final b in p.unpaidBills) b.key,
+  };
+  final payments = [
+    for (final p in plan.periods)
+      for (final b in p.bills)
+        if (codes[b.bill.id] != null) b,
+  ]..sort((a, b) => a.date.compareTo(b.date));
+  final habits = f.living.where((x) => x.cat.isHabit).toList()
+    ..sort((a, b) => b.perYear.compareTo(a.perYear));
+
   // Soruda adı geçen kayıtlar: ad değil kodu gider.
   final folded = foldText(question);
   final about = [
@@ -249,6 +268,26 @@ Brief briefOf(
             'id': codes[c.item.id],
             'to': n(c.to),
             'savesPerMonth': n(c.saves),
+          },
+      ],
+    'nextPayments': [
+      for (final b in payments.take(6))
+        {
+          'id': codes[b.bill.id],
+          'date': '${b.date}',
+          'amount': n(b.bill.amount),
+          'paidOutOf': b.date < plan.nextPayday
+              ? 'money in the account now'
+              : 'a coming salary',
+          'moneyIsReady': !short.contains(b.key),
+        },
+    ],
+    if (habits.isNotEmpty)
+      'savingIdeas': [
+        for (final x in habits.take(3))
+          {
+            'id': codes[x.id],
+            'halvingItSavesPerMonth': n(x.perYear ~/ 24 ~/ unit * unit),
           },
       ],
     'bills': bills,

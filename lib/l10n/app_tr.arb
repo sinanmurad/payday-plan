@@ -422,5 +422,6 @@
   "ecoLimit": "Bugünlük soru hakkın doldu. Yarın yeniden sorabilirsin.",
   "ecoCaution": "Yapay zeka yanılabilir. Tutarlar senin planından gelir.",
   "ecoSetting": "Yapay zeka ekonomist",
-  "privacy5": "Yapay zeka ekonomiste izin verirsen, sorun ile planındaki tutarlar ve tarihler sunucumuz üzerinden Groq'a gider, cevabı Groq yazar. Aboneliğinin Apple imzalı belgesi de sunucumuza gelir. Biz yalnızca o gün kaç soru sorulduğunu, en çok 3 gün tutarız."
+  "privacy5": "Yapay zeka ekonomiste izin verirsen, sorun ile planındaki tutarlar ve tarihler sunucumuz üzerinden Groq'a gider, cevabı Groq yazar. Aboneliğinin Apple imzalı belgesi de sunucumuza gelir. Biz yalnızca o gün kaç soru sorulduğunu, en çok 3 gün tutarız.",
+  "willRemain": "hesapta kalır"
 }

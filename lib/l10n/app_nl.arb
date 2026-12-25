@@ -422,5 +422,6 @@
   "ecoLimit": "Dat zijn genoeg vragen voor vandaag. Morgen kun je weer vragen stellen.",
   "ecoCaution": "AI kan fouten maken. De bedragen komen uit je eigen plan.",
   "ecoSetting": "AI-econoom",
-  "privacy5": "Als je de AI-econoom toestaat, gaan je vraag en de bedragen en datums uit je plan via onze server naar Groq, dat het antwoord schrijft. Ook het door Apple ondertekende bewijs van je abonnement gaat naar onze server. We bewaren alleen hoeveel vragen er die dag zijn gesteld, hooguit 3 dagen."
+  "privacy5": "Als je de AI-econoom toestaat, gaan je vraag en de bedragen en datums uit je plan via onze server naar Groq, dat het antwoord schrijft. Ook het door Apple ondertekende bewijs van je abonnement gaat naar onze server. We bewaren alleen hoeveel vragen er die dag zijn gesteld, hooguit 3 dagen.",
+  "willRemain": "blijft over"
 }

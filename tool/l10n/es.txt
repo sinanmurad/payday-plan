@@ -421,3 +421,4 @@ ecoLimit=Ya son bastantes preguntas por hoy. Mañana puedes volver a preguntar.
 ecoCaution=La IA puede equivocarse. Los importes salen de tu propio plan.
 ecoSetting=Economista con IA
 privacy5=Si permites el economista con IA, tu pregunta y los importes y fechas de tu plan pasan por nuestro servidor hasta Groq, que escribe la respuesta. También llega a nuestro servidor la prueba de tu suscripción firmada por Apple. Solo guardamos cuántas preguntas se hicieron ese día, 3 días como máximo.
+willRemain=te quedará

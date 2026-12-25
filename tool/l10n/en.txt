@@ -421,3 +421,4 @@ ecoLimit=That's enough questions for today. You can ask again tomorrow.
 ecoCaution=AI can be wrong. The amounts come from your own plan.
 ecoSetting=AI economist
 privacy5=If you allow the AI economist, your question and the amounts and dates in your plan go through our server to Groq, which writes the answer. Apple's signed proof of your subscription goes to our server too. We keep only how many questions were asked that day, for up to 3 days.
+willRemain=left in account

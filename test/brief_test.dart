@@ -51,6 +51,23 @@ void main() {
     expect(about('sigarayı bıraksam'), ['Sigara']);
   });
 
+  test('ödeme sırası: tarih sırası, kod ve paranın hazır olması', () {
+    final b = brief('x');
+    final list = (b.facts['nextPayments'] as List).cast<Map>();
+    expect(list, isNotEmpty);
+    final dates = [for (final p in list) p['date'] as String];
+    expect(dates, [...dates]..sort());
+    for (final p in list) {
+      expect(b.items.containsKey(p['id']), isTrue);
+      expect(p['moneyIsReady'], isA<bool>());
+    }
+    final ideas = (b.facts['savingIdeas'] as List).cast<Map>();
+    // Sigara günde 130: yılda 47.450, yarısı ayda 1.977.
+    expect(
+        ideas.map((i) => (b.items[i['id']]!.name, i['halvingItSavesPerMonth'])),
+        contains(('Sigara', 1977)));
+  });
+
   test('tutar sorulunca hüküm uygulamadan gelir', () {
     expect(brief('x').facts.containsKey('check'), isFalse);
     final check = brief('x', asked: 99000000).facts['check'] as Map;

@@ -422,5 +422,6 @@
   "ecoLimit": "Assez de questions pour aujourd'hui. Vous pourrez en poser d'autres demain.",
   "ecoCaution": "L'IA peut se tromper. Les montants viennent de votre propre plan.",
   "ecoSetting": "Économiste IA",
-  "privacy5": "Si vous autorisez l'économiste IA, votre question ainsi que les montants et les dates de votre plan passent par notre serveur jusqu'à Groq, qui rédige la réponse. La preuve d'abonnement signée par Apple arrive aussi sur notre serveur. Nous gardons seulement le nombre de questions du jour, 3 jours au plus."
+  "privacy5": "Si vous autorisez l'économiste IA, votre question ainsi que les montants et les dates de votre plan passent par notre serveur jusqu'à Groq, qui rédige la réponse. La preuve d'abonnement signée par Apple arrive aussi sur notre serveur. Nous gardons seulement le nombre de questions du jour, 3 jours au plus.",
+  "willRemain": "il restera"
 }

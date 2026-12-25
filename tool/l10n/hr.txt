@@ -421,3 +421,4 @@ ecoLimit=Dosta je pitanja za danas. Sutra možeš opet pitati.
 ecoCaution=AI može pogriješiti. Iznosi dolaze iz tvog plana.
 ecoSetting=AI ekonomist
 privacy5=Ako dopustiš AI ekonomista, tvoje pitanje te iznosi i datumi iz plana idu preko našeg poslužitelja do usluge Groq, koja piše odgovor. Našem poslužitelju stiže i Appleov potpisani dokaz o pretplati. Čuvamo samo broj pitanja postavljenih tog dana, najviše 3 dana.
+willRemain=ostat će

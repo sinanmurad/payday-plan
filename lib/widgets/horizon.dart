@@ -65,15 +65,8 @@ class _HorizonState extends State<Horizon> {
     final dates = context.dates;
     final values = eveningValues(plan);
     final last = values.length - 1;
-    // Açılışta paranın en çok düştüğü gün: gösterilecek en önemli an.
-    final quiet = plan.upcomingBills.isEmpty && plan.current.extras.isEmpty;
-    var drop = quiet ? (last + 1) ~/ 2 : 1;
-    for (var i = 2; !quiet && i <= last; i++) {
-      if (values[i - 1] - values[i] > values[drop - 1] - values[drop]) {
-        drop = i;
-      }
-    }
-    final at = (_picked ?? drop).clamp(1, last);
+    // Bugünden başlar; başka gün ancak dokununca.
+    final at = (_picked ?? 1).clamp(1, last);
     final day = plan.today.addDays(at - 1);
     final due = plan.current.bills.where((b) => b.date == day).toList();
     final extra = plan.current.extras.where((b) => b.date == day).toList();
@@ -203,9 +196,9 @@ class _HorizonState extends State<Horizon> {
                               ),
                             ),
                             _Bubble(
-                              date: dates.short(day),
+                              date: at == 1 ? l.tabToday : dates.short(day),
                               amount: amount,
-                              note: notes.firstOrNull,
+                              note: notes.firstOrNull ?? l.willRemain,
                             ),
                           ],
                         ),

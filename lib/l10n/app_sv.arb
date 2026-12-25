@@ -422,5 +422,6 @@
   "ecoLimit": "Det räcker med frågor för i dag. I morgon kan du fråga igen.",
   "ecoCaution": "AI kan ha fel. Beloppen kommer från din egen plan.",
   "ecoSetting": "AI-ekonom",
-  "privacy5": "Om du tillåter AI-ekonomen går din fråga och beloppen och datumen i din plan via vår server till Groq, som skriver svaret. Apples signerade bevis på din prenumeration skickas också till vår server. Vi sparar bara hur många frågor som ställts den dagen, i högst 3 dagar."
+  "privacy5": "Om du tillåter AI-ekonomen går din fråga och beloppen och datumen i din plan via vår server till Groq, som skriver svaret. Apples signerade bevis på din prenumeration skickas också till vår server. Vi sparar bara hur många frågor som ställts den dagen, i högst 3 dagar.",
+  "willRemain": "blir kvar"
 }
