@@ -148,10 +148,11 @@ class _HorizonState extends State<Horizon> {
                   ),
                 ),
               ),
-              for (final (i, name) in _labels(dates.locale, last))
+              for (final (i, name) in _labels(dates.locale, last, at, shape.step))
                 _dayLabel(side(shape.x(i)), name,
                     '${plan.today.addDays(i - 1).day}',
-                    values[i] < 0 ? const Color(0xFFFFB3C0) : const Color(0xFFD9EEF0)),
+                    values[i] < 0 ? const Color(0xFFFFB3C0) : const Color(0xFFD9EEF0),
+                    on: i == at),
               _dayLabel(side(shape.x(last + 1)), null,
                   '${plan.nextPayday.day}', AppColors.sun),
               Positioned(
@@ -230,12 +231,18 @@ class _HorizonState extends State<Horizon> {
     });
   }
 
-  /// Kısa dönemde her gün, uzunda beş altı tarih.
-  List<(int, String?)> _labels(String locale, int last) {
-    final each = last <= 12;
-    final step = each ? 1 : (last / 7).ceil();
+  /// Kısa dönemde her gün, uzunda beş altı tarih. Noktanın altındaki gün hep
+  /// yazılır; ona ya da maaş gününe değen tarih çıkar.
+  List<(int, String?)> _labels(String locale, int last, int at, double width) {
+    final step = last <= 12 ? 1 : (last / 7).ceil();
+    bool far(int a, int b) => (a - b).abs() * width >= 33;
+    final days = {
+      for (var i = 1; i <= last; i += step)
+        if (step == 1 || far(i, at) && far(i, last + 1)) i,
+      at,
+    };
     return [
-      for (var i = 1; i <= last - (each ? 0 : step ~/ 2); i += step)
+      for (final i in days)
         (
           i,
           DateFormat.E(locale)
@@ -245,13 +252,20 @@ class _HorizonState extends State<Horizon> {
   }
 
   /// [name] yoksa maaş günü: para simgesi.
-  Widget _dayLabel(double x, String? name, String number, Color color) =>
+  Widget _dayLabel(double x, String? name, String number, Color color,
+          {bool on = false}) =>
       Positioned(
         left: x - 14,
         width: 28,
         bottom: 27,
         child: ExcludeSemantics(
-          child: FittedBox(
+          child: Container(
+            decoration: on
+                ? BoxDecoration(
+                    color: const Color(0x40FFFFFF),
+                    borderRadius: BorderRadius.circular(9))
+                : null,
+            child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Column(
               children: [
@@ -274,6 +288,7 @@ class _HorizonState extends State<Horizon> {
                         color: name == null ? color : Colors.white)),
               ],
             ),
+          ),
           ),
         ),
       );

@@ -70,7 +70,9 @@ void paintSky(Canvas canvas, Size size, Sky look,
   if (look.stars) {
     for (var i = 0; i < 26; i++) {
       canvas.drawCircle(
-        Offset((i * 97 + 20) % w, (i * 41) % (horizon * .5) + 6),
+        // Sıra oluşturmayan dağılım; her ekranda aynı yerde durur.
+        Offset((i * .7549 + .13) % 1 * w,
+            (i * .5698 + .31) % 1 * horizon * .55 + 6),
         1 + (i % 3) * .35,
         Paint()..color = Colors.white.withValues(alpha: .25 + (i % 4) * .13),
       );

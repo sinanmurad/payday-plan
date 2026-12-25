@@ -24,6 +24,7 @@ import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/settings_screen.dart';
 import 'package:payday_plan/screens/setup_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
+import 'package:payday_plan/widgets/horizon.dart';
 import 'package:payday_plan/widgets/scene.dart';
 import 'package:payday_plan/screens/ask_screen.dart';
 import 'package:payday_plan/widgets/command_rows.dart';
@@ -1277,6 +1278,24 @@ void main() {
       if (scale == 1) await _shot(t, 'tr_64_klavye');
     });
   }
+
+  testWidgets('ufuk: noktanın altındaki gün hep yazılır', (t) async {
+    _size(t, const Size(390, 844));
+    await _smd(t, 'tr', pay: 'k1');
+    // 24 günlük dönem: tarihler atlayarak yazılır.
+    for (final x in [60.0, 130.0, 185.0, 250.0, 330.0]) {
+      await t.tapAt(Offset(x, 330));
+      await t.pumpAndSettle();
+      final h = find.byType(Horizon);
+      final date = t
+          .widgetList<Text>(find.descendant(of: h, matching: find.byType(Text)))
+          .map((w) => w.data ?? '')
+          .firstWhere((s) => RegExp(r'^\d+ (Oca|Şub)$').hasMatch(s));
+      expect(find.descendant(of: h, matching: find.text(date.split(' ').first)),
+          findsOneWidget, reason: date);
+      if (x == 185) await _shot(t, 'tr_65_ufuk');
+    }
+  });
 
   testWidgets('ekonomist: boş ekran ve + satırından soru', (t) async {
     _size(t, const Size(390, 844));

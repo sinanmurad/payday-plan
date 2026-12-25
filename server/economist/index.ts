@@ -43,6 +43,38 @@ const SCHEMA = {
   },
 };
 
+const FORMATS = [
+  {
+    type: "json_schema",
+    json_schema: { name: "reply", strict: true, schema: SCHEMA },
+  },
+  { type: "json_object" },
+  null,
+];
+
+const SHAPE =
+  `Reply with one JSON object and nothing else: {"answer": string, "actions": array}.
+Each action is {"kind": one of ${KINDS.join(", ")}, "item": string or null, "amount": number or null, "day": integer or null, "name": string or null}.`;
+
+/** Modelin yazısından cevabı çıkarır; biçim bozuksa düz yazı kabul edilir. */
+export function read(content: unknown) {
+  if (typeof content !== "string" || !content.trim()) return null;
+  let answer = content.trim();
+  let actions: unknown[] = [];
+  const from = content.indexOf("{"), to = content.lastIndexOf("}");
+  if (from >= 0) {
+    try {
+      const out = JSON.parse(content.slice(from, to + 1));
+      if (typeof out.answer !== "string") return null;
+      answer = out.answer.trim();
+      if (Array.isArray(out.actions)) actions = out.actions.slice(0, 4);
+    } catch {
+      return null;
+    }
+  }
+  return answer ? { answer: answer.slice(0, 900), actions } : null;
+}
+
 const prompt = (lang: string) =>
   `You are the household economist inside Saldovero, a paycheck-to-payday app.
 Reply only in ${LANGS[lang]}, in plain everyday words, warm and direct, informal "you".
@@ -125,39 +157,46 @@ Deno.serve(async (req) => {
   }
   if (!allowed) return json(429, { error: "limit" });
 
-  try {
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      signal: AbortSignal.timeout(20000),
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0.3,
-        reasoning_effort: "low",
-        max_completion_tokens: 1200,
-        response_format: {
-          type: "json_schema",
-          json_schema: { name: "reply", strict: true, schema: SCHEMA },
-        },
-        messages: [
-          { role: "system", content: prompt(lang) },
-          { role: "system", content: `FACTS: ${factText}` },
-          ...past,
-          { role: "user", content: question },
-        ],
-      }),
-    });
-    if (!r.ok) {
-      console.error("groq", r.status);
-      return json(r.status === 429 ? 429 : 502, { error: r.status === 429 ? "busy" : "model" });
+  const messages = [
+    { role: "system", content: prompt(lang) },
+    { role: "system", content: SHAPE },
+    { role: "system", content: `FACTS: ${factText}` },
+    ...past,
+    { role: "user", content: question },
+  ];
+  // Groq kesin biçimi bazen 400 ile geri çevirir; o zaman daha gevşeği denenir.
+  for (const format of FORMATS) {
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        signal: AbortSignal.timeout(9000),
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL,
+          temperature: 0.3,
+          reasoning_effort: "low",
+          max_completion_tokens: 2000,
+          ...(format ? { response_format: format } : {}),
+          messages,
+        }),
+      });
+      if (r.ok) {
+        const reply = read((await r.json()).choices?.[0]?.message?.content);
+        if (reply) return json(200, reply);
+        console.error("groq empty", format?.type ?? "text");
+        continue;
+      }
+      // Yalnızca hatanın türü yazılır; soru ve üretilen metin yazılmaz.
+      const e = (await r.json().catch(() => null))?.error;
+      console.error("groq", r.status, format?.type ?? "text", e?.code ?? e?.type,
+        r.status === 400 && e?.code !== "json_validate_failed"
+          ? String(e?.message).slice(0, 160)
+          : "");
+      if (r.status === 429) return json(429, { error: "busy" });
+      if (r.status !== 400) break;
+    } catch (e) {
+      console.error("model", (e as Error).name);
     }
-    const out = JSON.parse((await r.json()).choices[0].message.content);
-    return json(200, {
-      answer: String(out.answer).slice(0, 900),
-      actions: (Array.isArray(out.actions) ? out.actions : []).slice(0, 4),
-    });
-  } catch (e) {
-    console.error("model", (e as Error).name);
-    return json(502, { error: "model" });
   }
+  return json(502, { error: "model" });
 });
