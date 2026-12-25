@@ -256,6 +256,8 @@ class _SetupScreenState extends State<SetupScreen> {
     return saved;
   }
 
+  final _question = GlobalKey();
+
   bool get _payMissing => _living.any((x) => x.pay == null);
 
   /// Bütün giderler aynı yoldan ödeniyorsa o yol.
@@ -331,7 +333,12 @@ class _SetupScreenState extends State<SetupScreen> {
         paycheck != null &&
         next != null &&
         _payMissing) {
-      showNote(context, context.l10n.payHow);
+      // Soru aşağıda kalmış olabilir: oraya götür.
+      final target = _question.currentContext;
+      if (target != null) {
+        await Scrollable.ensureVisible(target,
+            alignment: 0.2, duration: const Duration(milliseconds: 300));
+      }
       return;
     }
     if (balance == null ||
@@ -501,6 +508,7 @@ class _SetupScreenState extends State<SetupScreen> {
               const SizedBox(height: 8),
               Text(
                 l.payHow,
+                key: _question,
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,

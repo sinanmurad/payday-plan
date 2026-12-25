@@ -534,6 +534,8 @@ void main() {
 
     await tester.tap(find.text('My way'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add a debt'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add a debt'));
     await tester.pumpAndSettle();
     final f = find.byType(TextField);
@@ -550,6 +552,8 @@ void main() {
     await save();
     expect(app.store.data!.debts.single.rateBps, 2490);
 
+    await tester.ensureVisible(find.text('Add a goal'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add a goal'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Trip');

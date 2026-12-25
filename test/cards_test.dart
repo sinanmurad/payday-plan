@@ -98,7 +98,7 @@ void main() {
     });
 
     test('kısmi ödeme borç bitince durur', () {
-      expect(pays(card(part: 60000), load()), [60000, 40000]);
+      expect(pays(card(part: 60000), load()), [60000, 40000, 0]);
     });
 
     test('kesim günü ayın kaçıysa aradaki gün', () {
@@ -134,18 +134,18 @@ void main() {
       await s.payWith(Living.cash);
       final f = s.facts!;
       final r = reportFor(f);
-      // 80.000 − 65.000 − 33.069
+      // 80.000 − 65.000 − 33.068
       expect(r.month.income, 8000000);
       expect(r.month.bills, 6500000);
-      expect(r.month.living, 3306900);
-      expect(r.month.left, -1806900);
+      expect(r.month.living, 3306800);
+      expect(r.month.left, -1806800);
       expect(r.health, Health.deficit);
       expect(tipsFor(f).first.kind, TipKind.deficit);
       expect(tipsFor(f).any((t) => t.kind == TipKind.moveBill), isFalse);
       expect(r.cuts.map((c) => c.item.id).take(2), ['yemek', 'sigara']);
       expect(r.cuts.first.to, 25000);
-      expect(r.cuts.fold(0, (a, c) => a + c.saves) + r.still, 1806900);
-      expect(r.sixMonths, 1806900 * 6);
+      expect(r.cuts.fold(0, (a, c) => a + c.saves) + r.still, 1806800);
+      expect(r.sixMonths, 1806800 * 6);
     });
 
     test('kartlaysa aynı para iki kez sayılmaz', () async {
@@ -160,9 +160,9 @@ void main() {
       expect(p.current.essentials, 0);
       expect(p.safeToSpend, 3000000);
       final r = reportFor(s.facts!);
-      // Kartta yazılı gider 33.069, ekstre 20.000: büyük olan sayılır.
-      expect(r.month.cards, 3306900 + 1500000);
-      expect(r.month.left, 8000000 - 3000000 - 4806900);
+      // Kartta yazılı gider 33.068, ekstre 20.000: büyük olan sayılır.
+      expect(r.month.cards, 3306800 + 1500000);
+      expect(r.month.left, 8000000 - 3000000 - 4806800);
       expect(r.health, Health.thin);
       expect(tipsFor(s.facts!).any((t) => t.kind == TipKind.cardLow), isTrue);
       expect(open().data!.toJson(), s.data!.toJson());

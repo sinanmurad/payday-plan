@@ -144,7 +144,7 @@ class TipCard extends StatelessWidget {
           () => _saveFor(context),
         ),
       TipKind.payExtra => (l.payExtraButton, () => _payExtra(context)),
-      TipKind.ahead => (
+      TipKind.ahead || TipKind.cushion => (
           l.moveToSavings(m.format(t.amount)),
           () => _toCushion(context),
         ),

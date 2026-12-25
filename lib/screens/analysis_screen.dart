@@ -48,7 +48,9 @@ class AnalysisScreen extends StatelessWidget {
     final biggest = report.biggest;
     final cardTips = tipsFor(facts)
         .where((t) =>
-            t.kind == TipKind.cardGrows || t.kind == TipKind.cardLow)
+            t.kind == TipKind.cardGrows ||
+            t.kind == TipKind.cushion ||
+            t.kind == TipKind.cardLow)
         .toList();
     final suggest = suggestPerPay(facts.plan);
     final started = data.goals.any((g) => g.isCushion && g.perPay > 0);
@@ -154,7 +156,10 @@ class AnalysisScreen extends StatelessWidget {
               ),
             for (final t in cardTips) TipCard(t),
             if (!bad && gap == null)
-              if (!cushion.done && !started && suggest > 0)
+              if (!cushion.done &&
+                  !started &&
+                  suggest > 0 &&
+                  cardTips.every((t) => t.kind != TipKind.cushion))
                 NoteCard(
                   title: l.stepCushion,
                   body: l.stepCushionBody,

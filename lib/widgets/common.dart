@@ -183,13 +183,15 @@ class AmountRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
               label,
               style: TextStyle(
                 fontSize: total ? 17 : 16,
                 fontWeight: total ? FontWeight.w700 : FontWeight.w500,
               ),
-            ),
+            )),
           ),
           const SizedBox(width: 12),
           Text(

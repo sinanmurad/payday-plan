@@ -59,7 +59,7 @@ class Facts {
 enum TipKind {
   askPay, statement, deficit, cardGrows, cardLow, //
   gap, pace, stale, debtGrows, moveBill, bigBill, payExtra, catUp, //
-  ahead, habit,
+  ahead, habit, cushion,
 }
 
 class Tip {
@@ -139,6 +139,15 @@ List<Tip> tipsFor(Facts f) {
     }
   }
   final left = monthOf(f).left;
+  final urgent = gaps.isNotEmpty && gaps.first.index == 0;
+  void addStale() {
+    if (plan.input.asOf.daysUntil(today) >= staleDays) {
+      tips.add(const Tip(TipKind.stale));
+    }
+  }
+
+  // Aylık açık haftalarca sürer; eski bakiye onun arkasında kalmasın.
+  if (!urgent) addStale();
   final deficit = left <= -unit;
   // Maaştan önce bitecek para her şeyden acil; sonrası için asıl sorun aylık
   // açıktır, tarih kaydırmak çözmez.
@@ -160,11 +169,9 @@ List<Tip> tipsFor(Facts f) {
           card: c,
           amount: growth ~/ unit * unit,
           amount2: c.holdSteady(load, unit)));
-    } else if (c.part == 0 && load.monthly * 10 > c.usual * 11) {
-      tips.add(Tip(TipKind.cardLow,
-          name: c.name, card: c, amount: load.monthly, amount2: c.usual));
     }
   }
+  if (urgent) addStale();
 
   // Hız: en az 3 günlük veriyle.
   final elapsed = f.cycleStart.daysUntil(today);
@@ -175,10 +182,6 @@ List<Tip> tipsFor(Facts f) {
       tips.add(Tip(TipKind.pace,
           day: today.addDays(reach), amount: plan.perDay));
     }
-  }
-
-  if (plan.input.asOf.daysUntil(today) >= staleDays) {
-    tips.add(const Tip(TipKind.stale));
   }
 
   for (final d in f.debts) {
@@ -235,6 +238,15 @@ List<Tip> tipsFor(Facts f) {
   if (big != null) tips.add(big);
 
   if (gaps.isEmpty && !deficit) {
+    // Eldeki serbest paranın yarısına kadarıyla bir haftalık güvenlik payı:
+    // "harcayabilirsin" ile "harcaman iyi olur" aynı şey değil.
+    final step = pathFor(f).firstWhere((x) => x.kind == StepKind.cushion);
+    final put = _min(
+        roundDown(plan.current.free ~/ 2, unit),
+        (step.need - step.have) ~/ unit * unit);
+    if (!step.done && put * 5 >= step.need) {
+      tips.add(Tip(TipKind.cushion, amount: put));
+    }
     // En bol maaştan en pahalı borca.
     final target = [...f.debts.where((d) => d.owed > 0 && d.rateBps > 0)]
       ..sort((a, b) => b.rateBps.compareTo(a.rateBps));
@@ -255,6 +267,14 @@ List<Tip> tipsFor(Facts f) {
               day: after.end));
         }
       }
+    }
+  }
+
+  for (final c in f.cards) {
+    final monthly = f.loadOf(c).monthly;
+    if (c.part == 0 && monthly * 10 > c.usual * 11) {
+      tips.add(Tip(TipKind.cardLow,
+          name: c.name, card: c, amount: monthly, amount2: c.usual));
     }
   }
 
