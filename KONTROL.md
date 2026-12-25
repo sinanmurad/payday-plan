@@ -61,6 +61,16 @@
 - [x] Ücretsiz kontrol 9b92454: bütün testler, 15 dil, Android paketi temiz
 - [ ] iPhone derlemesi (smd'nin onayıyla) ve telefonda deneme
 
+## Gün / Hafta / Ay analizi ve sadeleşme (25 Aralık 2026, smd'nin üçüncü denemesi)
+- [x] Analiz sekmesi: gün, hafta, ay; giden, gelen, kalan; tür tür tutar ve yüzde
+- [x] Kart ödemesi içindeki yazılı giderler ikinci kez eklenmez
+- [x] Kesin ve tahmini ayrı; yazılan harcama tahminin yerine geçer
+- [x] Ödenen her fatura deftere yazılır; sonradan silinse de geçmişte kalır
+- [x] Kart rakamı her ekranda aynı (22.205 / 22.630 farkı kalktı)
+- [x] Bugün ekranı kısaldı, kafa karıştıran kart uyarısı kalktı
+- [x] Kayıt bozulursa önceki sağlam kayıt açılır
+- [ ] smd'nin telefonda denemesi
+
 ## Durma noktası
 Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 

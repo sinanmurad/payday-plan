@@ -8,6 +8,7 @@ import '../engine/day.dart';
 import '../engine/economist.dart';
 import '../engine/flow.dart';
 import '../engine/ledger.dart';
+import '../engine/money.dart';
 import '../l10n/app_localizations.dart';
 import '../services/plan_store.dart';
 import '../theme.dart';
@@ -16,17 +17,30 @@ import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
 import 'analysis_screen.dart';
 
-/// Sıraya göre; listedeki nokta ile çubuktaki dilim aynı renktir.
-const _colors = [
-  Color(0xFF0B5D3B),
-  Color(0xFFD98A1F),
-  Color(0xFF2F6DB5),
-  Color(0xFFB4472A),
-  Color(0xFF7A58A8),
-  Color(0xFF2A9D8F),
-];
-const _rest = Color(0xFF8FA99B);
-Color _colorOf(int i) => i < _colors.length ? _colors[i] : _rest;
+/// Her kalemin rengi her ekranda ve her dönemde aynıdır.
+Color flowColor(FlowItem x) => switch (x.kind) {
+      FlowKind.bills => AppColors.green,
+      FlowKind.cards => const Color(0xFF7A58A8),
+      FlowKind.debts => const Color(0xFF8C2F39),
+      FlowKind.spending => switch (x.cat!) {
+          Cat.food => const Color(0xFFD98A1F),
+          Cat.transport => const Color(0xFF2F6DB5),
+          Cat.eatingOut => const Color(0xFFB4472A),
+          Cat.smoking => const Color(0xFF5B6770),
+          Cat.kids => const Color(0xFFD0608A),
+          Cat.health => const Color(0xFF2A9D8F),
+          Cat.home => const Color(0xFF8A6B3D),
+          Cat.clothes => const Color(0xFFA33B8F),
+          Cat.fun => const Color(0xFF5E9732),
+          Cat.subs => const Color(0xFF4B4E9E),
+          Cat.other => const Color(0xFF4F8296),
+          Cat.auto => const Color(0xFF8FA99B),
+        },
+    };
+
+/// Analizde kuruşsuz: göz tutarı bir bakışta alsın.
+String _whole(Money m, int v) =>
+    m.format((v + m.unit ~/ 2) ~/ m.unit * m.unit);
 
 String flowName(AppLocalizations l, PlanData d, FlowItem x) =>
     switch (x.kind) {
@@ -106,8 +120,8 @@ class _FlowScreenState extends State<FlowScreen> {
       final diff = flow.spending - flowOf(source, before.$1, before.$2).spending;
       if (diff.abs() >= m.unit) {
         compare = diff > 0
-            ? l.flowMore(m.format(diff))
-            : l.flowLess(m.format(-diff));
+            ? l.flowMore(_whole(m, diff))
+            : l.flowLess(_whole(m, -diff));
       }
     }
     void go(int to) => setState(() {
@@ -170,7 +184,7 @@ class _FlowScreenState extends State<FlowScreen> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              m.format(total),
+                              _whole(m, total),
                               style: const TextStyle(
                                 fontSize: 40,
                                 height: 1.15,
@@ -184,7 +198,10 @@ class _FlowScreenState extends State<FlowScreen> {
                     _Strip(flow.items),
                     if (flow.guess > 0)
                       Text(
-                        l.sureGuess(m.format(flow.sure), m.format(flow.guess)),
+                        flow.sure == 0
+                            ? l.flowGuessRow
+                            : l.sureGuess(_whole(m, flow.sure),
+                                _whole(m, flow.guess)),
                         style: _muted,
                       ),
                     if (compare != null)
@@ -208,8 +225,8 @@ class _FlowScreenState extends State<FlowScreen> {
                 AmountRow(
                   label: flow.income < total ? l.shortRow : l.leftOver,
                   amount: flow.income < total
-                      ? m.formatMinus(total - flow.income)
-                      : m.format(flow.income - total),
+                      ? m.formatMinus((total - flow.income) ~/ m.unit * m.unit)
+                      : _whole(m, flow.income - total),
                   amountColor: flow.income < total
                       ? AppColors.warnText
                       : AppColors.green,
@@ -219,11 +236,11 @@ class _FlowScreenState extends State<FlowScreen> {
           ),
           Panel(
             children: [
-              for (final (i, x) in flow.items.indexed)
+              for (final x in flow.items)
                 _Row(
                   item: x,
                   name: flowName(l, data, x),
-                  color: _colorOf(i),
+                  color: flowColor(x),
                   share: x.total / total,
                   most: x.total / flow.items.first.total,
                   open: _open == (x.cat ?? x.kind),
@@ -355,12 +372,12 @@ class _Strip extends StatelessWidget {
             child: Row(
               spacing: 2,
               children: [
-                for (final (i, x) in items.indexed)
+                for (final x in items)
                   Expanded(
                     flex: max(
                         1, x.total * 1000 ~/ items.fold(1, (a, y) => a + y.total)),
                     child: ColoredBox(
-                      color: _colorOf(i),
+                      color: flowColor(x),
                       child: const SizedBox.expand(),
                     ),
                   ),
@@ -428,7 +445,7 @@ class _Row extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            m.format(item.total),
+                            _whole(m, item.total),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w700),
                           ),
@@ -484,7 +501,7 @@ class _Row extends StatelessWidget {
           if (item.guess - typed >= m.unit)
             AmountRow(
               label: l.flowGuessRow,
-              amount: m.format(item.guess - typed),
+              amount: _whole(m, item.guess - typed),
             ),
           if (item.cat == Cat.auto || item.kind == FlowKind.cards)
             Padding(
@@ -606,14 +623,14 @@ class WeekGlance extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
               child: _Strip(flow.items),
             ),
-            for (final (i, x) in flow.items.take(3).indexed)
+            for (final x in flow.items.take(3))
               Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                 child: Row(
                   spacing: 10,
                   children: [
-                    Icon(flowIcon(x), size: 20, color: _colorOf(i)),
+                    Icon(flowIcon(x), size: 20, color: flowColor(x)),
                     Expanded(
                       child: Text(
                         flowName(l, store.data!, x),
@@ -622,7 +639,7 @@ class WeekGlance extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      m.format(x.total),
+                      _whole(m, x.total),
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w700),
                     ),
@@ -632,7 +649,7 @@ class WeekGlance extends StatelessWidget {
             AmountRow(
               total: true,
               label: l.flowOut,
-              amount: m.format(flow.total),
+              amount: _whole(m, flow.total),
             ),
           ],
         ),

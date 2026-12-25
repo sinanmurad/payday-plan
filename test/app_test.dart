@@ -402,6 +402,10 @@ void main() {
     await tester.tap(find.text(r'Subscribe for $5.99 a month'));
     await tester.pumpAndSettle();
     expect(app.subscription.purchases, 1);
+    await tester.ensureVisible(find.text('How we got there'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('How we got there'));
+    await tester.pumpAndSettle();
     expect(find.text(r'$412'), findsWidgets);
 
     expect(find.text(r'Rent is $760 short on Jan 20'), findsOneWidget);

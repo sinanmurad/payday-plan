@@ -240,7 +240,7 @@
   "buyEarliest": "살 수 있는 첫날: {date}",
   "buyNever": "앞으로 몇 주 안에는 어려워요.",
   "buyAdd": "샀어요, 계획에 추가",
-  "historyTitle": "돈이 간 곳",
+  "historyTitle": "돈이 가는 곳",
   "historyEmpty": "아직 아무것도 없어요. 잔액을 확인하거나 구매를 추가하세요.",
   "autoHint": "‘잔액 확인 사이의 지출’은 잔액으로 계산했어요. 직접 적을 필요가 없었어요.",
   "earlier": "이전",
