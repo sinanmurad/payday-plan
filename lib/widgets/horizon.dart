@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
-import '../engine/day.dart';
 import '../engine/planner.dart';
 import '../theme.dart';
 import 'common.dart';
