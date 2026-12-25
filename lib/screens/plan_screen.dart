@@ -107,6 +107,12 @@ class _PaycheckCard extends StatelessWidget {
             label: l.carriedRow,
             amount: m.formatMinus(p.debt),
           ),
+        for (final x in p.extras)
+          AmountRow(
+            lineColor: line,
+            label: context.pair(x.bill.name, dates.short(x.date)),
+            amount: m.formatPlus(x.bill.amount),
+          ),
         for (final b in p.bills)
           AmountRow(
             lineColor: line,
@@ -141,10 +147,10 @@ class _PaycheckCard extends StatelessWidget {
           total: true,
           totalLine: short ? AppColors.warnInk : AppColors.ink,
           label: short ? l.shortRow : l.leftOver,
-          amount: short ? m.formatMinus(p.openGap) : m.format(p.free),
+          amount: short ? m.formatMinus(p.openGap) : m.format(p.left),
           amountColor: short ? AppColors.warnText : AppColors.green,
         ),
-        if (!short && unspent > p.free)
+        if (!short && unspent > p.left)
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
             child: Text(

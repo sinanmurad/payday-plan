@@ -44,7 +44,11 @@ class FlowSource {
     required this.checkAt,
     required this.paid,
     this.received = const {},
+    this.got = const {},
   });
+
+  /// Geldiği onaylanan diğer gelirler: anahtar → tutar.
+  final Map<String, int> got;
 
   final Facts facts;
 
@@ -266,6 +270,16 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
   if (next >= from && next < to) income += input.payFor(input.nextPay);
   for (final d in input.pay.between(_later(from, next.addDays(1)), to)) {
     income += input.payFor(d);
+  }
+
+  for (final e in s.got.entries) {
+    final d = Day.tryParse(e.key.split('|').last);
+    if (d != null && d >= from && d < to) income += e.value;
+  }
+  for (final x in input.incomes) {
+    for (final d in x.due.between(_later(from, today), to)) {
+      if (!s.got.containsKey(DueBill.keyOf(x.id, d))) income += x.amount;
+    }
   }
 
   final list = items.values.where((x) => x.total > 0).toList()

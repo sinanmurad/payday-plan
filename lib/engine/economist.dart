@@ -90,8 +90,12 @@ Month monthOf(Facts f) {
           id: '', name: '', amount: f.plan.input.rateAt(f.plan.input.nextPay), due: pay)
       .perYear;
   final today = f.plan.today;
+  // Yılda bir gelen ikramiye olağan aya sayılmaz.
+  final others = f.plan.input.incomes
+      .where((x) => !x.isRare && (x.last == null || x.last! >= today))
+      .fold(0, (sum, x) => sum + x.perYear);
   return Month(
-    income: income ~/ (12 * unit) * unit,
+    income: (income + others) ~/ (12 * unit) * unit,
     bills: up(f.bills
         .where((b) => !f.cardPaid(b) && (b.last == null || b.last! >= today))
         .fold(0, (sum, b) => sum + b.perYear)),

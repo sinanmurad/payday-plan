@@ -156,6 +156,11 @@ String currencyForRegion(String? country, String language) {
   };
 }
 
+/// Hafta sonu cuma-cumartesi olan ülkelerin para birimleri.
+const Set<String> fridayOffCurrencies = {
+  'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'EGP', 'ILS', //
+};
+
 /// Maaşın en yaygın sıklığı; kullanıcı değiştirebilir.
 Repeat payRepeatForRegion(String? country) =>
     switch (country?.toUpperCase()) {

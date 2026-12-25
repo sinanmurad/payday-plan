@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../config.dart';
 import '../theme.dart';
+import '../widgets/backup.dart';
 import '../widgets/common.dart';
 import 'privacy_screen.dart';
 import 'setup_screen.dart';
@@ -73,6 +74,26 @@ class SettingsScreen extends StatelessWidget {
               final ok = await scope.subscription.restore();
               if (!ok && context.mounted) showNote(context, l.restoreNone);
             }),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            Panel(
+              children: [
+                tile(l.backupSave, () => saveBackup(context)),
+                tile(l.backupRestore, () => restoreBackup(context)),
+              ],
+            ),
+            Text(
+              l.backupHint,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.45,
+                color: AppColors.muted,
+              ),
+            ),
           ],
         ),
         Panel(

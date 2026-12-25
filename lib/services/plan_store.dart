@@ -43,7 +43,13 @@ class PlanData {
     this.raises = const {},
     this.received = const {},
     this.lowPay = 0,
+    this.incomes = const [],
+    this.got = const {},
   });
+
+  /// Maaş dışındaki gelirler; geldiği onaylananlar: anahtar → tutar.
+  final List<Bill> incomes;
+  final Map<String, int> got;
 
   final String currency;
   final int balance;
@@ -180,6 +186,8 @@ class PlanData {
       saving: saving,
       pays: pays,
       raises: raises,
+      incomes: incomes,
+      got: got.keys.toSet(),
     );
   }
 
@@ -211,6 +219,8 @@ class PlanData {
     Map<Day, int>? raises,
     Map<Day, int>? received,
     int? lowPay,
+    List<Bill>? incomes,
+    Map<String, int>? got,
   }) =>
       PlanData(
         currency: currency ?? this.currency,
@@ -240,6 +250,8 @@ class PlanData {
         raises: raises ?? this.raises,
         received: received ?? this.received,
         lowPay: lowPay ?? this.lowPay,
+        incomes: incomes ?? this.incomes,
+        got: got ?? this.got,
       );
 
   /// Para biriminin kuruş sayısı değişti: aynı rakam, yeni birim.
@@ -270,6 +282,12 @@ class PlanData {
           raises: _times(raises, to, from),
           received: _times(received, to, from),
           lowPay: lowPay * to ~/ from,
+          incomes: [
+            for (final x in incomes)
+              if (x.amount * to >= from)
+                x.copyWith(amount: x.amount * to ~/ from),
+          ],
+          got: {for (final e in got.entries) e.key: e.value * to ~/ from},
         );
 
   Map<String, Object?> toJson() => {
@@ -299,6 +317,8 @@ class PlanData {
         'raises': _days(raises),
         'received': _days(received),
         'lowPay': lowPay,
+        'incomes': [for (final x in incomes) x.toJson()],
+        'got': got,
         'log': {for (final e in log.entries) e.key: e.value.toJson()},
       };
 
@@ -380,6 +400,13 @@ class PlanData {
       raises: _readDays(json['raises']),
       received: _readDays(json['received']),
       lowPay: nonNegative(json['lowPay']),
+      incomes: list('incomes', Bill.tryParse) ?? const [],
+      got: {
+        if (json['got'] case final Map got)
+          for (final e in got.entries)
+            if (e.key is String)
+              if (e.value case final int v when v >= 0) e.key as String: v,
+      },
       log: {
         if (json['log'] case final Map log)
           for (final e in log.entries)
@@ -583,6 +610,96 @@ class PlanStore extends ChangeNotifier {
     return list..sort((a, b) => a.date.compareTo(b.date));
   }
 
+  /// Günü gelmiş ama geldiği söylenmemiş gelirler (bu dönem, son on gün).
+  List<DueBill> get incomesDue {
+    final d = _data!;
+    final start = d.cycleStart ?? d.asOf;
+    final back = today.addDays(-10);
+    return [
+      for (final x in d.incomes)
+        for (final day in x.due
+            .between(back > start ? back : start, today.addDays(1)))
+          if ((x.last == null || day <= x.last!) &&
+              !d.got.containsKey(DueBill.keyOf(x.id, day)))
+            DueBill(x, day),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+  }
+
+  /// Gelir geldi: şimdi bakiyeye eklenir.
+  Future<void> receive(DueBill x, int amount) {
+    final d = _data!;
+    if (d.got.containsKey(x.key)) return Future.value();
+    return _set(d.copyWith(
+      balance: d.balance + amount,
+      got: {...d.got, x.key: amount},
+    ));
+  }
+
+  /// Yazılan bakiyenin içinde olan gelirler.
+  static Map<String, int> _arrived(
+      PlanData d, List<DueBill> due, Set<String> keys, Day today) {
+    final since = today.addDays(-400);
+    return {
+      for (final e in d.got.entries)
+        if (Day.tryParse(e.key.split('|').last) case final Day day
+            when day >= since)
+          e.key: e.value,
+      for (final x in due)
+        if (keys.contains(x.key)) x.key: x.bill.amount,
+    };
+  }
+
+  static int _arrivedSum(List<DueBill> due, Set<String> keys) => due
+      .where((x) => keys.contains(x.key))
+      .fold(0, (sum, x) => sum + x.bill.amount);
+
+  static const _backupApp = 'saldovero';
+
+  /// Yedek dosyasının içeriği.
+  String? exportText() => _data == null
+      ? null
+      : jsonEncode({'app': _backupApp, 'v': 1, 'plan': _data!.toJson()});
+
+  /// Yedeği açar; dosya geçersizse hiçbir şey değişmez ve false döner.
+  Future<bool> importText(String text) async {
+    try {
+      final j = jsonDecode(text);
+      if (j is! Map || j['app'] != _backupApp || j['plan'] is! Map) {
+        return false;
+      }
+      final d = PlanData.tryParse(jsonEncode(j['plan']));
+      if (d == null ||
+          !supportedCurrencies.contains(d.currency) ||
+          d.paycheck <= 0 ||
+          d.paycheck > Money.maxAmount ||
+          d.balance.abs() > Money.maxAmount) {
+        return false;
+      }
+      Plan.build(d.inputAt(today), today);
+      final old = _data;
+      _data = d;
+      _plan = null;
+      try {
+        // Ekranların isteyeceği her şey gerçekten hesaplanabiliyor mu?
+        tipsFor(facts!);
+        flowSource;
+        billsAhead;
+      } catch (_) {
+        _data = old;
+        _plan = null;
+        return false;
+      }
+      if (old != null) {
+        await _prefs.setString(_backupKey, jsonEncode(old.toJson()));
+      }
+      await _prefs.setString(_dataKey, jsonEncode(d.toJson()));
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Gün, hafta ve ay analizi için.
   FlowSource? get flowSource {
     final d = _data;
@@ -597,7 +714,8 @@ class PlanStore extends ChangeNotifier {
         start: start,
         checkAt: d.checkAt,
         paid: d.log,
-        received: d.received);
+        received: d.received,
+        got: d.got);
   }
 
   Future<void> setReminders(bool on) async {
@@ -622,6 +740,7 @@ class PlanStore extends ChangeNotifier {
       cards: d.cards,
       goals: d.goals,
       lowPay: d.lowPay,
+      lateIncomes: incomesDue,
       spends: d.spends,
       cycles: d.cycles,
       cycleStart: d.cycleStart ?? d.asOf,
@@ -644,6 +763,7 @@ class PlanStore extends ChangeNotifier {
     int essentialsPerWeek = 0,
     required List<Bill> bills,
     List<CreditCard>? cards,
+    List<Bill>? incomes,
   }) {
     final old = _data?.scaled(
         Money.unitOf(currency), Money.unitOf(_data!.currency));
@@ -683,6 +803,7 @@ class PlanStore extends ChangeNotifier {
     final samePay = old != null && identical(old.pay, pay);
     return _set(_renamePaid(base.copyWith(
       cards: cards,
+      incomes: incomes,
       paycheck: paycheck,
       lowPay: 0,
       pay: pay,
@@ -940,12 +1061,18 @@ class PlanStore extends ChangeNotifier {
 
   /// Kullanıcı hesabındaki parayı yazdı. [alreadyPaid]: bu bakiyeden çoktan
   /// çıkmış yaklaşan ödemeler.
-  Future<void> setBalance(int balance, {Set<String> alreadyPaid = const {}}) {
+  /// [arrived]: bu bakiyenin içinde olan diğer gelirler.
+  Future<void> setBalance(int balance,
+      {Set<String> alreadyPaid = const {}, Set<String> arrived = const {}}) {
+    final due = incomesDue;
     final d = _data!;
     final p = plan!;
     final kept = _keepFrom(d.paid, today);
     final (spends, diff) = _reconcile(
-        d, p.accountNow - _amountOf(p, alreadyPaid), p.livingSoFar, balance);
+        d,
+        p.accountNow + _arrivedSum(due, arrived) - _amountOf(p, alreadyPaid),
+        p.livingSoFar,
+        balance);
     final next = d.copyWith(
       balance: balance,
       asOf: today,
@@ -954,6 +1081,7 @@ class PlanStore extends ChangeNotifier {
       billsPaid: _billsOut(d, alreadyPaid),
       spends: _trim(spends, today),
       lastDiff: diff,
+      got: _arrived(d, due, arrived, today),
       paid: {
         for (final key in kept.keys) key: 0,
         for (final key in alreadyPaid) key: 0,
@@ -970,7 +1098,10 @@ class PlanStore extends ChangeNotifier {
   /// Maaş geldi (erken de gelmiş olabilir): yeni dönem, kullanıcının
   /// doğruladığı bakiyeyle başlar. Birikim payı burada kenara ayrılır.
   Future<void> confirmPayday(int balance,
-      {Set<String> alreadyPaid = const {}, int? received}) {
+      {Set<String> alreadyPaid = const {},
+      Set<String> arrived = const {},
+      int? received}) {
+    final due = incomesDue;
     final d = _data!;
     final p = plan!;
     final usual = p.input.payFor(d.nextPay);
@@ -982,7 +1113,10 @@ class PlanStore extends ChangeNotifier {
         ? p.estimatedBalance + living + got - usual
         : p.accountNow + got;
     final (spends, _) = _reconcile(
-        d, expected - _amountOf(p, alreadyPaid), living, balance);
+        d,
+        expected + _arrivedSum(due, arrived) - _amountOf(p, alreadyPaid),
+        living,
+        balance);
     var fresh = d.copyWith(
       balance: balance,
       asOf: today,
@@ -1003,6 +1137,7 @@ class PlanStore extends ChangeNotifier {
       },
       lowPay: got < usual && (d.lowPay == 0 || got < d.lowPay) ? got : null,
       delayedTo: () => null,
+      got: _arrived(d, due, arrived, today),
       spentEssentials: 0,
       spentOther: 0,
       spends: _trim(spends, today),
@@ -1022,7 +1157,7 @@ class PlanStore extends ChangeNotifier {
     );
     fresh = _settleGoals(fresh, d, alreadyPaid);
     // Birikim: yalnızca bu dönemin faturalarından artan paradan.
-    var room = Plan.build(fresh.inputAt(today), today).current.spare;
+    var room = Plan.build(fresh.inputAt(today), today).current.room;
     var moved = 0;
     var put = 0;
     final goals = <Goal>[];

@@ -9,6 +9,7 @@ import '../engine/planner.dart';
 import '../engine/recurrence.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import '../widgets/backup.dart';
 import '../widgets/card_forms.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
@@ -18,6 +19,7 @@ String repeatLabel(AppLocalizations l, Repeat r) => switch (r) {
       Repeat.once => l.repeatOnce,
       Repeat.weekly => l.repeatWeekly,
       Repeat.biweekly => l.repeatBiweekly,
+      Repeat.fourweekly => l.repeatFourWeekly,
       Repeat.semimonthly => l.repeatSemimonthly,
       Repeat.monthly => l.repeatMonthly,
       Repeat.yearly => l.repeatYearly,
@@ -53,6 +55,9 @@ class _SetupScreenState extends State<SetupScreen> {
   Repeat _repeat = Repeat.monthly;
   Day? _nextPay;
   int? _secondDay;
+  Weekend _weekend = Weekend.same;
+  int? _usualDay;
+  List<Bill> _incomes = [];
   List<Bill> _bills = [];
   List<CreditCard> _cards = [];
   String _currency = 'USD';
@@ -84,6 +89,9 @@ class _SetupScreenState extends State<SetupScreen> {
     _living = [...d.living];
     _repeat = d.pay.repeat;
     _secondDay = d.pay.secondDay;
+    _weekend = d.pay.weekend;
+    _usualDay = d.pay.usualDay;
+    _incomes = [...d.incomes];
     // Gecikme bildirildiyse beklenen gün.
     _nextPay = plan.nextPayday > store.today ? plan.nextPayday : null;
     _payChanged = _nextPay == null;
@@ -127,6 +135,11 @@ class _SetupScreenState extends State<SetupScreen> {
           if (b.amount * to ~/ from > 0)
             b.copyWith(amount: b.amount * to ~/ from),
       ];
+      _incomes = [
+        for (final x in _incomes)
+          if (x.amount * to ~/ from > 0)
+            x.copyWith(amount: x.amount * to ~/ from),
+      ];
       _cards = [for (final c in _cards) c.scaled(to, from)];
       _living = [
         for (final x in _living)
@@ -156,6 +169,7 @@ class _SetupScreenState extends State<SetupScreen> {
       options: const [
         Repeat.weekly,
         Repeat.biweekly,
+        Repeat.fourweekly,
         Repeat.semimonthly,
         Repeat.monthly,
       ],
@@ -183,6 +197,74 @@ class _SetupScreenState extends State<SetupScreen> {
         _payChanged = true;
       });
     }
+  }
+
+  /// Ayın belirli gününde yatan maaş hafta sonuna gelebilir.
+  bool get _canShift =>
+      _repeat == Repeat.monthly || _repeat == Repeat.semimonthly;
+
+  Future<void> _pickWeekend() async {
+    final w = await pickFrom<Weekend>(
+      context,
+      options: Weekend.values,
+      selected: _weekend,
+      label: (w) => _weekendLabel(context.l10n, w),
+    );
+    if (w != null && w != _weekend && mounted) {
+      setState(() {
+        _weekend = w;
+        _payChanged = true;
+      });
+    }
+  }
+
+  static String _weekendLabel(AppLocalizations l, Weekend w) => switch (w) {
+        Weekend.same => l.weekendSame,
+        Weekend.before => l.weekendBefore,
+        Weekend.after => l.weekendAfter,
+      };
+
+  Future<void> _pickUsualDay() async {
+    final l = context.l10n;
+    final d = await pickFrom<int>(
+      context,
+      options: [for (var i = 1; i <= 31; i++) i],
+      selected: _usualDay ?? _nextPay?.day,
+      label: (i) => i == 31 ? l.lastDayOfMonth : '$i',
+    );
+    if (d != null && d != _usualDay && mounted) {
+      setState(() {
+        _usualDay = d;
+        _payChanged = true;
+      });
+    }
+  }
+
+  Future<void> _editIncome({Bill? item, String? name, Repeat? repeat}) async {
+    final result = await showFormSheet<_BillResult>(
+      context,
+      _BillSheet(
+        bill: item,
+        initialName: name,
+        money: _money,
+        today: _today,
+        cards: const [],
+        income: true,
+        initialRepeat: repeat,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      final saved = result.bill;
+      final i = item == null ? -1 : _incomes.indexWhere((x) => x.id == item.id);
+      if (saved == null) {
+        if (i >= 0) _incomes.removeAt(i);
+      } else if (i >= 0) {
+        _incomes[i] = saved;
+      } else {
+        _incomes.add(saved);
+      }
+    });
   }
 
   Future<void> _editBill([Bill? bill, String? name]) async {
@@ -363,10 +445,16 @@ class _SetupScreenState extends State<SetupScreen> {
                 _repeat,
                 next,
                 secondDay: _repeat == Repeat.semimonthly ? _secondDay : null,
+                weekend: _canShift ? _weekend : Weekend.same,
+                usualDay: _canShift && _weekend != Weekend.same
+                    ? _usualDay ?? next.day
+                    : null,
+                fridayOff: fridayOffCurrencies.contains(_currency),
               ),
           living: _living,
           bills: _bills,
           cards: _cards,
+          incomes: _incomes,
         );
     _saving = false;
     if (widget.editing) navigator.popUntil((r) => r.isFirst);
@@ -415,6 +503,15 @@ class _SetupScreenState extends State<SetupScreen> {
       ],
       children: [
         Heading(l.setupTitle),
+        if (!widget.editing)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => restoreBackup(context),
+              icon: const Icon(Icons.restore_rounded, size: 20),
+              label: Text(l.backupRestore),
+            ),
+          ),
         MoneyField(
           label: l.balanceLabel,
           controller: _balance,
@@ -458,6 +555,66 @@ class _SetupScreenState extends State<SetupScreen> {
             error: _tried && _secondDayMissing ? l.errDate : null,
             onTap: _pickSecondDay,
           ),
+        if (_canShift)
+          PickerField(
+            label: l.weekendLabel,
+            value: _weekendLabel(l, _weekend),
+            onTap: _pickWeekend,
+          ),
+        if (_canShift && _weekend != Weekend.same)
+          PickerField(
+            label: l.usualDayLabel,
+            value: switch (_usualDay ?? _nextPay?.day) {
+              null => l.pickDate,
+              31 => l.lastDayOfMonth,
+              final d => '$d',
+            },
+            placeholder: _usualDay == null && _nextPay == null,
+            onTap: _pickUsualDay,
+          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Heading(l.incomesTitle, size: 20)),
+                TextButton(
+                  onPressed: _editIncome,
+                  child: Text(l.addIncome),
+                ),
+              ],
+            ),
+            if (_incomes.isNotEmpty)
+              Panel(
+                children: [
+                  for (final (i, x) in _incomes.indexed)
+                    AmountRow(
+                      first: i == 0,
+                      label: '${x.name} · ${repeatLabel(l, x.due.repeat)}',
+                      amount: m.formatPlus(x.amount),
+                      onTap: () => _editIncome(item: x),
+                    ),
+                ],
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (name, r) in [
+                  (l.incomePartner, Repeat.monthly),
+                  (l.incomeSide, Repeat.monthly),
+                  (l.incomeBonus, Repeat.yearly),
+                ])
+                  if (!_incomes.any((x) => x.name == name))
+                    ActionChip(
+                      avatar: const Icon(Icons.add_rounded, size: 18),
+                      label: Text(name),
+                      onPressed: () => _editIncome(name: name, repeat: r),
+                    ),
+              ],
+            ),
+          ],
+        ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 6,
@@ -660,8 +817,13 @@ class _BillSheet extends StatefulWidget {
     required this.money,
     required this.today,
     required this.cards,
+    this.income = false,
+    this.initialRepeat,
   });
 
+  /// Ödeme değil, maaş dışı gelir.
+  final bool income;
+  final Repeat? initialRepeat;
   final List<CreditCard> cards;
   final Bill? bill;
   final String? initialName;
@@ -679,7 +841,9 @@ class _BillSheetState extends State<_BillSheet> {
   late final _amount = TextEditingController(
     text: widget.bill == null ? '' : widget.money.toField(widget.bill!.amount),
   );
-  late Repeat _repeat = widget.bill?.due.repeat ?? Repeat.monthly;
+  late Repeat _repeat = widget.bill?.due.repeat ??
+      widget.initialRepeat ??
+      Repeat.monthly;
   late Day? _date =
       widget.bill == null ? null : nextDue(widget.bill!, widget.today);
   late final Day? _originalDate = _date;
@@ -732,7 +896,21 @@ class _BillSheetState extends State<_BillSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        Heading(widget.bill == null ? l.addBill : l.changeBill, size: 24),
+        Heading(
+          widget.income
+              ? (widget.bill == null ? l.addIncome : l.incomesTitle)
+              : (widget.bill == null ? l.addBill : l.changeBill),
+          size: 24,
+        ),
+        if (widget.income)
+          Text(
+            l.incomeHint,
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.4,
+              color: AppColors.muted,
+            ),
+          ),
         Labeled(
           label: l.billName,
           child: TextField(
@@ -743,7 +921,7 @@ class _BillSheetState extends State<_BillSheet> {
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               counterText: '',
-              hintText: l.billRent,
+              hintText: widget.income ? l.incomeSide : l.billRent,
               errorText:
                   _tried && _name.text.trim().isEmpty ? l.errName : null,
             ),
@@ -758,7 +936,7 @@ class _BillSheetState extends State<_BillSheet> {
           onChanged: (_) => setState(() {}),
         ),
         PickerField(
-          label: l.billDue,
+          label: widget.income ? l.incomeDate : l.billDue,
           value: _date == null ? l.pickDate : context.dates.long(_date!),
           placeholder: _date == null,
           error: _tried && _date == null ? l.errDate : null,
@@ -781,6 +959,7 @@ class _BillSheetState extends State<_BillSheet> {
                 Repeat.monthly,
                 Repeat.weekly,
                 Repeat.biweekly,
+                Repeat.fourweekly,
                 Repeat.yearly,
                 Repeat.once,
               ],
@@ -811,7 +990,9 @@ class _BillSheetState extends State<_BillSheet> {
               ),
           ],
         // Kart ödemesi sıradan fatura değildir: ekstre ve giderler içindedir.
-        if (_repeat == Repeat.monthly && looksLikeCard(_name.text))
+        if (!widget.income &&
+            _repeat == Repeat.monthly &&
+            looksLikeCard(_name.text))
           OutlinedButton.icon(
             onPressed: () => _save(toCard: true),
             icon: const Icon(Icons.credit_card_rounded),

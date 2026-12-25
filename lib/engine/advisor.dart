@@ -23,6 +23,7 @@ class Facts {
     this.cards = const [],
     this.goals = const [],
     this.lowPay = 0,
+    this.lateIncomes = const [],
     this.spends = const [],
     this.cycles = const [],
     required this.cycleStart,
@@ -65,6 +66,9 @@ class Facts {
 
   /// Beklenenden az yatan en düşük maaş; 0: yok.
   final int lowPay;
+
+  /// Günü gelmiş, geldiği henüz onaylanmamış gelirler.
+  final List<DueBill> lateIncomes;
   final List<Spend> spends;
   final List<Cycle> cycles;
   final Day cycleStart;
@@ -74,7 +78,7 @@ class Facts {
 }
 
 enum TipKind {
-  twice, lowPay, askPay, statement, deficit, cardGrows, //
+  income, twice, lowPay, askPay, statement, deficit, cardGrows, //
   gap, pace, stale, debtGrows, moveBill, bigBill, payExtra, catUp, //
   ahead, habit, cushion,
 }
@@ -91,8 +95,10 @@ class Tip {
     this.bill,
     this.debt,
     this.card,
+    this.due,
   });
 
+  final DueBill? due;
   final TipKind kind;
   final int amount;
   final int amount2;
@@ -147,6 +153,10 @@ List<Tip> tipsFor(Facts f) {
   final tips = <Tip>[];
 
   final gaps = plan.openGaps;
+  for (final x in f.lateIncomes) {
+    tips.add(Tip(TipKind.income,
+        name: x.bill.name, amount: x.bill.amount, day: x.date, due: x));
+  }
   // Cevap bilinmeden hesap güvenilir değil: aynı para iki kez sayılabilir.
   for (final c in f.cards) {
     for (final b in f.bills) {
@@ -389,7 +399,7 @@ int suggestPerPay(Plan plan) {
   if (plan.openGaps.isNotEmpty || plan.periods.length < 2) return 0;
   final least = plan.periods
       .skip(1)
-      .map((p) => p.spare)
+      .map((p) => p.room)
       .reduce((a, b) => a < b ? a : b);
   return roundDown(least ~/ 5, plan.input.unit);
 }
@@ -610,12 +620,16 @@ List<LinePoint> balanceLine(Plan plan) {
     }
   }
   final pays = {for (final p in plan.periods.skip(1)) p.start: p.income};
+  final extras = <Day, int>{};
+  for (final x in plan.periods.expand((p) => p.extras)) {
+    extras[x.date] = (extras[x.date] ?? 0) + x.bill.amount;
+  }
   final start = plan.accountNow - plan.livingSoFar;
   var total = start;
   final days = plan.today.daysUntil(plan.periods.last.end);
   for (var i = 0; i < days; i++) {
     final d = plan.today.addDays(i);
-    total += pays[d] ?? 0;
+    total += (pays[d] ?? 0) + (extras[d] ?? 0);
     total -= bills[d] ?? 0;
     result.add(LinePoint(
         d, total - perWeek * i ~/ 7, pays.containsKey(d)));

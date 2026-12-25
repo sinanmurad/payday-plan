@@ -1,10 +1,39 @@
 import 'day.dart';
 
-enum Repeat { once, weekly, biweekly, semimonthly, monthly, yearly }
+enum Repeat { once, weekly, biweekly, fourweekly, semimonthly, monthly, yearly }
+
+/// Hafta sonuna denk gelen maaş ne olur?
+enum Weekend { same, before, after }
 
 /// Bir tarihten başlayıp tekrarlayan olay (maaş ya da fatura).
 class Recurrence {
-  const Recurrence(this.repeat, this.anchor, {this.secondDay});
+  const Recurrence(
+    this.repeat,
+    this.anchor, {
+    this.secondDay,
+    this.usualDay,
+    this.weekend = Weekend.same,
+    this.fridayOff = false,
+  });
+
+  /// Aylıkta maaşın olağan günü (31: ayın son günü). Hafta sonu yüzünden
+  /// kaymış [anchor] gerçek günü göstermeyebilir.
+  final int? usualDay;
+  final Weekend weekend;
+
+  /// Hafta sonu cuma-cumartesi olan ülkeler.
+  final bool fridayOff;
+
+  Day _move(Day d) {
+    if (weekend == Weekend.same) return d;
+    final step = weekend == Weekend.before ? -1 : 1;
+    while (fridayOff
+        ? d.weekday == 5 || d.weekday == 6
+        : d.weekday == 6 || d.weekday == 0) {
+      d = d.addDays(step);
+    }
+    return d;
+  }
 
   final Repeat repeat;
 
@@ -16,7 +45,26 @@ class Recurrence {
 
   /// [from] dahil, [to] hariç aralıktaki günler, sıralı ve tekrarsız.
   List<Day> between(Day from, Day to) {
-    final start = from > anchor ? from : anchor;
+    if (weekend == Weekend.same) return _nominal(from, to, anchor);
+    // Kullanıcının seçtiği ilk gün kesindir; hemen ardındaki aynı maaştır.
+    final result = <Day>[if (anchor >= from && anchor < to) anchor];
+    // Kayma en çok iki gündür.
+    for (final n in _nominal(
+        from.addDays(-3), to.addDays(3), anchor.addDays(-3))) {
+      final d = _move(n);
+      if (anchor.daysUntil(d) > 8 &&
+          d >= from &&
+          d < to &&
+          (result.isEmpty || result.last < d)) {
+        result.add(d);
+      }
+    }
+    return result;
+  }
+
+  /// [first]: bundan öncesi üretilmez.
+  List<Day> _nominal(Day from, Day to, Day first) {
+    final start = from > first ? from : first;
     if (start >= to) return const [];
     final result = <Day>[];
     void add(Day d) {
@@ -30,15 +78,20 @@ class Recurrence {
         add(anchor);
       case Repeat.weekly:
       case Repeat.biweekly:
-        final step = repeat == Repeat.weekly ? 7 : 14;
-        final gap = anchor.daysUntil(start);
+      case Repeat.fourweekly:
+        final step = switch (repeat) {
+          Repeat.weekly => 7,
+          Repeat.biweekly => 14,
+          _ => 28,
+        };
+        final gap = start > anchor ? anchor.daysUntil(start) : 0;
         for (var d = anchor.addDays((gap + step - 1) ~/ step * step);
             d < to;
             d = d.addDays(step)) {
           add(d);
         }
       case Repeat.semimonthly:
-        final a = anchor.day;
+        final a = usualDay ?? anchor.day;
         final b = secondDay ?? (a > 15 ? a - 15 : a + 15);
         final days = a < b ? [a, b] : [b, a];
         _eachMonth(start, to, (y, m) {
@@ -47,7 +100,8 @@ class Recurrence {
           }
         });
       case Repeat.monthly:
-        _eachMonth(start, to, (y, m) => add(Day.clamped(y, m, anchor.day)));
+        final day = usualDay ?? anchor.day;
+        _eachMonth(start, to, (y, m) => add(Day.clamped(y, m, day)));
       case Repeat.yearly:
         for (var y = start.year; y <= to.year; y++) {
           add(Day.clamped(y, anchor.month, anchor.day));
@@ -79,6 +133,9 @@ class Recurrence {
         'repeat': repeat.name,
         'anchor': '$anchor',
         if (secondDay != null) 'secondDay': secondDay,
+        if (usualDay != null) 'usualDay': usualDay,
+        if (weekend != Weekend.same) 'weekend': weekend.name,
+        if (fridayOff) 'fridayOff': true,
       };
 
   static Recurrence? tryParse(Object? json) {
@@ -87,10 +144,14 @@ class Recurrence {
     final repeat = Repeat.values.asNameMap()[json['repeat']];
     if (anchor == null || repeat == null) return null;
     final second = json['secondDay'];
+    final usual = json['usualDay'];
     return Recurrence(
       repeat,
       anchor,
       secondDay: second is int && second >= 1 && second <= 31 ? second : null,
+      usualDay: usual is int && usual >= 1 && usual <= 31 ? usual : null,
+      weekend: Weekend.values.asNameMap()[json['weekend']] ?? Weekend.same,
+      fridayOff: json['fridayOff'] == true,
     );
   }
 }

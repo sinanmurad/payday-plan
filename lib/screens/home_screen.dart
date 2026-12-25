@@ -235,6 +235,21 @@ class HomeScreen extends StatelessWidget {
                     label: l.reservedRow,
                     amount: m.formatMinus(plan.input.reserved),
                   ),
+                for (final x in now.extras)
+                  AmountRow(
+                    label: context.pair(
+                      x.bill.name,
+                      dates.near(x.date, plan.today),
+                    ),
+                    amount: m.formatPlus(x.bill.amount),
+                    actionIcon: Icons.check_rounded,
+                    onTap: () => receiveIncome(context, x),
+                  ),
+                if (!short && now.left > now.free)
+                  AmountRow(
+                    label: l.laterRow,
+                    amount: m.formatMinus(now.left - now.free),
+                  ),
                 if (now.held > 0)
                   AmountRow(label: l.heldRow, amount: m.formatMinus(now.held)),
                 AmountRow(

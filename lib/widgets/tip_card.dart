@@ -120,6 +120,10 @@ class TipCard extends StatelessWidget {
       );
     }
     final (String, VoidCallback)? action = switch (t.kind) {
+      TipKind.income => (
+          l.incomeYes,
+          () => receiveIncome(context, t.due!),
+        ),
       TipKind.twice => (
           l.twiceFix,
           () async {

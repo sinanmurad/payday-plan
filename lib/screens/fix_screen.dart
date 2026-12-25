@@ -146,7 +146,7 @@ class FixScreen extends StatelessWidget {
               AmountRow(
                 total: true,
                 label: l.yoursUntil(dates.short(s.from.end)),
-                amount: m.format(s.from.free),
+                amount: m.format(s.from.left),
                 amountColor: AppColors.green,
               ),
             ],

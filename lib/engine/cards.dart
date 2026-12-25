@@ -336,7 +336,7 @@ class CardLoad {
       total += switch (b.due.repeat) {
         Repeat.weekly => b.amount * 5,
         Repeat.biweekly => b.amount * 3,
-        Repeat.semimonthly => b.amount * 2,
+        Repeat.fourweekly || Repeat.semimonthly => b.amount * 2,
         Repeat.monthly => b.amount,
         Repeat.yearly || Repeat.once => 0,
       };

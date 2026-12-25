@@ -18,7 +18,11 @@ class BalanceForm extends StatefulWidget {
     this.autofocus = false,
     this.askPaidEarly = false,
     this.expectedPay,
+    this.incomes = const [],
   });
+
+  /// Günü gelmiş diğer gelirler: bu bakiyenin içinde mi?
+  final List<DueBill> incomes;
 
   /// Yatması beklenen maaş; yazılan farklıysa bakiye önerisi de değişir.
   final int? expectedPay;
@@ -29,7 +33,7 @@ class BalanceForm extends StatefulWidget {
   final String hint;
   final String button;
   final void Function(int balance, Set<String> alreadyPaid, bool paidEarly,
-      int? received) onSave;
+      int? received, Set<String> arrived) onSave;
 
   /// Maaş takvimden önce yatmış olabilir (hafta sonu, tatil).
   final bool askPaidEarly;
@@ -49,6 +53,7 @@ class _BalanceFormState extends State<BalanceForm> {
   );
   bool _typed = false;
   final _paid = <String>{};
+  final _arrived = <String>{};
   bool _tried = false;
   bool _paidEarly = false;
 
@@ -58,6 +63,50 @@ class _BalanceFormState extends State<BalanceForm> {
     _got.dispose();
     super.dispose();
   }
+
+  /// Bakiye elle yazılmadıysa öneri, işaretlenenlere göre değişir.
+  void _suggest() {
+    if (_typed) return;
+    var total = widget.initial;
+    for (final x in widget.incomes) {
+      if (_arrived.contains(x.key)) total += x.bill.amount;
+    }
+    if (!widget.askPaidEarly && widget.expectedPay != null) {
+      total += (widget.money.parse(_got.text) ?? widget.expectedPay!) -
+          widget.expectedPay!;
+    }
+    _text.text = widget.money.toField(total);
+  }
+
+  Widget _checks(List<DueBill> list, Set<String> picked, VoidCallback after) =>
+      Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (final b in list)
+              CheckboxListTile(
+                value: picked.contains(b.key),
+                onChanged: (on) => setState(() {
+                  on == true ? picked.add(b.key) : picked.remove(b.key);
+                  after();
+                }),
+                title: Text(
+                  context.pair(b.bill.name, context.dates.short(b.date)),
+                ),
+                secondary: Text(
+                  widget.money.format(b.bill.amount),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -74,11 +123,7 @@ class _BalanceFormState extends State<BalanceForm> {
       error: _tried && !gotOk ? l.errAmount : null,
       onChanged: (_) => setState(() {
         final v = widget.money.parse(_got.text);
-        // Bakiye elle yazılmadıysa farkı ona da yansıt.
-        if (v != null && !_typed && !widget.askPaidEarly) {
-          _text.text = widget.money
-              .toField(widget.initial + v - widget.expectedPay!);
-        }
+        if (v != null) _suggest();
       }),
     );
     return Column(
@@ -96,38 +141,19 @@ class _BalanceFormState extends State<BalanceForm> {
           onChanged: (_) => setState(() => _typed = true),
         ),
         Text(widget.hint, style: const TextStyle(fontSize: 16, height: 1.4)),
+        if (widget.incomes.isNotEmpty) ...[
+          Text(
+            l.incomeInBalance,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          _checks(widget.incomes, _arrived, _suggest),
+        ],
         if (widget.bills.isNotEmpty) ...[
           Text(
             l.alreadyPaidHeader,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final b in widget.bills)
-                  CheckboxListTile(
-                    value: _paid.contains(b.key),
-                    onChanged: (on) => setState(
-                      () => on == true ? _paid.add(b.key) : _paid.remove(b.key),
-                    ),
-                    title: Text(
-                      context.pair(b.bill.name, context.dates.short(b.date)),
-                    ),
-                    secondary: Text(
-                      widget.money.format(b.bill.amount),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-              ],
-            ),
-          ),
+          _checks(widget.bills, _paid, () {}),
         ],
         if (widget.askPaidEarly)
           Material(
@@ -146,7 +172,7 @@ class _BalanceFormState extends State<BalanceForm> {
           onPressed: () {
             setState(() => _tried = true);
             if (value != null && gotOk) {
-              widget.onSave(value, _paid, _paidEarly, got);
+              widget.onSave(value, _paid, _paidEarly, got, _arrived);
             }
           },
           child: Text(widget.button, textAlign: TextAlign.center),

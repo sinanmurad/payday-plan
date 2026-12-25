@@ -6,6 +6,7 @@ import '../engine/cards.dart';
 import '../engine/day.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
+import '../engine/planner.dart';
 import '../engine/recurrence.dart';
 import '../screens/setup_screen.dart' show pickDay;
 import '../theme.dart';
@@ -101,6 +102,69 @@ const spendCats = [
 ];
 
 // ---------------------------------------------------------- Günlük gider
+
+/// Diğer gelir geldi: tutarı sorup bakiyeye ekler.
+Future<void> receiveIncome(BuildContext context, DueBill x) async {
+  final store = AppScope.read(context).store;
+  final before = store.data!;
+  final money = context.money(before.currency);
+  final amount = await showFormSheet<int>(
+      context, _ReceiveSheet(due: x, money: money));
+  if (amount == null) return;
+  await store.receive(x, amount);
+  if (!context.mounted) return;
+  showNote(context, context.l10n.addedToPlan,
+      action: context.l10n.undo, onAction: () => store.restore(before));
+}
+
+class _ReceiveSheet extends StatefulWidget {
+  const _ReceiveSheet({required this.due, required this.money});
+  final DueBill due;
+  final Money money;
+
+  @override
+  State<_ReceiveSheet> createState() => _ReceiveSheetState();
+}
+
+class _ReceiveSheetState extends State<_ReceiveSheet> {
+  late final _amount = TextEditingController(
+      text: widget.money.toField(widget.due.bill.amount));
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final v = widget.money.parse(_amount.text);
+    final ok = v != null && v > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Heading(
+          context.pair(
+              widget.due.bill.name, context.dates.short(widget.due.date)),
+          size: 24,
+        ),
+        MoneyField(
+          label: l.billAmount,
+          controller: _amount,
+          money: widget.money,
+          error: ok ? null : l.errAmount,
+          onChanged: (_) => setState(() {}),
+        ),
+        FilledButton(
+          onPressed: ok ? () => Navigator.of(context).pop(v) : null,
+          child: Text(l.incomeYes),
+        ),
+      ],
+    );
+  }
+}
 
 /// Bir maaşın tutarı: yalnızca o maaş ya da o günden sonra hep (zam).
 Future<void> editPay(BuildContext context, Day key, Day day) async {
@@ -685,11 +749,13 @@ Future<void> checkBalance(BuildContext context) async {
             expectedPay: plan.daysLeft <= 7
                 ? plan.input.payFor(plan.input.nextPay)
                 : null,
-            onSave: (v, paid, early, got) {
+            incomes: store.incomesDue,
+            onSave: (v, paid, early, got, arrived) {
               if (early) {
-                store.confirmPayday(v, alreadyPaid: paid, received: got);
+                store.confirmPayday(v, 
+                    alreadyPaid: paid, received: got, arrived: arrived);
               } else {
-                store.setBalance(v, alreadyPaid: paid);
+                store.setBalance(v, alreadyPaid: paid, arrived: arrived);
               }
               Navigator.of(sheet).pop((v, early));
             },

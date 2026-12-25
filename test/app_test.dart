@@ -23,6 +23,7 @@ import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/settings_screen.dart';
 import 'package:payday_plan/screens/setup_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
+import 'package:payday_plan/services/backup_files.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/services/subscription_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,6 +63,20 @@ Future<void> _loadFonts() async {
     await loader.load();
     _fallback.add('Fallback$i');
   }
+}
+
+class _Files implements BackupFiles {
+  String? name;
+  String? text;
+
+  @override
+  Future<void> save(String name, String text, Rect origin) async {
+    this.name = name;
+    this.text = text;
+  }
+
+  @override
+  Future<String?> pick() async => text;
 }
 
 class _App {
@@ -196,6 +211,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
 
 void main() {
   setUpAll(_loadFonts);
+  setUp(() => backupFiles = _Files());
 
   final gap = Day(2027, 1, 29);
   final screens = <String, Future<void> Function(WidgetTester, String)>{
@@ -344,6 +360,65 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(edit);
       await t.pumpAndSettle();
+    },
+    '34_gelirler': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      final s = app.store;
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final d = s.data!;
+      await s.saveSetup(
+        currency: d.currency,
+        balance: d.balance,
+        paycheck: d.paycheck,
+        pay: Recurrence(Repeat.monthly, d.pay.anchor,
+            usualDay: 31, weekend: Weekend.before),
+        living: d.living,
+        bills: d.bills,
+        cards: d.cards,
+        incomes: [
+          bill(loc.incomePartner, 4500000, s.today),
+          bill(loc.incomeBonus, 6000000, s.today.addDays(9), Repeat.yearly),
+        ],
+      );
+      await _open(t, const SetupScreen(editing: true));
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -420));
+      await t.pumpAndSettle();
+    },
+    '35_gelir_geldi': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      final s = app.store;
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final d = s.data!;
+      await s.saveSetup(
+        currency: d.currency,
+        balance: d.balance,
+        paycheck: d.paycheck,
+        pay: d.pay,
+        living: d.living,
+        bills: d.bills,
+        cards: d.cards,
+        incomes: [
+          bill(loc.incomePartner, 4500000, s.today),
+          bill(loc.incomeSide, 900000, s.today.addDays(6)),
+        ],
+      );
+      await t.pumpAndSettle();
+    },
+    '36_plan_gelirli': (t, l) async {
+      final app = await _pump(t, lang: l, paycheck: 2600);
+      final s = app.store;
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final d = s.data!;
+      await s.saveSetup(
+        currency: d.currency,
+        balance: d.balance,
+        paycheck: d.paycheck,
+        pay: d.pay,
+        living: d.living,
+        bills: d.bills,
+        incomes: [bill(loc.incomePartner, 120000, Day(2027, 1, 20))],
+      );
+      await _open(t, const PlanScreen());
     },
     '12_settings': (t, l) async {
       await _pump(t, lang: l);
@@ -719,6 +794,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.store.plan!.periods.skip(1).map((p) => p.income).toSet(),
         {9000000});
+  });
+
+  testWidgets('eş maaşı eklenir, geldiğinde onaylanır', (tester) async {
+    _size(tester, const Size(390, 2400));
+    final app = await _smd(tester, 'en', pay: 'k1');
+    await _open(tester, const SetupScreen(editing: true));
+    await tester.tap(find.widgetWithText(ActionChip, "Partner's pay"));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+    await tester.enterText(inSheet(find.byType(TextField)).at(1), '45000');
+    await tester.tap(inSheet(find.text('Pick a date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(inSheet(find.text('Save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.incomes.single.amount, 4500000);
+    final account = app.store.plan!.accountNow;
+    await tester.tap(find.text('Yes, it arrived').first);
+    await tester.pumpAndSettle();
+    await tester.tap(inSheet(find.text('Yes, it arrived')));
+    await tester.pumpAndSettle();
+    expect(app.store.plan!.accountNow, account + 4500000);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(app.store.plan!.accountNow, account);
+  });
+
+  testWidgets('yedek al, sil, ilk ekrandan geri yükle', (tester) async {
+    _size(tester, const Size(390, 2400));
+    final files = _Files();
+    backupFiles = files;
+    final app = await _pump(tester);
+    final before = jsonEncode(app.store.data!.toJson());
+    await _open(tester, const SettingsScreen());
+    await tester.tap(find.text('Save a backup file'));
+    await tester.pumpAndSettle();
+    expect(files.name, 'Saldovero-2027-01-12.json');
+    await app.store.eraseAll();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    final again = await _pump(tester, withPlan: false);
+    final text = files.text;
+    files.text = 'x';
+    await tester.tap(find.text('Restore from a backup'));
+    await tester.pumpAndSettle();
+    expect(again.store.data, isNull);
+    files.text = text;
+    await tester.tap(find.text('Restore from a backup'));
+    await tester.pumpAndSettle();
+    expect(jsonEncode(again.store.data!.toJson()), before);
+    expect(find.text('I spent something'), findsOneWidget);
   });
 
   testWidgets('abone olmayan da ayarlara ulaşır', (tester) async {

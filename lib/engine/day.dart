@@ -53,6 +53,9 @@ class Day implements Comparable<Day> {
   /// Biçimlendirme ve takvim seçici için yerel tarih.
   DateTime toLocal([int hour = 0]) => DateTime(year, month, day, hour);
 
+  /// 0 pazar … 6 cumartesi (1970-01-01 perşembeydi).
+  int get weekday => (number + 4) % 7;
+
   Day addDays(int days) => Day._(number + days);
   int daysUntil(Day other) => other.number - number;
 

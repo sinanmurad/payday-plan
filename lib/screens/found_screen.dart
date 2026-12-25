@@ -92,7 +92,9 @@ class FoundScreen extends StatelessWidget {
     final unpaid = p.unpaidBills;
     final due = unpaid.isEmpty ? p.start : unpaid.first.date;
     final need = p.billsTotal + p.essentials;
-    final have = p.income + p.covered;
+    final have = p.extras.isEmpty
+        ? p.income + p.covered
+        : need - p.openGap;
     final ratio = need <= 0 ? 0.0 : (have / need).clamp(0.0, 1.0);
     final days = plan.today.daysUntil(due);
     return [

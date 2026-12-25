@@ -40,8 +40,9 @@ class PaydayScreen extends StatelessWidget {
                   DueBill(b, d),
           ],
           expectedPay: plan.input.payFor(plan.input.nextPay),
-          onSave: (v, paid, _, got) =>
-              store.confirmPayday(v, alreadyPaid: paid, received: got),
+          incomes: store.incomesDue,
+          onSave: (v, paid, _, got, arrived) => store.confirmPayday(v,
+              alreadyPaid: paid, received: got, arrived: arrived),
         ),
       ],
     );

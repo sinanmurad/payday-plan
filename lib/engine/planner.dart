@@ -16,6 +16,9 @@ import 'recurrence.dart';
 ///  6. Kart ödemeleri cards.dart kurallarıyla tahmin edilip fatura gibi gelir.
 ///  8. Birikim en sondadır: hiçbir zaman açık yaratmaz, açık varsa küçülür.
 ///  9. Aynı hesapta duran birikim harcanabilir sayılmaz.
+/// 11. Diğer gelirler (eş maaşı, ek iş) dönemin içinde gelir: kendi gününden
+///     önceki ödemelere sayılmaz, gelmeden harcanabilir olmaz. Günü geçip
+///     onaylanmayan gelir hiç yokmuş gibi hesaplanır.
 /// 10. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
 ///
 /// Bütün tutarlar para biriminin en küçük birimiyle (kuruş/cent) tamsayıdır.
@@ -48,6 +51,7 @@ class Bill {
   int get perYear => switch (due.repeat) {
         Repeat.weekly => amount * 52,
         Repeat.biweekly => amount * 26,
+        Repeat.fourweekly => amount * 13,
         Repeat.semimonthly => amount * 24,
         Repeat.monthly => amount * 12,
         Repeat.yearly => amount,
@@ -137,7 +141,13 @@ class PlanInput {
     this.saving = const [],
     this.pays = const {},
     this.raises = const {},
+    this.incomes = const [],
+    this.got = const {},
   });
+
+  /// Maaş dışındaki gelirler ve geldiği onaylananların anahtarları.
+  final List<Bill> incomes;
+  final Set<String> got;
 
   PlanInput _accepting(Day key) =>
       copyWith(accepted: {...accepted, key}.toList());
@@ -166,6 +176,8 @@ class PlanInput {
         saving: saving ?? this.saving,
         pays: pays,
         raises: raises,
+        incomes: incomes,
+        got: got,
       );
 
   /// [key] maaş gününde beklenen: o maaşa yazılan tutar, yoksa o güne kadarki
@@ -230,7 +242,17 @@ class Period {
     required this.bills,
     required this.essentials,
     int goal = 0,
-  }) : _goal = goal;
+    this.extras = const [],
+    int? early,
+  })  : _goal = goal,
+        _early = early;
+
+  /// Bu dönemin içinde gelecek diğer gelirler.
+  final List<DueBill> extras;
+
+  /// Bir gelirden hemen önce hesabın ineceği en düşük nokta; gelir yoksa null.
+  final int? _early;
+  int get extrasTotal => extras.fold(0, (sum, x) => sum + x.bill.amount);
 
   final int index;
   final int _goal;
@@ -248,7 +270,8 @@ class Period {
   final int essentials;
 
   int get billsTotal => bills.fold(0, (sum, b) => sum + b.bill.amount);
-  int get surplus => income - _debt - billsTotal - essentials;
+  int get surplus =>
+      income + extrasTotal - _debt - billsTotal - essentials;
 
   int _debt = 0;
   int _held = 0;
@@ -263,21 +286,45 @@ class Period {
   /// Bu dönemin açığına önceki dönemlerden gelen.
   int get covered => _covered;
 
-  int get gap => surplus < 0 ? -surplus : 0;
+  int get gap {
+    final early = _early == null ? surplus : _early - _debt;
+    final low = early < surplus ? early : surplus;
+    return low < 0 ? -low : 0;
+  }
+
+  /// Dönem sonunda da kapanmamış, sonraki maaşa taşınan.
+  int get _over => surplus + _covered < 0 ? -surplus - _covered : 0;
   int get openGap => gap > _covered ? gap - _covered : 0;
 
   /// Faturalardan ve sonrakiler için ayrılandan sonra kalan.
-  int get spare => (surplus > 0 ? surplus : 0) - _held;
+  int get spare {
+    final end = surplus + _covered;
+    return (end > 0 ? end : 0) - _held;
+  }
+
+  /// Bunun, henüz gelmemiş gelire dayanmayan kısmı.
+  int get room {
+    final early = _early == null ? spare : _early - _debt + _covered;
+    final least = early < spare ? early : spare;
+    return least > 0 ? least : 0;
+  }
 
   /// Bu maaştan birikime giden: istenen kadar, ama ancak para yetiyorsa.
-  int get saving => _goal < spare ? _goal : (spare > 0 ? spare : 0);
-  int get free => spare - saving;
+  int get saving => _goal < room ? _goal : room;
+  int get free => room - saving;
+
+  /// Bütün gelirler geldiğinde kalan; [free] ile farkı sonradan gelir.
+  int get left => spare - saving;
 
   /// Paranın yetmediği faturalar, vade sırasıyla.
   List<DueBill> get unpaidBills {
     var left = income - _debt - essentials + _covered;
     final result = <DueBill>[];
+    var i = 0;
     for (final b in bills) {
+      while (i < extras.length && extras[i].date <= b.date) {
+        left += extras[i++].bill.amount;
+      }
       left -= b.bill.amount;
       if (left < 0) result.add(b);
     }
@@ -341,7 +388,7 @@ class Plan {
   /// [p] sonuna kadar serbest para hiç harcanmazsa elde toplanan.
   int unspentBy(Period p) => periods
       .where((x) => x.index <= p.index)
-      .fold(0, (sum, x) => sum + x.free);
+      .fold(0, (sum, x) => sum + x.left);
 
   /// Son bakiyeden bugüne günlük giderlere gitmiş olması beklenen (henüz
   /// yazılmamış kısım).
@@ -401,7 +448,7 @@ class Plan {
     var debt = 0;
     for (final p in periods) {
       p._debt = debt;
-      debt = p.openGap;
+      debt = p._over;
     }
   }
 
@@ -456,6 +503,36 @@ class Plan {
       return list;
     }
 
+    // Yalnızca bugünden sonrakiler: günü geçen, onaylanınca bakiyeye girer.
+    List<DueBill> extrasIn(Day from, Day to) => [
+          for (final x in input.incomes)
+            for (final d in x.due.between(from > today ? from : today, to))
+              if ((x.last == null || d <= x.last!) &&
+                  !input.got.contains(DueBill.keyOf(x.id, d)))
+                DueBill(x, d),
+        ]..sort((a, b) {
+            final byDate = a.date.compareTo(b.date);
+            return byDate != 0 ? byDate : a.bill.id.compareTo(b.bill.id);
+          });
+
+    int? earlyOf(Day start, int income, List<DueBill> bills,
+        List<DueBill> extras, int spent) {
+      int? low;
+      var got = 0;
+      for (final x in extras) {
+        final cost = _essentials(input.essentialsPerWeek,
+                start.daysUntil(x.date), input.unit) -
+            spent;
+        var at = income + got - (cost > 0 ? cost : 0);
+        for (final b in bills) {
+          if (b.date < x.date) at -= b.bill.amount;
+        }
+        if (low == null || at < low) low = at;
+        got += x.bill.amount;
+      }
+      return low;
+    }
+
     final firstBudget = _essentials(
       input.essentialsPerWeek,
       input.asOf.daysUntil(dates.first),
@@ -464,34 +541,48 @@ class Plan {
     final essentialsLeft = firstBudget - input.spentEssentials;
     final firstBills = dueIn(input.asOf, dates.first);
 
+    final firstIncome = input.balance -
+        input.spentEssentials -
+        input.spentOther -
+        input.reserved;
+    final firstExtras = extrasIn(input.asOf, dates.first);
+
+    Period later(int i) {
+      final bills = dueIn(dates[i], dates[i + 1]);
+      final extras = extrasIn(dates[i], dates[i + 1]);
+      final income = input.payFor(keys[i]);
+      return Period._(
+        index: i + 1,
+        key: keys[i],
+        start: dates[i],
+        end: dates[i + 1],
+        income: income,
+        bills: bills,
+        extras: extras,
+        early: earlyOf(dates[i], income, bills, extras, 0),
+        essentials: _essentials(
+          input.essentialsPerWeek,
+          dates[i].daysUntil(dates[i + 1]),
+          input.unit,
+        ),
+        goal: input.saving.fold(0, (sum, s) => sum + s.at(i + 1)),
+      );
+    }
+
     final periods = <Period>[
       Period._(
         index: 0,
         key: input.asOf,
         start: input.asOf,
         end: dates.first,
-        income: input.balance -
-            input.spentEssentials -
-            input.spentOther -
-            input.reserved,
+        income: firstIncome,
+        extras: firstExtras,
+        early: earlyOf(input.asOf, firstIncome, firstBills, firstExtras,
+            input.spentEssentials),
         bills: firstBills,
         essentials: essentialsLeft > 0 ? essentialsLeft : 0,
       ),
-      for (var i = 0; i + 1 < dates.length; i++)
-        Period._(
-          index: i + 1,
-          key: keys[i],
-          start: dates[i],
-          end: dates[i + 1],
-          income: input.payFor(keys[i]),
-          bills: dueIn(dates[i], dates[i + 1]),
-          essentials: _essentials(
-            input.essentialsPerWeek,
-            dates[i].daysUntil(dates[i + 1]),
-            input.unit,
-          ),
-          goal: input.saving.fold(0, (sum, s) => sum + s.at(i + 1)),
-        ),
+      for (var i = 0; i + 1 < dates.length; i++) later(i),
     ];
 
     final plan = Plan._(
