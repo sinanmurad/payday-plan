@@ -15,7 +15,11 @@ class PageFrame extends StatelessWidget {
     this.gap = 20,
     this.top,
     this.bleed,
+    this.pinned = false,
   });
+
+  /// Alt kısımda yazı alanı var: klavye açılınca da yerinde kalır.
+  final bool pinned;
 
   /// Kenar boşluksuz, içeriğin altında.
   final Widget? bleed;
@@ -33,7 +37,7 @@ class PageFrame extends StatelessWidget {
     final dark = background.computeLuminance() < 0.3;
     // Küçük telefonda ya da büyük yazıda alttaki düğmeler sayfayla kayar.
     final media = MediaQuery.of(context);
-    final inline = media.size.height / media.textScaler.scale(1) < 560;
+    final inline = !pinned && media.size.height / media.textScaler.scale(1) < 560;
     final keyboardOpen = media.viewInsets.bottom > 0;
     final footer = Column(
       mainAxisSize: MainAxisSize.min,
@@ -81,7 +85,7 @@ class PageFrame extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!inline && !keyboardOpen && bottom.isNotEmpty)
+              if (!inline && (pinned || !keyboardOpen) && bottom.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
                   child: footer,

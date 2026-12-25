@@ -1253,6 +1253,31 @@ void main() {
     });
   }
 
+  for (final (size, scale) in [
+    (const Size(390, 844), 1.0),
+    (const Size(375, 667), 1.6),
+  ]) {
+    testWidgets('ekonomist: klavye açılınca kutu yerinde kalır $size', (t) async {
+      _size(t, size, scale);
+      final app = await _smd(t, 'tr', pay: 'k1');
+      await app.store.setEconomist(true);
+      await _open(t, const AskScreen());
+      await t.tap(find.byType(TextField));
+      await t.pump();
+      t.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await t.pumpAndSettle();
+      expect(t.testTextInput.isVisible, isTrue);
+      expect(
+          t.state<EditableTextState>(find.byType(EditableText)).widget.focusNode
+              .hasFocus,
+          isTrue);
+      expect(t.getBottomLeft(find.byType(TextField)).dy,
+          lessThanOrEqualTo(size.height - 300));
+      expect(t.takeException(), isNull);
+      if (scale == 1) await _shot(t, 'tr_64_klavye');
+    });
+  }
+
   testWidgets('ekonomist: boş ekran ve + satırından soru', (t) async {
     _size(t, const Size(390, 844));
     final app = await _smd(t, 'tr', pay: 'k1');

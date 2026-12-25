@@ -115,6 +115,7 @@ class _AskScreenState extends State<AskScreen> {
     if (store.data == null) return const SizedBox.shrink();
     if (store.economistOn != true) return _consent(context);
     return PageFrame(
+      pinned: true,
       top: const BackRow(),
       bottom: [
         TextField(
