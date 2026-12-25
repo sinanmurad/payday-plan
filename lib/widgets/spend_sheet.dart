@@ -5,6 +5,7 @@ import '../app_scope.dart';
 import '../engine/command.dart';
 import '../engine/ledger.dart';
 import '../engine/quick.dart';
+import '../screens/ask_screen.dart';
 import '../services/plan_store.dart';
 import '../theme.dart';
 import 'card_forms.dart';
@@ -40,6 +41,15 @@ class _SpendSheetState extends State<SpendSheet> {
   List<Command> get _commands => _asSpend
       ? const []
       : commandsFor(context, _amount.text);
+
+  /// Soru işareti var ya da yazı harcamaya da işe de benzemiyor.
+  bool get _asks {
+    final t = _amount.text.trim();
+    return RegExp(r'[?？؟]').hasMatch(t) ||
+        t.contains(RegExp(r'\p{L}', unicode: true)) &&
+            _value == null &&
+            _commands.isEmpty;
+  }
 
   void _changed() => setState(() {
         if (_amount.text.trim().isEmpty) _asSpend = false;
@@ -148,7 +158,7 @@ class _SpendSheetState extends State<SpendSheet> {
           label: l.spendTitle,
           child: TextField(
             controller: _amount,
-            maxLength: 60,
+            maxLength: 120,
             onTap: _beforeTyping,
             onChanged: (_) => _changed(),
             onSubmitted: (_) => _save(),
@@ -163,6 +173,21 @@ class _SpendSheetState extends State<SpendSheet> {
             ),
           ),
         ),
+        if (_asks && store.economistOn != false)
+          Panel(children: [
+            LookRow(
+              first: true,
+              look: Look.of(Icons.forum_rounded, Look.yellow),
+              title: l.ecoTitle,
+              below: _amount.text.trim(),
+              amount: '',
+              onTap: () {
+                final q = _amount.text;
+                _go((host) => Navigator.of(host).push(MaterialPageRoute<void>(
+                    builder: (_) => AskScreen(initial: q))));
+              },
+            ),
+          ]),
         if (empty) ...[
           Text(
             l.spendTalk,

@@ -25,7 +25,10 @@ import 'package:payday_plan/screens/settings_screen.dart';
 import 'package:payday_plan/screens/setup_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
 import 'package:payday_plan/widgets/scene.dart';
+import 'package:payday_plan/screens/ask_screen.dart';
+import 'package:payday_plan/widgets/command_rows.dart';
 import 'package:payday_plan/services/backup_files.dart';
+import 'package:payday_plan/services/economist_service.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/services/subscription_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,6 +86,7 @@ class _Files implements BackupFiles {
 
 class _App {
   _App(this.store, this.subscription, this.reminders);
+  final economist = FakeEconomist();
   final PlanStore store;
   final FakeSubscription subscription;
   final FakeReminders reminders;
@@ -137,6 +141,7 @@ Future<_App> _pump(
         store: store,
         subscription: app.subscription,
         reminders: app.reminders,
+        economist: app.economist,
         locale: Locale(lang),
         fontFallback: _fallback,
       ),
@@ -1213,6 +1218,63 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
   }
+
+  for (final lang in ['tr', 'ar', 'de']) {
+    testWidgets('ekonomist: izin, soru, öneri ($lang)', (t) async {
+      _size(t, const Size(390, 844));
+      final app = await _smd(t, lang, pay: 'k1');
+      final l = await AppLocalizations.delegate.load(Locale(lang));
+      app.economist.answer = const Answer(
+          'Bu ay açık veriyorsun. En büyük ödemen [B1]; önce onu öde.', [
+        {'kind': 'paid', 'item': 'B1', 'amount': null, 'day': null, 'name': null},
+        {'kind': 'remove', 'item': 'B99', 'amount': null, 'day': null, 'name': null},
+      ]);
+      await _open(t, const AskScreen(initial: 'Kirayı ne yapayım?'));
+      // İzin verilmeden hiçbir şey gitmez.
+      expect(find.text(l.ecoKeeps), findsOneWidget);
+      expect(app.economist.asked, isEmpty);
+      if (lang != 'de') await _shot(t, '${lang}_60_izin');
+      await t.tap(find.text(l.ecoAllow));
+      await t.pumpAndSettle();
+      expect(app.economist.asked, hasLength(1));
+      expect(app.store.economistOn, isTrue);
+      expect(find.textContaining('[B1]'), findsNothing);
+      expect(find.byType(CommandRows), findsOneWidget);
+      if (lang != 'de') await _shot(t, '${lang}_61_cevap');
+      // İkinci soru öncekini bağlam olarak taşır.
+      app.economist.error = AskFailed('x');
+      await t.enterText(find.byType(TextField), 'peki ya kart');
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      await t.pumpAndSettle();
+      expect(app.economist.asked.last.$3, hasLength(2));
+      expect(find.text(l.ecoFail), findsOneWidget);
+      await app.store.eraseAll();
+      expect(app.store.economistOn, isNull);
+    });
+  }
+
+  testWidgets('ekonomist: boş ekran ve + satırından soru', (t) async {
+    _size(t, const Size(390, 844));
+    final app = await _smd(t, 'tr', pay: 'k1');
+    await app.store.setEconomist(true);
+    await t.pumpAndSettle();
+    await _open(t, const AskScreen());
+    await _shot(t, 'tr_62_sor');
+    expect(find.text('Nereden kısabilirim?'), findsOneWidget);
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    app.economist.answer = const Answer('Tamam.');
+    await t.tap(find.byTooltip(
+        (await AppLocalizations.delegate.load(const Locale('tr'))).spentSomething));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'bu ay tatile gitsem olur mu?');
+    await t.pumpAndSettle();
+    await _shot(t, 'tr_63_arti_soru');
+    await t.tap(find.text('Ekonomistine sor').last);
+    await t.pumpAndSettle();
+    expect(app.economist.asked.single.$1, 'bu ay tatile gitsem olur mu?');
+    expect(find.text('Tamam.'), findsOneWidget);
+  });
 
   testWidgets('maaş günü: onay yeni dönemi açar', (tester) async {
     _size(tester, const Size(390, 844));

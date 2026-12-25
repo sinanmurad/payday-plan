@@ -31,9 +31,12 @@ abstract class SubscriptionService {
   Future<PurchaseOutcome> buy({bool yearly = false});
   Future<bool> restore();
   Future<void> refresh();
+
+  /// Etkin aboneliğin Apple imzalı belgesi; yoksa null.
+  Future<String?> proof();
 }
 
-/// Apple StoreKit 2. Aracı firma, hesap ve sunucu yok.
+/// Apple StoreKit 2. Aracı firma ve hesap yok.
 ///
 /// Yetki yalnızca Transaction.currentEntitlements'tan okunur: Apple'ın
 /// imzasını telefonda doğrulanmış, süresi geçmemiş ve iade edilmemiş
@@ -148,6 +151,21 @@ class StoreSubscription implements SubscriptionService {
       }
     } catch (e) {
       debugPrint('Subscription.refresh: $e');
+    }
+  }
+
+  @override
+  Future<String?> proof() async {
+    if (!_supported) return null;
+    try {
+      final active = await SK2Transaction.currentEntitlements();
+      return active
+          .where((t) => _ids.contains(t.productId))
+          .firstOrNull
+          ?.receiptData;
+    } catch (e) {
+      debugPrint('Subscription.proof: $e');
+      return null;
     }
   }
 

@@ -140,6 +140,7 @@ void main() {
             store: store,
             subscription: FakeSubscription(pro: pro),
             reminders: FakeReminders(),
+            economist: FakeEconomist(),
             locale: Locale(lang),
             fontFallback: _fallback,
           ),

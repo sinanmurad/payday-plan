@@ -6,6 +6,7 @@ import '../config.dart';
 import '../theme.dart';
 import '../widgets/backup.dart';
 import '../widgets/common.dart';
+import 'ask_screen.dart';
 import 'privacy_screen.dart';
 import 'setup_screen.dart';
 import 'subscribe_screen.dart';
@@ -58,6 +59,20 @@ class SettingsScreen extends StatelessWidget {
                 }
               },
             ),
+            if (scope.subscription.isPro.value == true)
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                title: Text(
+                  l.ecoSetting,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+                value: scope.store.economistOn ?? false,
+                // Açmak izin ekranından geçer.
+                onChanged: (on) => on
+                    ? push(const AskScreen())
+                    : scope.store.setEconomist(false),
+              ),
           ],
         ),
         Panel(

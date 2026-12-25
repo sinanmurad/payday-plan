@@ -11,6 +11,7 @@ import 'screens/found_screen.dart';
 import 'screens/shell_screen.dart';
 import 'screens/payday_screen.dart';
 import 'screens/setup_screen.dart';
+import 'services/economist_service.dart';
 import 'services/plan_store.dart';
 import 'services/reminder_service.dart';
 import 'services/subscription_service.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
       store: PlanStore(prefs),
       subscription: subscription,
       reminders: LocalReminders(),
+      economist: ServerEconomist(subscription),
     ),
   );
 }
@@ -37,6 +39,7 @@ class PaydayApp extends StatelessWidget {
     required this.store,
     required this.subscription,
     required this.reminders,
+    required this.economist,
     this.locale,
     this.fontFallback,
   });
@@ -44,6 +47,7 @@ class PaydayApp extends StatelessWidget {
   final PlanStore store;
   final SubscriptionService subscription;
   final ReminderService reminders;
+  final EconomistService economist;
 
   /// Yalnızca testler için; normalde telefonun dili kullanılır.
   final Locale? locale;
@@ -56,6 +60,7 @@ class PaydayApp extends StatelessWidget {
       store: store,
       subscription: subscription,
       reminders: reminders,
+      economist: economist,
       child: MaterialApp(
         onGenerateTitle: (context) => context.l10n.appTitle,
         debugShowCheckedModeBanner: false,

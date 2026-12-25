@@ -13,7 +13,7 @@ class PrivacyScreen extends StatelessWidget {
       top: const BackRow(),
       children: [
         Heading(l.privacy),
-        for (final p in [l.privacy1, l.privacy2, l.privacy3, l.privacy4, l.notAdvice])
+        for (final p in [l.privacy1, l.privacy5, l.privacy2, l.privacy3, l.privacy4, l.notAdvice])
           Text(p, style: const TextStyle(fontSize: 17, height: 1.5)),
       ],
     );

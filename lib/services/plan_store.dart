@@ -464,11 +464,13 @@ class PlanStore extends ChangeNotifier {
     // Son kayıt okunamazsa bir önceki sağlam kayıttan devam.
     _data = _load(_dataKey) ?? _load(_backupKey);
     _remindersOn = _prefs.getBool(_remindersKey);
+    _economistOn = _prefs.getBool(_economistKey);
   }
 
   static const _dataKey = 'plan_v1';
   static const _backupKey = 'plan_v1_prev';
   static const _remindersKey = 'reminders';
+  static const _economistKey = 'economist';
 
   /// Okunan veriyle plan gerçekten kurulabiliyor mu, onu da dener.
   PlanData? _load(String key) {
@@ -490,6 +492,10 @@ class PlanStore extends ChangeNotifier {
   /// null: henüz sorulmadı.
   bool? _remindersOn;
   bool? get remindersOn => _remindersOn;
+
+  /// Yapay zeka izni; null: henüz sorulmadı.
+  bool? _economistOn;
+  bool? get economistOn => _economistOn;
 
   Day get today => _today();
 
@@ -736,6 +742,16 @@ class PlanStore extends ChangeNotifier {
     notifyListeners();
     await _prefs.setBool(_remindersKey, on);
   }
+
+  Future<void> setEconomist(bool on) async {
+    _economistOn = on;
+    notifyListeners();
+    await _prefs.setBool(_economistKey, on);
+  }
+
+  /// Bu faturanın ödenecek bir günü var mı?
+  bool canPay(String billId) =>
+      [...billsAhead, ...plan!.upcomingBills].any((b) => b.bill.id == billId);
 
   /// Analiz için bütün veriler; borçlar bugünkü haliyle.
   Facts? get facts {
@@ -1416,10 +1432,12 @@ class PlanStore extends ChangeNotifier {
   Future<void> eraseAll() async {
     _data = null;
     _remindersOn = null;
+    _economistOn = null;
     notifyListeners();
     await _prefs.remove(_dataKey);
     await _prefs.remove(_backupKey);
     await _prefs.remove(_remindersKey);
+    await _prefs.remove(_economistKey);
   }
 
   static Map<String, int> _keepFrom(Map<String, int> paid, Day day) => {

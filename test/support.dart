@@ -4,6 +4,7 @@ import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/planner.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
+import 'package:payday_plan/services/economist_service.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/services/reminder_service.dart';
 import 'package:payday_plan/services/subscription_service.dart';
@@ -76,6 +77,26 @@ class FakeSubscription implements SubscriptionService {
 
   @override
   Future<bool> restore() async => isPro.value == true;
+  @override
+  Future<String?> proof() async => isPro.value == true ? 'a.b.c' : null;
+}
+
+class FakeEconomist implements EconomistService {
+  Answer answer = const Answer('');
+  Object? error;
+  final asked = <(String, Map<String, Object?>, List<Said>)>[];
+
+  @override
+  Future<Answer> ask({
+    required String question,
+    required String lang,
+    required Map<String, Object?> facts,
+    List<Said> past = const [],
+  }) async {
+    asked.add((question, facts, past));
+    if (error != null) throw error!;
+    return answer;
+  }
 }
 
 class FakeReminders implements ReminderService {

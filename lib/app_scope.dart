@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'engine/day.dart';
 import 'engine/money.dart';
 import 'l10n/app_localizations.dart';
+import 'services/economist_service.dart';
 import 'services/plan_store.dart';
 import 'services/reminder_service.dart';
 import 'services/subscription_service.dart';
@@ -15,11 +16,13 @@ class AppScope extends InheritedNotifier<PlanStore> {
     required PlanStore store,
     required this.subscription,
     required this.reminders,
+    required this.economist,
     required super.child,
   }) : super(notifier: store);
 
   final SubscriptionService subscription;
   final ReminderService reminders;
+  final EconomistService economist;
 
   PlanStore get store => notifier!;
 
