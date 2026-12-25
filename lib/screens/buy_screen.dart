@@ -229,8 +229,11 @@ class _Answer extends StatelessWidget {
           heightFactor: part,
           alignment: Alignment.bottomCenter,
           child: Container(
-            color: color,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            padding: const EdgeInsets.fromLTRB(14, 10, 12, 0),
             alignment: AlignmentDirectional.topStart,
             child: FittedBox(
               fit: BoxFit.scaleDown,

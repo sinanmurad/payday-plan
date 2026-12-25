@@ -261,6 +261,10 @@ class _Trail extends StatelessWidget {
   final double inset;
   final Widget? back;
 
+  static const _shade = [
+    Shadow(color: Color(0x8C0B2F3A), blurRadius: 6, offset: Offset(0, 1)),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -296,11 +300,10 @@ class _Trail extends StatelessWidget {
                   final (title, lines) =
                       _stepText(context, s, current: i == now);
                   final high = i == n - 1;
-                  final ink = high ? AppColors.ink : Colors.white;
                   final label = Semantics(
                     container: true,
                     child: Column(
-                      crossAxisAlignment: right != rtl
+                      crossAxisAlignment: right
                           ? CrossAxisAlignment.start
                           : CrossAxisAlignment.end,
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -309,27 +312,29 @@ class _Trail extends StatelessWidget {
                           title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          textAlign: right != rtl
+                          textAlign: right
                               ? TextAlign.start
                               : TextAlign.end,
                           style: TextStyle(
                               fontSize: 17,
                               height: 1.2,
                               fontWeight: FontWeight.w800,
-                              color: ink),
+                              color: Colors.white,
+                              shadows: _shade),
                         ),
                         Text(
                           lines.join(' · '),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          textAlign: right != rtl
+                          textAlign: right
                               ? TextAlign.start
                               : TextAlign.end,
                           style: TextStyle(
                               fontSize: 14.5,
                               height: 1.3,
                               fontWeight: FontWeight.w600,
-                              color: ink),
+                              color: Colors.white,
+                              shadows: _shade),
                         ),
                       ],
                     ),
@@ -480,12 +485,14 @@ class _TrailPaint extends CustomPainter {
           Paint()..color = const Color(0x400B2F3A));
       canvas.drawCircle(
           p, r, Paint()..color = done || here ? gold : const Color(0xFFE9E6EC));
+      // Çizim aynalansa da onay işareti düz kalır.
+      final side = rtl ? -1.0 : 1.0;
       if (done) {
         canvas.drawPath(
           Path()
-            ..moveTo(p.dx - 8, p.dy)
-            ..lineTo(p.dx - 2, p.dy + 6)
-            ..lineTo(p.dx + 9, p.dy - 6),
+            ..moveTo(p.dx - 8 * side, p.dy)
+            ..lineTo(p.dx - 2 * side, p.dy + 6)
+            ..lineTo(p.dx + 9 * side, p.dy - 6),
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 3.5

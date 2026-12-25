@@ -113,3 +113,14 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] TestFlight build'i GitHub'dan (`testflight` dalı)
 - [ ] Üç soruluk kurulum, ana ekran widget'ı, yeni renkte uygulama simgesi
 - [ ] Mağaza görselleri yeni tasarımla yenilenecek
+
+## Dolu tasarım (25 Aralık 2026 akşamı, smd onayladı)
+- [x] Alt menü geri: Bugün, Takvim, +, Analiz, Yolum
+- [x] Bugün: saate göre gökyüzü, fatura simgeleri, para yetmeyince fırtına
+- [x] Kartlar gerçek kart gibi, son 7 gün, üç hızlı düğme
+- [x] Takvim: ay görünümü, payını aşan günler, seçilen günün ödemeleri
+- [x] Analiz: ay boyunca biriken katmanlar; Yolum: dağ patikası
+- [x] Harcama: yazı + tuş takımı; ₺ işareti bütün kalınlıklarda
+- [ ] smd gerçek ekranı onaylayınca TestFlight (GitHub)
+- [ ] Yapay zeka ekonomist: smd kararı bekleniyor (veri izni, Groq anahtarı, sunucu)
+- [ ] Üç soruluk kurulum, widget, yeni simge, mağaza görselleri
