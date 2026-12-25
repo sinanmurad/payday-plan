@@ -7,22 +7,34 @@
 name: TestFlight
 on:
   push:
-    branches: [testflight]
+    branches: [testflight, key-check]
 permissions:
   contents: read
 concurrency:
   group: testflight
 jobs:
+  # Önce ucuz kontrol: anahtar çalışıyor mu? (Mac dakikası harcamaz)
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      team: ${{ steps.k.outputs.team }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q cryptography
+      - id: k
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 tool/store/key_check.py
+
   ios:
+    needs: key
+    if: github.ref_name == 'testflight'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - name: Secrets are set
-        env:
-          A: ${{ secrets.ASC_KEY_ID }}
-          B: ${{ secrets.ASC_ISSUER_ID }}
-          C: ${{ secrets.ASC_KEY_P8 }}
-        run: '[ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ] || { echo "Anahtar eksik"; exit 1; }'
       - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
@@ -41,6 +53,7 @@ jobs:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
           KEY: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ needs.key.outputs.team }}
         run: |
           umask 077
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
@@ -56,6 +69,7 @@ jobs:
           <key>testFlightInternalTestingOnly</key><false/>
           </dict></plist>
           P
+          sed -i '' "s/>TEAM</>$TEAM</" "$RUNNER_TEMP/export.plist"
           xcodebuild -exportArchive -archivePath build/Saldovero.xcarchive \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath build/export \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
