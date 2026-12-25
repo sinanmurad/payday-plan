@@ -8,10 +8,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:payday_plan/engine/day.dart';
+import 'package:payday_plan/engine/cards.dart';
 import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
 import 'package:payday_plan/main.dart';
+import 'package:payday_plan/screens/analysis_screen.dart';
 import 'package:payday_plan/screens/buy_screen.dart';
 import 'package:payday_plan/screens/fix_screen.dart';
 import 'package:payday_plan/screens/history_screen.dart';
@@ -169,6 +171,16 @@ Future<_App> _rich(WidgetTester t, String lang,
   return app;
 }
 
+/// smd'nin denemesindeki gerçek rakamlar: 25 Aralık 2026, maaş 80.000.
+Future<_App> _smd(WidgetTester t, String lang, {String? pay}) async {
+  final app = await _pump(t, lang: lang);
+  final s = app.store;
+  final l = await AppLocalizations.delegate.load(Locale(lang));
+  await saveSmd(s, currency: _currency[lang]!, card: l.debtCard, pay: pay);
+  await t.pumpAndSettle();
+  return app;
+}
+
 Future<void> _shot(WidgetTester tester, String name) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(const ValueKey('shot')),
@@ -238,6 +250,46 @@ void main() {
     '19_plan_dolu': (t, l) async {
       await _rich(t, l);
       await _open(t, const PlanScreen(tab: true));
+    },
+    '20_soru': (t, l) => _smd(t, l),
+    '21_kartli': (t, l) => _smd(t, l, pay: 'k1'),
+    '22_analiz_acik': (t, l) async {
+      await _smd(t, l, pay: Living.cash);
+      await _open(t, const AnalysisScreen());
+    },
+    '23_analiz_kart': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      await _open(t, const AnalysisScreen());
+    },
+    '24_analiz_iyi': (t, l) async {
+      await _rich(t, l);
+      await _open(t, const AnalysisScreen());
+    },
+    '25_kurulum_kart': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      await _open(t, const SetupScreen(editing: true));
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pumpAndSettle();
+    },
+    '26_kart_formu': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      final c = app.store.data!.cards.first;
+      await app.store.saveCard(CreditCard(
+          id: c.id, name: c.name, statement: 6000000,
+          statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
+          part: 1500000, rateBps: 4800));
+      await _open(t, const PathScreen());
+      final row = find.textContaining(c.name).last;
+      await t.scrollUntilVisible(row, 300,
+          scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+      await t.tap(row);
+      await t.pumpAndSettle();
+    },
+    '27_harcama_kart': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      await t.tap(find.byIcon(Icons.remove_rounded));
+      await t.pumpAndSettle();
     },
     '12_settings': (t, l) async {
       await _pump(t, lang: l);
@@ -513,6 +565,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your next paychecks'), findsOneWidget);
     expect(find.textContaining('Visa'), findsWidgets);
+  });
+
+  testWidgets('neyle ödüyorsun: iki dokunuşta çift sayım kalkar',
+      (tester) async {
+    _size(tester, const Size(390, 1400));
+    final app = await _smd(tester, 'en');
+    expect(find.text('How do you pay for everyday costs?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Credit card'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Credit card').last);
+    await tester.pumpAndSettle();
+    expect(app.store.data!.cards.length, 2);
+    expect(app.store.data!.living.every((x) => x.pay == 'k1'), isTrue);
+    expect(app.store.plan!.current.essentials, 0);
+    expect(app.store.plan!.safeToSpend, 3000000);
+    // Kartla harcama bugünkü rakamı değiştirmez.
+    await tester.tap(find.text('I spent something'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '500');
+    await tester.pump();
+    await tester.tap(find.descendant(
+        of: find.byType(BottomSheet), matching: find.text('Credit card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.spends.single.card, 'k1');
+    expect(app.store.plan!.safeToSpend, 3000000);
+  });
+
+  testWidgets('kurulum: neyle ödediği sorulmadan kaydedilmez',
+      (tester) async {
+    _size(tester, const Size(390, 2400));
+    final app = await _smd(tester, 'en');
+    await _open(tester, const SetupScreen(editing: true));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupScreen), findsOneWidget);
+    await tester.tap(find.text('Cash or debit card').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.living.every((x) => x.pay == Living.cash), isTrue);
   });
 
   testWidgets('abone olmayan da ayarlara ulaşır', (tester) async {

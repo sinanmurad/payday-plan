@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../engine/cards.dart';
 import '../engine/day.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
@@ -8,6 +9,7 @@ import '../engine/planner.dart';
 import '../engine/recurrence.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import '../widgets/card_forms.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 import '../widgets/labels.dart';
@@ -52,6 +54,7 @@ class _SetupScreenState extends State<SetupScreen> {
   Day? _nextPay;
   int? _secondDay;
   List<Bill> _bills = [];
+  List<CreditCard> _cards = [];
   String _currency = 'USD';
   /// Kullanıcı maaş günü, sıklık ya da ikinci güne dokundu mu?
   bool _payChanged = false;
@@ -84,6 +87,7 @@ class _SetupScreenState extends State<SetupScreen> {
     _nextPay = plan.nextPayday > store.today ? plan.nextPayday : null;
     _payChanged = _nextPay == null;
     _bills = [...d.bills];
+    _cards = [...d.cards];
   }
 
   @override
@@ -120,13 +124,9 @@ class _SetupScreenState extends State<SetupScreen> {
       _bills = [
         for (final b in _bills)
           if (b.amount * to ~/ from > 0)
-            Bill(
-              id: b.id,
-              name: b.name,
-              amount: b.amount * to ~/ from,
-              due: b.due,
-            ),
+            b.copyWith(amount: b.amount * to ~/ from),
       ];
+      _cards = [for (final c in _cards) c.scaled(to, from)];
       _living = [
         for (final x in _living)
           if (x.amount * to >= from) x.scaled(to, from),
@@ -192,10 +192,17 @@ class _SetupScreenState extends State<SetupScreen> {
         initialName: name,
         money: _money,
         today: _today,
+        cards: _cards,
       ),
     );
     if (result == null || !mounted) return;
     setState(() {
+      if (result.toCard) {
+        _bills.removeWhere((b) => b.id == bill?.id);
+        _cards.add(cardFromBill(
+            result.bill!, _today, defaultCloseDays(_currency)));
+        return;
+      }
       final saved = result.bill;
       final i = bill == null ? -1 : _bills.indexWhere((b) => b.id == bill.id);
       if (saved == null) {
@@ -208,10 +215,93 @@ class _SetupScreenState extends State<SetupScreen> {
     });
   }
 
+  Future<CreditCard?> _editCard([CreditCard? card]) async {
+    final result = await showFormSheet<FormResult<CreditCard>>(
+      context,
+      CardSheet(
+        money: _money,
+        today: _today,
+        currency: _currency,
+        card: card,
+        load: card == null
+            ? null
+            : CardLoad(
+                card: card.id,
+                living: _living,
+                bills: _bills,
+                spends: AppScope.read(context).store.data?.spends ?? const [],
+                unit: _money.unit),
+      ),
+    );
+    if (result == null || !mounted) return null;
+    final saved = result.value;
+    setState(() {
+      final i = _cards.indexWhere((c) => c.id == card?.id);
+      if (saved == null) {
+        if (i >= 0) _cards.removeAt(i);
+        _living = [
+          for (final x in _living)
+            x.pay == card?.id ? x.copyWith(pay: () => null) : x,
+        ];
+        _bills = [
+          for (final b in _bills)
+            b.pay == card?.id ? b.copyWith(pay: () => null) : b,
+        ];
+      } else if (i >= 0) {
+        _cards[i] = saved;
+      } else {
+        _cards.add(saved);
+      }
+    });
+    return saved;
+  }
+
+  bool get _payMissing => _living.any((x) => x.pay == null);
+
+  /// Bütün giderler aynı yoldan ödeniyorsa o yol.
+  String? get _commonPay {
+    if (_living.isEmpty) return null;
+    final first = _living.first.pay;
+    return _living.every((x) => x.pay == first) ? first : null;
+  }
+
+  /// "Neyle ödüyorsun?": cevap bütün günlük giderlere yazılır.
+  Future<void> _payAll(String pay) async {
+    if (pay == PayChoice.newCard) {
+      final likely = likelyCards(_bills);
+      final id = await chooseCard(context,
+          cards: const [], likely: [for (final b in likely) (b.id, b.name)]);
+      if (id == null || !mounted) return;
+      if (id.isEmpty) {
+        final card = await _editCard();
+        if (card == null || !mounted) return;
+        pay = card.id;
+      } else {
+        pay = id;
+        setState(() {
+          _bills.removeWhere(likely.contains);
+          _cards.addAll([
+            for (final b in likely)
+              cardFromBill(b, _today, defaultCloseDays(_currency)),
+          ]);
+        });
+      }
+    }
+    setState(() => _living = [
+          for (final x in _living) x.copyWith(pay: () => pay),
+        ]);
+  }
+
   Future<void> _editLiving({Living? item, Cat cat = Cat.other}) async {
     final result = await showFormSheet<FormResult<Living>>(
       context,
-      LivingSheet(money: _money, item: item, cat: cat),
+      LivingSheet(
+        money: _money,
+        item: item,
+        cat: cat,
+        cards: _cards,
+        pay: _living.lastOrNull?.pay,
+      ),
     );
     if (result == null || !mounted) return;
     setState(() {
@@ -237,6 +327,13 @@ class _SetupScreenState extends State<SetupScreen> {
     final balance = _balanceValue;
     final paycheck = _paycheckValue;
     final next = _nextPay;
+    if (balance != null &&
+        paycheck != null &&
+        next != null &&
+        _payMissing) {
+      showNote(context, context.l10n.payHow);
+      return;
+    }
     if (balance == null ||
         paycheck == null ||
         next == null ||
@@ -261,6 +358,7 @@ class _SetupScreenState extends State<SetupScreen> {
               ),
           living: _living,
           bills: _bills,
+          cards: _cards,
         );
     _saving = false;
     if (widget.editing) navigator.popUntil((r) => r.isFirst);
@@ -373,7 +471,8 @@ class _SetupScreenState extends State<SetupScreen> {
                   for (final (i, x) in _living.indexed)
                     AmountRow(
                       first: i == 0,
-                      label: '${livingName(l, x)} · ${everyLabel(l, x.every)}',
+                      label: '${livingName(l, x)} · ${everyLabel(l, x.every)}'
+                          '${_cards.any((c) => c.id == x.pay) ? ' · ${payLabel(l, _cards, x.pay!)}' : ''}',
                       amount: m.format(x.amount),
                       onTap: () => _editLiving(item: x),
                     ),
@@ -398,8 +497,63 @@ class _SetupScreenState extends State<SetupScreen> {
                     ),
               ],
             ),
+            if (_living.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                l.payHow,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: _tried && _payMissing ? AppColors.warnText : null,
+                ),
+              ),
+              PayChoice(
+                cards: _cards,
+                selected: _commonPay,
+                onPick: _payAll,
+                offerNew: true,
+              ),
+              Text(
+                l.payHowHint,
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.4,
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
           ],
         ),
+        if (_cards.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Heading(l.cardsTitle, size: 20)),
+                  TextButton(
+                    onPressed: () => _editCard(),
+                    child: Text(l.addCard),
+                  ),
+                ],
+              ),
+              Panel(
+                children: [
+                  for (final (i, c) in _cards.indexed)
+                    AmountRow(
+                      first: i == 0,
+                      label: context.pair(
+                        c.name,
+                        dates.short(c.nextDue(today) ?? c.statementDue),
+                      ),
+                      amount: m.format(c.statement),
+                      onTap: () => _editCard(c),
+                    ),
+                ],
+              ),
+            ],
+          ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 6,
@@ -442,6 +596,12 @@ class _SetupScreenState extends State<SetupScreen> {
             Wrap(
               spacing: 8,
               children: [
+                if (_cards.isEmpty)
+                  ActionChip(
+                    avatar: const Icon(Icons.credit_card_rounded, size: 18),
+                    label: Text(l.debtCard),
+                    onPressed: () => _editCard(),
+                  ),
                 for (final name in [
                   l.billRent,
                   l.billPhone,
@@ -469,7 +629,8 @@ class _SetupScreenState extends State<SetupScreen> {
 Day? nextDue(Bill bill, Day today) => bill.due.firstAfter(today.addDays(-1));
 
 class _BillResult {
-  const _BillResult(this.bill);
+  const _BillResult(this.bill, {this.toCard = false});
+  final bool toCard;
 
   /// null: silindi.
   final Bill? bill;
@@ -481,8 +642,10 @@ class _BillSheet extends StatefulWidget {
     required this.initialName,
     required this.money,
     required this.today,
+    required this.cards,
   });
 
+  final List<CreditCard> cards;
   final Bill? bill;
   final String? initialName;
   final Money money;
@@ -503,6 +666,7 @@ class _BillSheetState extends State<_BillSheet> {
   late Day? _date =
       widget.bill == null ? null : nextDue(widget.bill!, widget.today);
   late final Day? _originalDate = _date;
+  late String? _pay = widget.bill?.pay;
   bool _tried = false;
 
   @override
@@ -517,7 +681,7 @@ class _BillSheetState extends State<_BillSheet> {
     return v != null && v > 0 ? v : null;
   }
 
-  void _save() {
+  void _save({bool toCard = false}) {
     setState(() => _tried = true);
     final name = _name.text.trim();
     final amount = _value;
@@ -536,7 +700,10 @@ class _BillSheetState extends State<_BillSheet> {
           name: name,
           amount: amount,
           due: due,
+          last: old?.last,
+          pay: toCard || _pay == Living.cash ? null : _pay,
         ),
+        toCard: toCard,
       ),
     );
   }
@@ -606,6 +773,19 @@ class _BillSheetState extends State<_BillSheet> {
             if (r != null && mounted) setState(() => _repeat = r);
           },
         ),
+        if (widget.cards.isNotEmpty)
+          PayChoice(
+            cards: widget.cards,
+            selected: _pay ?? Living.cash,
+            onPick: (p) => setState(() => _pay = p),
+          ),
+        // Kart ödemesi sıradan fatura değildir: ekstre ve giderler içindedir.
+        if (_repeat == Repeat.monthly && looksLikeCard(_name.text))
+          OutlinedButton.icon(
+            onPressed: () => _save(toCard: true),
+            icon: const Icon(Icons.credit_card_rounded),
+            label: Text(l.isCard, textAlign: TextAlign.center),
+          ),
         FilledButton(onPressed: _save, child: Text(l.save)),
         if (widget.bill != null)
           TextButton(

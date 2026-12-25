@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
+import '../engine/cards.dart';
 import '../engine/day.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
@@ -9,6 +10,7 @@ import '../engine/recurrence.dart';
 import '../screens/setup_screen.dart' show pickDay;
 import '../theme.dart';
 import 'balance_form.dart';
+import 'card_forms.dart';
 import 'common.dart';
 import 'labels.dart';
 
@@ -100,14 +102,38 @@ const spendCats = [
 
 // ---------------------------------------------------------- Günlük gider
 
+/// Tek bir gideri, kurulum ekranına dönmeden değiştirir.
+Future<void> editLiving(BuildContext context, Living item) async {
+  final store = AppScope.read(context).store;
+  final result = await showFormSheet<FormResult<Living>>(
+    context,
+    LivingSheet(
+      money: context.money(store.data!.currency),
+      item: item,
+      cards: store.data!.cards,
+    ),
+  );
+  if (result == null) return;
+  final value = result.value;
+  await (value == null
+      ? store.removeLiving(item.id)
+      : store.saveLiving(value));
+}
+
 class LivingSheet extends StatefulWidget {
   const LivingSheet({
     super.key,
     required this.money,
     this.item,
     this.cat = Cat.other,
+    this.cards = const [],
+    this.pay,
   });
 
+  final List<CreditCard> cards;
+
+  /// Yeni gider için öneri: öbür giderlerle aynı.
+  final String? pay;
   final Money money;
   final Living? item;
   final Cat cat;
@@ -122,6 +148,7 @@ class _LivingSheetState extends State<LivingSheet> {
     text: widget.item == null ? '' : widget.money.toField(widget.item!.amount),
   );
   late Cat _cat = widget.item?.cat ?? widget.cat;
+  late String? _pay = widget.item == null ? widget.pay : widget.item!.pay;
   late Every _every = widget.item?.every ??
       switch (widget.cat) {
         Cat.food => Every.week,
@@ -152,6 +179,7 @@ class _LivingSheetState extends State<LivingSheet> {
       cat: _cat,
       amount: amount,
       every: _every,
+      pay: _pay,
     )));
   }
 
@@ -180,6 +208,12 @@ class _LivingSheetState extends State<LivingSheet> {
           label: (e) => everyLabel(l, e),
           onPick: (e) => setState(() => _every = e),
         ),
+        if (widget.cards.isNotEmpty)
+          PayChoice(
+            cards: widget.cards,
+            selected: _pay,
+            onPick: (p) => setState(() => _pay = p),
+          ),
         Choices<Cat>(
           options: spendCats,
           selected: _cat,

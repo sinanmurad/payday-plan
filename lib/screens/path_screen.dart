@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
+import '../engine/economist.dart';
 import '../engine/ledger.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
+import 'analysis_screen.dart';
 import 'fix_screen.dart';
 
 /// Yol: şimdi neredesin, sıradaki adım ne, ne zaman biter.
@@ -26,8 +28,11 @@ class PathScreen extends StatelessWidget {
     final now = steps.indexWhere((s) => !s.done);
     // İlk öneri zaten Bugün ekranında; açık ise ilk adımın düğmesi gösterir.
     final tips = tipsFor(facts)
-        .where((t) => t.kind != TipKind.gap && t.kind != TipKind.stale)
+        .where((t) => !const {
+              TipKind.gap, TipKind.stale, TipKind.deficit, //
+            }.contains(t.kind))
         .toList();
+    final (health, healthBody) = healthText(context, reportFor(facts));
     const gap8 = 8.0;
 
     return PageFrame(
@@ -48,6 +53,12 @@ class PathScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        NoteCard(
+          title: health,
+          body: healthBody,
+          action: l.seeAnalysis,
+          onAction: () => openAnalysis(context),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,6 +81,7 @@ class PathScreen extends StatelessWidget {
               for (final t in tips) TipCard(t),
             ],
           ),
+        const CardList(),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: gap8,

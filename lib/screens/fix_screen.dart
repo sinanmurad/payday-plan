@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/day.dart';
+import '../engine/economist.dart';
 import '../engine/planner.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/tip_card.dart';
+import 'analysis_screen.dart';
 import 'home_screen.dart';
 
 /// Açığı kapatma: hangi maaştan ne kadar ayrılacak, geriye ne kalacak.
@@ -49,6 +52,7 @@ class FixScreen extends StatelessWidget {
       );
     }
 
+    final report = reportFor(store.facts!);
     final held = plan.acceptedSteps[target] ?? const <HoldStep>[];
     final accepted = held.isNotEmpty;
     final fix = plan.fixFor(period);
@@ -114,6 +118,14 @@ class FixScreen extends StatelessWidget {
             color: AppColors.muted,
           ),
         ),
+        // Her ay açık varsa ayırmak yalnızca erteler; asıl çözüm analizde.
+        if (report.health == Health.deficit)
+          NoteCard(
+            title: l.anDeficit(m.format(-report.month.left)),
+            body: l.anDeficitBody,
+            action: l.seeAnalysis,
+            onAction: () => openAnalysis(context),
+          ),
         for (final s in steps)
           Panel(
             children: [

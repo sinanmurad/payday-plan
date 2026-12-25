@@ -27,13 +27,21 @@ class Living {
     required this.cat,
     required this.amount,
     required this.every,
+    this.pay,
   });
+
+  /// [pay] değeri: hesaptan (nakit ya da banka kartı).
+  static const cash = '';
 
   final String id;
   final String name;
   final Cat cat;
   final int amount;
   final Every every;
+
+  /// Neyle ödeniyor: null henüz sorulmadı, [cash] hesaptan, yoksa kartın
+  /// kimliği.
+  final String? pay;
 
   /// Yıllık tutar (365 gün, 12 ay).
   int get perYear => switch (every) {
@@ -49,8 +57,15 @@ class Living {
         Every.month => (amount * 84 + 364) ~/ 365,
       };
 
-  Living scaled(int to, int from) => Living(
-      id: id, name: name, cat: cat, amount: amount * to ~/ from, every: every);
+  Living copyWith({int? amount, String? Function()? pay}) => Living(
+      id: id,
+      name: name,
+      cat: cat,
+      amount: amount ?? this.amount,
+      every: every,
+      pay: pay == null ? this.pay : pay());
+
+  Living scaled(int to, int from) => copyWith(amount: amount * to ~/ from);
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -58,6 +73,7 @@ class Living {
         'cat': cat.name,
         'amount': amount,
         'every': every.name,
+        if (pay != null) 'pay': pay,
       };
 
   static Living? tryParse(Object? j) {
@@ -70,6 +86,7 @@ class Living {
       cat: Cat.parse(j['cat']),
       amount: j['amount'] as int,
       every: every,
+      pay: j['pay'] is String ? j['pay'] as String : null,
     );
   }
 }
@@ -274,6 +291,7 @@ class Spend {
     required this.cat,
     this.living = false,
     this.auto = false,
+    this.card,
   });
 
   final int id;
@@ -287,9 +305,12 @@ class Spend {
   /// Bakiye kontrolünde uygulama buldu; kullanıcı yazmadı.
   final bool auto;
 
+  /// Kredi kartıyla yapıldıysa kartın kimliği; hesaptan o gün para çıkmaz.
+  final String? card;
+
   Spend scaled(int to, int from) => Spend(
       id: id, day: day, amount: amount * to ~/ from, cat: cat, //
-      living: living, auto: auto);
+      living: living, auto: auto, card: card);
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -298,6 +319,7 @@ class Spend {
         'cat': cat.name,
         if (living) 'living': true,
         if (auto) 'auto': true,
+        if (card != null) 'card': card,
       };
 
   static Spend? tryParse(Object? j) {
@@ -311,6 +333,7 @@ class Spend {
       cat: Cat.parse(j['cat']),
       living: j['living'] == true,
       auto: j['auto'] == true,
+      card: j['card'] is String ? j['card'] as String : null,
     );
   }
 }

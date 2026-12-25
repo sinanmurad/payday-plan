@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
+import '../engine/cards.dart';
 import '../engine/ledger.dart';
 import '../theme.dart';
+import '../widgets/card_forms.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 
@@ -23,6 +25,7 @@ class _BuyScreenState extends State<BuyScreen> {
   final _amount = TextEditingController();
   final _name = TextEditingController();
   late int _parts = widget.parts;
+  String _pay = Living.cash;
   bool _filled = false;
 
   @override
@@ -41,13 +44,17 @@ class _BuyScreenState extends State<BuyScreen> {
     super.dispose();
   }
 
-  Future<void> _add(int amount) async {
+  Future<void> _add(int amount, CreditCard? card) async {
     final l = context.l10n;
     final m = context.planMoney;
     final store = AppScope.read(context).store;
     final before = store.data!;
     final name = _name.text.trim();
-    if (_parts == 1) {
+    final day = card?.dueFor(store.today);
+    if (card != null) {
+      await store.spend(amount,
+          essentials: false, card: card.id, parts: _parts);
+    } else if (_parts == 1) {
       await store.spend(amount, essentials: false);
     } else {
       final bill = instalmentBill(amount, _parts, store.today);
@@ -63,7 +70,11 @@ class _BuyScreenState extends State<BuyScreen> {
     if (!mounted) return;
     showNote(
       context,
-      _parts == 1 ? l.takenOff(m.format(amount)) : l.addedToPlan,
+      day != null && _parts == 1
+          ? l.onCard(m.format(amount), context.dates.short(day))
+          : _parts == 1
+              ? l.takenOff(m.format(amount))
+              : l.addedToPlan,
       action: l.undo,
       onAction: () => store.restore(before),
     );
@@ -74,8 +85,11 @@ class _BuyScreenState extends State<BuyScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final m = context.planMoney;
-    final plan = AppScope.of(context).store.plan;
+    final store = AppScope.of(context).store;
+    final plan = store.plan;
     if (plan == null) return const SizedBox.shrink();
+    final cards = store.data!.cards;
+    final card = cards.where((c) => c.id == _pay).firstOrNull;
     final v = m.parse(_amount.text);
     final amount = v != null && v > 0 ? v : null;
     return PageFrame(
@@ -83,7 +97,7 @@ class _BuyScreenState extends State<BuyScreen> {
       bottom: [
         if (amount != null)
           OutlinedButton(
-            onPressed: () => _add(amount),
+            onPressed: () => _add(amount, card),
             child: Text(l.buyAdd, textAlign: TextAlign.center),
           ),
       ],
@@ -102,21 +116,32 @@ class _BuyScreenState extends State<BuyScreen> {
           label: (n) => n == 1 ? l.buyNow : '$n×',
           onPick: (n) => setState(() => _parts = n),
         ),
-        if (_parts > 1)
+        if (cards.isNotEmpty)
+          PayChoice(
+            cards: cards,
+            selected: card?.id ?? Living.cash,
+            onPick: (p) => setState(() => _pay = p),
+          ),
+        if (_parts > 1 && card == null)
           NameField(
             controller: _name,
             hint: l.debtInstalment,
             onChanged: (_) {},
           ),
-        if (amount != null) _Answer(checkBuy(plan, amount, parts: _parts)),
+        if (amount != null) 
+          _Answer(checkBuy(plan, amount, parts: _parts, card: card),
+              card: card != null),
       ],
     );
   }
 }
 
 class _Answer extends StatelessWidget {
-  const _Answer(this.a);
+  const _Answer(this.a, {required this.card});
   final BuyAnswer a;
+
+  /// Kredi kartıyla alınıyor: bugünkü para değişmez.
+  final bool card;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +159,9 @@ class _Answer extends StatelessWidget {
                 d.short(unpaid.first.date)),
       if (!no)
         l.buyDaily(m.formatFloor(a.before), m.formatFloor(a.after)),
-      if (a.days > 0) l.buyDays('${a.days}'),
+      if (card)
+        l.cardNotFree
+      else if (a.days > 0) l.buyDays('${a.days}'),
       if (no)
         a.earliest == null
             ? l.buyNever

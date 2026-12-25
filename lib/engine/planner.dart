@@ -13,6 +13,7 @@ import 'recurrence.dart';
 ///     dönemden geriye doğru ayrılır. Ayrılan para serbestten düşer.
 ///  5. Kapanmayan açık bir sonraki maaştan düşer (borç kaybolmaz).
 ///  7. Günlük giderler gün gün, borç taksitleri borç bitene kadar düşülür.
+///  6. Kart ödemeleri cards.dart kurallarıyla tahmin edilip fatura gibi gelir.
 ///  8. Birikim en sondadır: hiçbir zaman açık yaratmaz, açık varsa küçülür.
 ///  9. Aynı hesapta duran birikim harcanabilir sayılmaz.
 /// 10. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
@@ -26,6 +27,7 @@ class Bill {
     required this.amount,
     required this.due,
     this.last,
+    this.pay,
   });
 
   final String id;
@@ -36,12 +38,35 @@ class Bill {
   /// Son ödeme günü (borç o gün biter); null ise sürer.
   final Day? last;
 
+  /// Bu ödeme bir kredi kartından çekiliyorsa kartın kimliği.
+  final String? pay;
+
+  /// Yıllık toplam; tek seferlik ödeme sayılmaz.
+  int get perYear => switch (due.repeat) {
+        Repeat.weekly => amount * 52,
+        Repeat.biweekly => amount * 26,
+        Repeat.semimonthly => amount * 24,
+        Repeat.monthly => amount * 12,
+        Repeat.yearly => amount,
+        Repeat.once => 0,
+      };
+
+  Bill copyWith({int? amount, String? Function()? pay}) => Bill(
+        id: id,
+        name: name,
+        amount: amount ?? this.amount,
+        due: due,
+        last: last,
+        pay: pay == null ? this.pay : pay(),
+      );
+
   Map<String, Object?> toJson() => {
         'id': id,
         'name': name,
         'amount': amount,
         'due': due.toJson(),
         if (last != null) 'last': '$last',
+        if (pay != null) 'pay': pay,
       };
 
   static Bill? tryParse(Object? json) {
@@ -61,6 +86,7 @@ class Bill {
             amount: amount,
             due: due,
             last: Day.tryParse(json['last']),
+            pay: json['pay'] is String ? json['pay'] as String : null,
           );
   }
 }

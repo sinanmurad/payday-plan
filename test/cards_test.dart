@@ -1,0 +1,358 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:payday_plan/engine/advisor.dart';
+import 'package:payday_plan/engine/cards.dart';
+import 'package:payday_plan/engine/day.dart';
+import 'package:payday_plan/engine/economist.dart';
+import 'package:payday_plan/engine/ledger.dart';
+import 'package:payday_plan/engine/planner.dart';
+import 'package:payday_plan/engine/recurrence.dart';
+import 'package:payday_plan/services/plan_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support.dart';
+
+void main() {
+  late Day today;
+  late SharedPreferences prefs;
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    today = Day(2026, 12, 25);
+  });
+  PlanStore open() => PlanStore(prefs, today: () => today);
+
+  CreditCard card({
+    int statement = 100000,
+    int part = 0,
+    int rate = 0,
+    Day? due,
+    Day? asOf,
+  }) =>
+      CreditCard(
+        id: 'c',
+        name: 'Card',
+        statement: statement,
+        statementDue: due ?? Day(2027, 1, 20),
+        due: Recurrence(Repeat.monthly, due ?? Day(2027, 1, 20)),
+        asOf: asOf ?? Day(2026, 12, 25),
+        part: part,
+        rateBps: rate,
+      );
+  CardLoad load({
+    int perMonth = 0,
+    List<Spend> spends = const [],
+    List<Bill> bills = const [],
+  }) =>
+      CardLoad(
+        card: 'c',
+        living: [
+          if (perMonth > 0)
+            Living(
+                id: 'x',
+                name: '',
+                cat: Cat.food,
+                amount: perMonth,
+                every: Every.month,
+                pay: 'c'),
+        ],
+        bills: bills,
+        spends: spends,
+        unit: 100,
+      );
+  List<int> pays(CreditCard c, CardLoad l) =>
+      c.dues(Day(2027, 4, 1), l).map((x) => x.pay).toList();
+
+  group('ekstre', () {
+    test('kesilmemişse yazılı giderle ekstrenin büyüğü', () {
+      expect(pays(card(), load(perMonth: 60000)), [100000, 100000, 100000]);
+      expect(pays(card(), load(perMonth: 150000)), [150000, 150000, 150000]);
+    });
+
+    test('kesilmişse yazılan rakam kesindir', () {
+      final c = card(asOf: Day(2027, 1, 12));
+      expect(c.exact, isTrue);
+      expect(pays(c, load(perMonth: 150000)), [100000, 150000, 150000]);
+    });
+
+    test('harcama, kesim gününe göre doğru ekstreye girer', () {
+      Spend s(int id, Day d) =>
+          Spend(id: id, day: d, amount: 5000, cat: Cat.fun, card: 'c');
+      expect(pays(card(), load(spends: [s(1, Day(2027, 1, 10))])),
+          [105000, 100000, 100000]);
+      expect(pays(card(), load(spends: [s(1, Day(2027, 1, 11))])),
+          [100000, 105000, 100000]);
+      expect(card().dueFor(Day(2027, 1, 10)), Day(2027, 1, 20));
+      expect(card().dueFor(Day(2027, 1, 11)), Day(2027, 2, 20));
+    });
+
+    test('bir kısmı ödenince kalan faiziyle devreder', () {
+      final c = card(part: 30000, rate: 2400);
+      final d = c.dues(Day(2027, 4, 1), load(perMonth: 20000));
+      expect(d.map((x) => x.billed), [100000, 91400, 82628]);
+      expect(d.map((x) => x.pay), [30000, 30000, 30000]);
+      expect(c.growth(load(perMonth: 20000)), 20000 + 1400 - 30000);
+      expect(c.growth(load(perMonth: 40000)), 11400);
+      expect(c.holdSteady(load(perMonth: 40000), 100), 42000);
+    });
+
+    test('kısmi ödeme borç bitince durur', () {
+      expect(pays(card(part: 60000), load()), [60000, 40000]);
+    });
+
+    test('kesim günü ayın kaçıysa aradaki gün', () {
+      expect(closeDaysFor(Day(2027, 1, 20), 10), 10);
+      expect(closeDaysFor(Day(2027, 1, 5), 25), 11);
+      expect(closeDaysFor(Day(2027, 3, 5), 31), 5);
+    });
+
+    test('karta benzeyen adlar', () {
+      for (final n in [
+        'Kredi kartı', 'Göknur kredi kartı', 'KREDİ KARTI', 'Visa', //
+        'Credit card', 'Tarjeta', 'Kreditkarte',
+      ]) {
+        expect(looksLikeCard(n), isTrue, reason: n);
+      }
+      for (final n in ['Kira', 'Elektrik', 'Rent', 'Kredi', 'Loan']) {
+        expect(looksLikeCard(n), isFalse, reason: n);
+      }
+    });
+
+    test('kayıt ve okuma aynı', () {
+      final c = card(part: 100, rate: 2400);
+      expect(CreditCard.tryParse(c.toJson())!.toJson(), c.toJson());
+      expect(CreditCard.tryParse({'id': 'x'}), isNull);
+    });
+  });
+
+  group('smd örneği', () {
+    test('önce soru sorulur; nakitse aylık açık ve çözümü', () async {
+      final s = open();
+      await saveSmd(s);
+      expect(tipsFor(s.facts!).first.kind, TipKind.askPay);
+      await s.payWith(Living.cash);
+      final f = s.facts!;
+      final r = reportFor(f);
+      // 80.000 − 65.000 − 33.069
+      expect(r.month.income, 8000000);
+      expect(r.month.bills, 6500000);
+      expect(r.month.living, 3306900);
+      expect(r.month.left, -1806900);
+      expect(r.health, Health.deficit);
+      expect(tipsFor(f).first.kind, TipKind.deficit);
+      expect(tipsFor(f).any((t) => t.kind == TipKind.moveBill), isFalse);
+      expect(r.cuts.map((c) => c.item.id).take(2), ['yemek', 'sigara']);
+      expect(r.cuts.first.to, 25000);
+      expect(r.cuts.fold(0, (a, c) => a + c.saves) + r.still, 1806900);
+      expect(r.sixMonths, 1806900 * 6);
+    });
+
+    test('kartlaysa aynı para iki kez sayılmaz', () async {
+      final s = open();
+      await saveSmd(s);
+      final before = s.plan!;
+      expect(before.current.essentials, greaterThan(2600000));
+      await s.payWith('k1');
+      expect(s.data!.cards.map((c) => c.id), ['k1', 'k2']);
+      expect(s.data!.bills.length, 7);
+      final p = s.plan!;
+      expect(p.current.essentials, 0);
+      expect(p.safeToSpend, 3000000);
+      final r = reportFor(s.facts!);
+      // Kartta yazılı gider 33.069, ekstre 20.000: büyük olan sayılır.
+      expect(r.month.cards, 3306900 + 1500000);
+      expect(r.month.left, 8000000 - 3000000 - 4806900);
+      expect(r.health, Health.thin);
+      expect(tipsFor(s.facts!).any((t) => t.kind == TipKind.cardLow), isTrue);
+      expect(open().data!.toJson(), s.data!.toJson());
+    });
+  });
+
+  test('kartla harcama hesaba dokunmaz, ekstreye eklenir', () async {
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    int cardPay(int i) => s.plan!.periods
+        .expand((p) => p.bills)
+        .where((b) => b.bill.id == 'card:k2')
+        .elementAt(i)
+        .bill
+        .amount;
+    final safe = s.plan!.safeToSpend;
+    final first = cardPay(0);
+    await s.spend(120000, essentials: false, card: 'k2');
+    expect(s.plan!.safeToSpend, safe);
+    expect(cardPay(0), first + 120000);
+    await s.removeSpend(s.data!.spends.single);
+    expect(cardPay(0), first);
+    await s.spend(300000, essentials: false, card: 'k2', parts: 3);
+    expect([cardPay(0), cardPay(1)], [first + 100000, first + 100000]);
+    expect(todayLeft(s.plan!, s.data!.spends), s.plan!.perDay);
+    final buy = checkBuy(s.plan!, 9000000,
+        card: s.data!.cards.first);
+    expect(buy.verdict, Verdict.no);
+  });
+
+  test('ekstre kesilince sorulur, gerçek rakam geçer', () async {
+    final s = open();
+    await saveSmd(s, pay: Living.cash);
+    await s.saveCard(card(statement: 100000, asOf: today));
+    expect(s.data!.cards.single.waiting(today), isNull);
+    today = Day(2027, 1, 11);
+    expect(tipsFor(s.facts!).any((t) => t.kind == TipKind.statement), isTrue);
+    await s.setStatement('c', 140000);
+    expect(tipsFor(s.facts!).any((t) => t.kind == TipKind.statement), isFalse);
+    expect(
+        s.plan!.periods
+            .expand((p) => p.bills)
+            .firstWhere((b) => b.bill.id == 'card:c')
+            .bill
+            .amount,
+        140000);
+  });
+
+  test('ödendi işareti karta çevrilince kaybolmaz', () async {
+    final s = open();
+    await saveSmd(s);
+    final due = s.plan!.periods[1].bills.firstWhere((b) => b.bill.id == 'k1');
+    await s.markPaid(due);
+    await s.payWith('k1');
+    expect(
+        s.plan!.periods[1].bills.any((b) => b.bill.id == 'card:k1'), isFalse);
+    expect(s.plan!.accountNow, 1000000);
+  });
+
+  test('kart silinince giderler yeniden sorulur, plan temkinli kalır',
+      () async {
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    await s.removeCard('k1');
+    expect(s.data!.living.every((x) => x.pay == null), isTrue);
+    expect(s.plan!.current.essentials, greaterThan(2600000));
+  });
+
+  test('karttan çekilen fatura hesaptan ayrıca düşmez', () async {
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    final d = s.data!;
+    final before = reportFor(s.facts!).month;
+    await s.saveSetup(
+      currency: d.currency,
+      balance: d.balance,
+      paycheck: d.paycheck,
+      pay: d.pay,
+      living: d.living,
+      bills: [
+        for (final b in d.bills)
+          b.id == 'Telefon' ? b.copyWith(pay: () => 'k2') : b,
+      ],
+    );
+    final after = reportFor(s.facts!).month;
+    expect(after.bills, before.bills - 500000);
+    expect(after.cards, before.cards);
+    expect(
+        s.plan!.periods
+            .expand((p) => p.bills)
+            .any((b) => b.bill.id == 'Telefon'),
+        isFalse);
+  });
+
+  test('120 kart kullanıcısı, 200 gün: banka uyarısız eksiye düşmez',
+      () async {
+    final rnd = Random(41);
+    var paidCards = 0;
+    for (var u = 0; u < 120; u++) {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      final start = Day(2027, 1, 1).addDays(rnd.nextInt(300));
+      today = start;
+      final s = open();
+      final check = 150000 + rnd.nextInt(150000);
+      final perDay = (1 + rnd.nextInt(30)) * 100;
+      final rent = 10000 + rnd.nextInt(40000);
+      final rentDue =
+          Recurrence(Repeat.monthly, start.addDays(1 + rnd.nextInt(28)));
+      var bank = 50000 + rnd.nextInt(100000);
+      final cardDue =
+          Recurrence(Repeat.monthly, start.addDays(12 + rnd.nextInt(16)));
+      const close = 10;
+      // Kurulumda karttaki gerçek borç biliniyor.
+      var owed = rnd.nextInt(20000);
+      final toClose = start.daysUntil(cardDue.anchor.addDays(-close)) + 1;
+      await s.saveSetup(
+        currency: 'USD',
+        balance: bank,
+        paycheck: check,
+        pay: Recurrence(rnd.nextBool() ? Repeat.monthly : Repeat.biweekly,
+            start.addDays(1 + rnd.nextInt(14))),
+        living: [
+          Living(
+              id: 'f',
+              name: '',
+              cat: Cat.food,
+              amount: perDay,
+              every: Every.day,
+              pay: 'c'),
+        ],
+        bills: [
+          Bill(id: 'rent', name: 'rent', amount: rent, due: rentDue),
+        ],
+        cards: [
+          CreditCard(
+              id: 'c',
+              name: 'c',
+              statement: owed + perDay * toClose,
+              statementDue: cardDue.anchor,
+              due: cardDue,
+              asOf: start),
+        ],
+      );
+      var billed = 0;
+      var warned = s.plan!.current.openGap > 0;
+      for (var n = 0; n < 200; n++) {
+        today = start.addDays(n);
+        if (n > 0 && s.plan!.paydayDue) {
+          bank += check;
+          await s.confirmPayday(bank);
+          warned = s.plan!.current.openGap > 0;
+        }
+        final c = s.data!.cards.single;
+        if (c.waiting(today) != null) await s.setStatement('c', billed);
+        for (final g in s.plan!.openGaps.where((p) => p.index > 0)) {
+          await s.hold(g.key);
+        }
+        // Serbest parayı nakit harcar, arada kartla fazladan alır.
+        final free = s.plan!.safeToSpend;
+        final spend = rnd.nextInt(5) == 0 ? free : free ~/ 6;
+        bank -= spend;
+        await s.spend(spend, essentials: false);
+        owed += perDay;
+        if (rnd.nextInt(12) == 0) {
+          final extra = 100 * (1 + rnd.nextInt(60));
+          owed += extra;
+          await s.spend(extra, essentials: false, card: 'c');
+          // Sonradan alınan, bu dönemi aşarsa uyarı çıkar.
+          warned = warned || s.plan!.current.openGap > 0;
+        }
+        if (rentDue.between(today, today.addDays(1)).isNotEmpty) bank -= rent;
+        if (cardDue.between(today, today.addDays(1)).isNotEmpty) {
+          bank -= billed;
+          billed = 0;
+          paidCards++;
+        }
+        if (cardDue
+            .between(today.addDays(close), today.addDays(close + 1))
+            .isNotEmpty) {
+          billed = owed;
+          owed = 0;
+        }
+        if (!warned) {
+          expect(bank, greaterThanOrEqualTo(0), reason: 'u=$u n=$n $today');
+        }
+        reportFor(s.facts!);
+        pathFor(s.facts!);
+      }
+    }
+    expect(paidCards, greaterThan(600));
+  });
+}

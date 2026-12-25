@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/advisor.dart';
+import '../engine/cards.dart';
 import '../engine/day.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
@@ -28,6 +29,7 @@ class PlanData {
     this.paid = const {},
     this.accepted = const [],
     this.debts = const [],
+    this.cards = const [],
     this.goals = const [],
     this.spends = const [],
     this.cycles = const [],
@@ -55,6 +57,7 @@ class PlanData {
   final List<Day> accepted;
 
   final List<Debt> debts;
+  final List<CreditCard> cards;
   final List<Goal> goals;
   final List<Spend> spends;
   final List<Cycle> cycles;
@@ -72,7 +75,21 @@ class PlanData {
   /// Son kontrolde plana göre fark: artı az, eksi çok harcanmış.
   final int lastDiff;
 
-  int get essentialsPerWeek => living.fold(0, (sum, l) => sum + l.perWeek);
+  /// Var olmayan bir kart hesaptan sayılır (temkinli).
+  bool onCard(String? pay) =>
+      pay != null && pay.isNotEmpty && cards.any((c) => c.id == pay);
+
+  /// Yalnızca hesaptan ödenenler; kartla ödenen ekstrede sayılır.
+  int get essentialsPerWeek => living
+      .where((l) => !onCard(l.pay))
+      .fold(0, (sum, l) => sum + l.perWeek);
+
+  CardLoad loadOf(CreditCard c) => CardLoad(
+      card: c.id,
+      living: living,
+      bills: bills,
+      spends: spends,
+      unit: Money.unitOf(currency));
 
   /// Bu ödeme için açılmış birikim hedefi.
   Goal? goalFor(Bill b) =>
@@ -110,18 +127,18 @@ class PlanData {
       spentOther: spentOther,
       bills: [
         for (final b in bills)
-          if (net[b.id] case final int saved)
+          if (onCard(b.pay))
+            ...const <Bill>[]
+          else if (net[b.id] case final int saved)
             if (b.amount > saved)
-              Bill(
-                  id: b.id,
-                  name: b.name,
-                  amount: b.amount - saved,
-                  due: b.due,
-                  last: b.last)
+              b.copyWith(amount: b.amount - saved)
             else
               ...const <Bill>[]
           else
             b,
+        for (final c in cards)
+          ...c.bills(
+              (today > payday ? today : payday).addDays(400), loadOf(c)),
         for (final d in debts) d.bill,
       ],
       paid: paid.keys.toSet(),
@@ -147,6 +164,7 @@ class PlanData {
     Map<String, int>? paid,
     List<Day>? accepted,
     List<Debt>? debts,
+    List<CreditCard>? cards,
     List<Goal>? goals,
     List<Spend>? spends,
     List<Cycle>? cycles,
@@ -170,6 +188,7 @@ class PlanData {
         paid: paid ?? this.paid,
         accepted: accepted ?? this.accepted,
         debts: debts ?? this.debts,
+        cards: cards ?? this.cards,
         goals: goals ?? this.goals,
         spends: spends ?? this.spends,
         cycles: cycles ?? this.cycles,
@@ -188,6 +207,7 @@ class PlanData {
               if (d.owed * to >= from && d.payment * to >= from)
                 d.scaled(to, from),
           ],
+          cards: [for (final c in cards) c.scaled(to, from)],
           goals: [
             for (final g in goals)
               if (g.target * to >= from) g.scaled(to, from),
@@ -216,6 +236,7 @@ class PlanData {
         'paid': paid,
         'accepted': [for (final d in accepted) '$d'],
         'debts': [for (final d in debts) d.toJson()],
+        'cards': [for (final c in cards) c.toJson()],
         'goals': [for (final g in goals) g.toJson()],
         'spends': [for (final s in spends) s.toJson()],
         'cycles': [for (final c in cycles) c.toJson()],
@@ -278,6 +299,7 @@ class PlanData {
       delayedTo: Day.tryParse(json['delayedTo']),
       living: list('living', Living.tryParse) ?? weeklyLiving(oldWeekly),
       debts: list('debts', Debt.tryParse) ?? const [],
+      cards: list('cards', CreditCard.tryParse) ?? const [],
       goals: list('goals', Goal.tryParse) ?? const [],
       spends: list('spends', Spend.tryParse) ?? const [],
       cycles: list('cycles', Cycle.tryParse) ?? const [],
@@ -312,7 +334,8 @@ List<Living> weeklyLiving(int perWeek) => perWeek <= 0
             name: '',
             cat: Cat.food,
             amount: perWeek,
-            every: Every.week),
+            every: Every.week,
+            pay: Living.cash),
       ];
 
 /// Uygulamanın tek durum kaynağı.
@@ -380,6 +403,7 @@ class PlanStore extends ChangeNotifier {
           if (x.owedAt(today) case final left when left > 0)
             x.copyWith(owed: left, asOf: today),
       ],
+      cards: d.cards,
       goals: d.goals,
       spends: d.spends,
       cycles: d.cycles,
@@ -402,6 +426,7 @@ class PlanStore extends ChangeNotifier {
     List<Living>? living,
     int essentialsPerWeek = 0,
     required List<Bill> bills,
+    List<CreditCard>? cards,
   }) {
     final old = _data?.scaled(
         Money.unitOf(currency), Money.unitOf(_data!.currency));
@@ -439,15 +464,117 @@ class PlanStore extends ChangeNotifier {
       );
     }
     final samePay = old != null && identical(old.pay, pay);
-    return _set(base.copyWith(
+    return _set(_renamePaid(base.copyWith(
+      cards: cards,
       paycheck: paycheck,
       pay: pay,
       nextPay: samePay ? old.nextPay : pay.anchor,
       delayedTo: () => samePay ? old.delayedTo : null,
       living: living ?? weeklyLiving(essentialsPerWeek),
       bills: bills,
+    )));
+  }
+
+  /// Ödeme karta çevrildiyse "ödendi" işareti de onunla gider.
+  static PlanData _renamePaid(PlanData d) {
+    final moved = {
+      for (final c in d.cards)
+        if (!d.bills.any((b) => b.id == c.id)) c.id,
+    };
+    if (moved.isEmpty) return d;
+    return d.copyWith(paid: {
+      for (final e in d.paid.entries)
+        moved.contains(e.key.split('|').first)
+            ? '${CreditCard.prefix}${e.key}'
+            : e.key: e.value,
+    });
+  }
+
+  /// "Neyle ödüyorsun?" cevabı, cevapsız bütün giderlere yazılır.
+  /// [pay]: [Living.cash] ya da kart kimliği. Kart henüz sıradan bir ödeme
+  /// olarak yazılıysa karta benzeyen ödemeler karta çevrilir.
+  Future<void> payWith(String pay) {
+    var d = _settlePassed(_data!);
+    if (pay != Living.cash && !d.cards.any((c) => c.id == pay)) {
+      final turn = [
+        for (final b in d.bills)
+          if (b.id == pay || likelyCards([b]).isNotEmpty) b,
+      ];
+      d = _renamePaid(d.copyWith(
+        bills: [
+          for (final b in d.bills)
+            if (!turn.contains(b)) b,
+        ],
+        cards: [
+          ...d.cards,
+          for (final b in turn)
+            cardFromBill(b, today, defaultCloseDays(d.currency)),
+        ],
+        goals: [
+          for (final g in d.goals)
+            if (!turn.any((b) => g.id == 'bill:${b.id}')) g,
+        ],
+      ));
+    }
+    return _set(d.copyWith(living: [
+      for (final x in d.living) x.pay == null ? x.copyWith(pay: () => pay) : x,
+    ]));
+  }
+
+  Future<void> saveCard(CreditCard card) {
+    final d = _settlePassed(_data!);
+    return _set(d.copyWith(
+        cards: _upsert(d.cards, card, (x) => x.id)));
+  }
+
+  /// Kart silinince ona yazılı giderler için yeniden sorulur.
+  Future<void> removeCard(String id) {
+    final d = _settlePassed(_data!);
+    return _set(d.copyWith(
+      cards: d.cards.where((x) => x.id != id).toList(),
+      living: [
+        for (final x in d.living)
+          x.pay == id ? x.copyWith(pay: () => null) : x,
+      ],
+      bills: [
+        for (final b in d.bills)
+          b.pay == id ? b.copyWith(pay: () => null) : b,
+      ],
     ));
   }
+
+  /// Kesilen ekstrenin gerçek tutarı.
+  Future<void> setStatement(String id, int amount) {
+    final d = _settlePassed(_data!);
+    final c = d.cards.where((x) => x.id == id).firstOrNull;
+    final day = c?.waiting(today);
+    if (c == null || day == null) return Future.value();
+    final close = c.closeOf(day);
+    final before =
+        c.due.between(c.statementDue, day).lastOrNull ?? day.addDays(-30);
+    // Tek tek girilmiş harcamalar olağan aya sayılmaz.
+    final known = d.loadOf(c).extra(c.closeOf(before), close);
+    final next = c.copyWith(
+      statement: amount,
+      statementDue: day,
+      asOf: today,
+      base: amount > known ? amount - known : 0,
+      past: day == c.statementDue
+          ? c.past
+          : [c.base < 0 ? c.statement : c.base, ...c.past].take(2).toList(),
+      seen: _nextId(),
+    );
+    return _set(d.copyWith(cards: _upsert(d.cards, next, (x) => x.id)));
+  }
+
+  Future<void> saveLiving(Living item) {
+    final d = _data!;
+    return _set(
+        d.copyWith(living: _upsert(d.living, item, (x) => x.id)));
+  }
+
+  Future<void> removeLiving(String id) => _set(_data!
+      .copyWith(living: _data!.living.where((x) => x.id != id).toList()));
 
   /// Vadesi geçen ödemeleri bakiyeye işler. Fatura sonradan değişse ya da
   /// silinse bile ödenmiş para geri gelmez.
@@ -646,11 +773,32 @@ class PlanStore extends ChangeNotifier {
   Future<void> payIsLate() =>
       _set(_data!.copyWith(delayedTo: () => today.addDays(1)));
 
-  /// [essentials]: günlük gider payından düşer.
+  /// [essentials]: günlük gider payından düşer. [card]: kartla yapıldı;
+  /// hesaptan para çıkmaz, kartın ödemesine eklenir. [parts] > 1: her ekstreye
+  /// bir taksit.
   Future<void> spend(int amount,
-      {required bool essentials, Cat cat = Cat.other}) {
+      {required bool essentials,
+      Cat cat = Cat.other,
+      String? card,
+      int parts = 1}) {
     if (amount <= 0) return Future.value();
     final d = _data!;
+    if (card != null) {
+      final id = _nextId();
+      return _set(d.copyWith(spends: [
+        ...d.spends,
+        for (var i = 0; i < parts; i++)
+          Spend(
+              id: id + i,
+              day: i == 0
+                  ? today
+                  : Day.clamped(today.year, today.month + i, today.day),
+              amount: (amount + parts - 1) ~/ parts,
+              cat: cat,
+              living: essentials,
+              card: card),
+      ]));
+    }
     final spends = [
       ...d.spends,
       Spend(
@@ -671,7 +819,7 @@ class PlanStore extends ChangeNotifier {
   Future<void> removeSpend(Spend s) {
     final d = _data!;
     if (!d.spends.any((x) => x.id == s.id)) return Future.value();
-    final open = s.id > d.checkAt && !s.auto;
+    final open = s.id > d.checkAt && !s.auto && s.card == null;
     int less(int v) => v > s.amount ? v - s.amount : 0;
     return _set(d.copyWith(
       spends: d.spends.where((x) => x.id != s.id).toList(),

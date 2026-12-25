@@ -55,7 +55,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
     final rows = byCat.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final total = spends.fold(0, (sum, s) => sum + s.amount);
+    int sum(bool card) => spends
+        .where((s) => (s.card != null) == card)
+        .fold(0, (sum, s) => sum + s.amount);
+    final onCard = sum(true);
     final most = rows.isEmpty ? 1 : rows.first.value;
     final typed = spends.where((s) => !s.auto).toList().reversed.toList();
     String name((Cat, bool) k) => k.$2 ? l.essentialsRow : catLabel(l, k.$1);
@@ -92,10 +95,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
         Panel(
           children: [
             AmountRow(first: true, label: l.yourBills, amount: m.format(bills)),
-            AmountRow(label: l.spentRow, amount: m.format(total)),
+            AmountRow(label: l.spentRow, amount: m.format(sum(false))),
+            if (onCard > 0)
+              AmountRow(label: l.cardSpentRow, amount: m.format(onCard)),
             if (saved > 0) AmountRow(label: l.savedRow, amount: m.format(saved)),
           ],
         ),
+        if (onCard > 0)
+          Text(
+            l.cardSpentHint,
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.45,
+              color: AppColors.muted,
+            ),
+          ),
         if (rows.isEmpty)
           Text(
             l.historyEmpty,

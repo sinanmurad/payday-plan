@@ -726,5 +726,186 @@
   "benefit5": "A way out of debt and into savings",
   "benefit5Body": "Step by step, with dates.",
   "notifCheckTitle": "Ten-second balance check",
-  "notifCheckBody": "Type one number and your plan is exact again."
+  "notifCheckBody": "Type one number and your plan is exact again.",
+  "payHow": "How do you pay for everyday costs?",
+  "payHowHint": "Costs on a card leave your account when the card is due, not day by day. That way nothing is counted twice.",
+  "payCash": "Cash or debit card",
+  "payCard": "Credit card",
+  "askPayBody": "If your card payment already includes these costs, they are being counted twice right now.",
+  "cardsTitle": "Credit cards",
+  "addCard": "Add a card",
+  "changeCard": "Change card",
+  "isCard": "This is a credit card",
+  "cardStatement": "Statement balance",
+  "cardStatementHint": "If the statement isn't out yet, enter your best guess. We'll ask for the real number when it is.",
+  "cardClose": "Statement closing day (day of the month)",
+  "cardFull": "I pay it in full",
+  "cardPart": "I pay part of it",
+  "cardPartAmount": "What you pay each month",
+  "cardRate": "Interest rate, % (optional)",
+  "everyYear": "A year",
+  "cardNext": "Estimate for later months: {amount} a month",
+  "@cardNext": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardIncludes": "Includes {amount} a month from the costs you listed.",
+  "@cardIncludes": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardNote": "Everyday costs on your card aren't taken off here. They count on {date}, when the card is due.",
+  "@cardNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "onCard": "{amount} added to the card payment on {date}",
+  "@onCard": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardNotFree": "On a card, today's number stays the same, but the money still leaves when the card is due.",
+  "cardSpentRow": "Spent on cards",
+  "cardSpentHint": "Card spending leaves your account on the day the card is due.",
+  "tipCutTitle": "{name}: your statement is out.",
+  "@tipCutTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tipCutBody": "Enter the amount so we use the real number instead of an estimate.",
+  "enterStatement": "Enter statement",
+  "tipLowTitle": "{name}: {amount} a month in listed costs, {statement} statement.",
+  "@tipLowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "statement": {
+        "type": "String"
+      }
+    }
+  },
+  "tipLowBody": "Either the statement will grow or some costs go on another card. Your plan uses the larger number.",
+  "tipCardGrows": "{name}: the debt grows by {amount} a month.",
+  "@tipCardGrows": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tipCardGrowsBody": "New spending and interest are more than you pay. To stop it growing, pay at least {amount} a month.",
+  "@tipCardGrowsBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "seeAnalysis": "Show me what to do",
+  "anDeficit": "You spend {amount} more than you earn each month.",
+  "@anDeficit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "anDeficitBody": "Moving due dates won't fix this. Something has to get smaller, or income has to grow.",
+  "anTiming": "You earn enough. The dates are the problem.",
+  "anTimingBody": "{amount} is left each month, but some bills come before the paycheck that covers them.",
+  "@anTimingBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "anCard": "Your month works, but card debt is growing.",
+  "anCardBody": "You're paying less than what goes on the card. Fix this before saving.",
+  "anThin": "Only {amount} is left each month.",
+  "@anThin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "anThinBody": "One surprise cost can break the plan. Build a safety cushion first.",
+  "anGood": "{amount} is left each month.",
+  "@anGood": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "anGoodBody": "Put it to work: safety cushion first, then debt, then getting a month ahead.",
+  "monthTitle": "A typical month",
+  "incomeRow": "Income",
+  "whatToDo": "What to do",
+  "unknownCard": "{amount} of your card payments isn't explained.",
+  "@unknownCard": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownCardBody": "Look at your last statement and add the regular costs as everyday costs.",
+  "cutsClose": "Together these close the gap.",
+  "cutsHint": "These changes help, but they aren't enough.",
+  "stillNeed": "You still need {amount} a month.",
+  "@stillNeed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stillNeedBody": "Your largest fixed bill is {name}, {amount} a month. Lower a bill like this or find that much extra income.",
+  "@stillNeedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stillNeedIncome": "Lower a fixed cost or find that much extra income.",
+  "noNewDebt": "Don't cover this with a new loan or minimum card payments.",
+  "noNewDebtBody": "If nothing changes, you'll be {amount} short in 6 months, before interest.",
+  "@noNewDebtBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

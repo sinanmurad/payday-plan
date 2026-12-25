@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../engine/advisor.dart';
 import '../engine/ledger.dart';
+import '../screens/analysis_screen.dart';
 import '../screens/fix_screen.dart';
+import '../services/plan_store.dart';
 import '../theme.dart';
+import 'card_forms.dart';
 import 'common.dart';
 import 'forms.dart';
 import 'labels.dart';
@@ -17,6 +20,8 @@ class NoteCard extends StatelessWidget {
     required this.body,
     this.action,
     this.onAction,
+    this.other,
+    this.onOther,
     this.warn = false,
   });
 
@@ -24,6 +29,10 @@ class NoteCard extends StatelessWidget {
   final String body;
   final String? action;
   final VoidCallback? onAction;
+
+  /// İkinci, eşit ağırlıkta seçenek.
+  final String? other;
+  final VoidCallback? onOther;
   final bool warn;
 
   @override
@@ -65,6 +74,18 @@ class NoteCard extends StatelessWidget {
                   child: Text(action!, textAlign: TextAlign.center),
                 ),
               ),
+            if (other != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: AppColors.green,
+                  ),
+                  onPressed: onOther,
+                  child: Text(other!, textAlign: TextAlign.center),
+                ),
+              ),
           ],
         ),
       ),
@@ -83,7 +104,31 @@ class TipCard extends StatelessWidget {
     final m = context.planMoney;
     final t = tip;
     final (title, body) = tipText(context, t);
+    if (t.kind == TipKind.askPay) {
+      return NoteCard(
+        title: title,
+        body: body,
+        action: l.payCard,
+        onAction: () => answerWithCard(context),
+        other: l.payCash,
+        onOther: () {
+          final PlanStore store = AppScope.read(context).store;
+          final before = store.data!;
+          store.payWith(Living.cash);
+          _done(context, () => store.restore(before));
+        },
+      );
+    }
     final (String, VoidCallback)? action = switch (t.kind) {
+      TipKind.statement => (
+          l.enterStatement,
+          () => askStatement(context, t.card!),
+        ),
+      TipKind.deficit => (l.seeAnalysis, () => openAnalysis(context)),
+      TipKind.cardGrows || TipKind.cardLow => (
+          l.changeCard,
+          () => editCard(context, card: t.card),
+        ),
       TipKind.gap => (
           l.seeFix,
           () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -108,7 +153,7 @@ class TipCard extends StatelessWidget {
     return NoteCard(
       title: title,
       body: body,
-      warn: t.kind.index <= TipKind.pace.index || t.kind == TipKind.debtGrows,
+      warn: t.warns,
       action: action?.$1,
       onAction: action?.$2,
     );

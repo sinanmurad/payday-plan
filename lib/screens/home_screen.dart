@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
+import '../engine/cards.dart';
 import '../engine/ledger.dart';
+import '../engine/day.dart';
 import '../engine/planner.dart';
 import '../services/plan_store.dart';
 import '../theme.dart';
+import '../widgets/card_forms.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 import '../widgets/labels.dart';
@@ -53,6 +56,16 @@ class HomeScreen extends StatelessWidget {
     final start = !cushion.done &&
         cushion.suggest > 0 &&
         !facts.goals.any((g) => g.isCushion && g.perPay > 0);
+    // Kartla ödenen günlük giderler hangi gün çıkıyor?
+    final onCard = store.data!.living.any((x) => facts.onCard(x.pay));
+    final cardDay = !onCard
+        ? null
+        : plan.periods
+            .expand((p) => p.bills)
+            .where((b) =>
+                CreditCard.isCardBill(b.bill) && b.date >= plan.today)
+            .map((b) => b.date)
+            .fold<Day?>(null, (a, b) => a == null || b < a ? b : a);
     void push(Widget s) =>
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => s));
 
@@ -203,6 +216,15 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (cardDay != null)
+              Text(
+                l.cardNote(dates.short(cardDay)),
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.4,
+                  color: AppColors.muted,
+                ),
+              ),
           ],
         ),
         if (store.remindersOn == null) const _RemindersCard(),
@@ -346,6 +368,9 @@ class _SpendSheet extends StatefulWidget {
 class _SpendSheetState extends State<_SpendSheet> {
   final _amount = TextEditingController();
   Cat _cat = Cat.other;
+
+  /// null: bu türün planda yazan ödeme biçimi.
+  String? _picked;
   bool _tried = false;
 
   @override
@@ -360,7 +385,15 @@ class _SpendSheetState extends State<_SpendSheet> {
   }
 
   /// Bu tür zaten günlük giderlerdeyse para oradan düşer.
-  bool _planned(PlanData d) => d.living.any((x) => x.cat == _cat);
+  bool _planned(PlanData d) => d.living.any((x) =>
+      x.cat == _cat && (d.onCard(x.pay) ? x.pay : Living.cash) == _pay(d));
+
+  String _pay(PlanData d) {
+    final p = _picked ??
+        d.living.where((x) => x.cat == _cat).firstOrNull?.pay ??
+        Living.cash;
+    return d.onCard(p) ? p : Living.cash;
+  }
 
   void _save() {
     setState(() => _tried = true);
@@ -370,11 +403,17 @@ class _SpendSheetState extends State<_SpendSheet> {
     final m = context.planMoney;
     final store = AppScope.read(context).store;
     final before = store.data!;
-    store.spend(value, essentials: _planned(before), cat: _cat);
+    final pay = _pay(before);
+    final card = before.cards.where((c) => c.id == pay).firstOrNull;
+    final day = card?.dueFor(store.today);
+    store.spend(value,
+        essentials: _planned(before), cat: _cat, card: card?.id);
     // Alt sayfa kapandıktan sonra mesaj ana ekranda görünür.
     showNote(
       context,
-      l.takenOff(m.format(value)),
+      day == null
+          ? l.takenOff(m.format(value))
+          : l.onCard(m.format(value), context.dates.short(day)),
       action: l.undo,
       onAction: () => store.restore(before),
     );
@@ -405,6 +444,12 @@ class _SpendSheetState extends State<_SpendSheet> {
           icon: catIcon,
           onPick: (c) => setState(() => _cat = c),
         ),
+        if (data.cards.isNotEmpty)
+          PayChoice(
+            cards: data.cards,
+            selected: _pay(data),
+            onPick: (p) => setState(() => _picked = p),
+          ),
         if (_planned(data))
           Text(
             l.fromLiving,

@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:payday_plan/engine/day.dart';
+import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/planner.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
+import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/services/reminder_service.dart';
 import 'package:payday_plan/services/subscription_service.dart';
 
@@ -85,4 +87,48 @@ class FakeReminders implements ReminderService {
   Future<void> schedule(Plan plan, AppLocalizations l10n) async => scheduled++;
   @override
   Future<void> cancelAll() async => cancelled++;
+}
+
+/// smd'nin ekran görüntülerindeki rakamlar; [pay] verilirse giderler onunla
+/// ödeniyor ('k1': "Kredi kartı" ödemesi karta çevrilir).
+Future<void> saveSmd(PlanStore s,
+    {String currency = 'TRY', String card = 'Kredi kartı', String? pay}) async {
+  final today = s.today;
+  // Maaş 24 gün, ödemeler 26 gün sonra.
+  final payday = today.addDays(24);
+  final due = today.addDays(26);
+  Living x(String id, Cat c, int amount, Every e) =>
+      Living(id: id, name: '', cat: c, amount: amount, every: e);
+  await s.saveSetup(
+    currency: currency,
+    balance: 3000000,
+    paycheck: 8000000,
+    pay: Recurrence(Repeat.monthly, payday),
+    living: [
+      x('yol', Cat.transport, 10000, Every.day),
+      x('yemek', Cat.eatingOut, 50000, Every.day),
+      x('sigara', Cat.smoking, 13000, Every.day),
+      x('market', Cat.food, 250000, Every.week),
+    ],
+    bills: [
+      bill('Dogalgaz', 900000, due),
+      bill('Elektrik', 150000, due),
+      bill('Su', 100000, due),
+      bill('Internet', 100000, due),
+      bill('Telefon', 500000, due),
+      Bill(
+          id: 'k1',
+          name: card,
+          amount: 2000000,
+          due: Recurrence(Repeat.monthly, due)),
+      Bill(
+          id: 'k2',
+          name: '$card 2',
+          amount: 1500000,
+          due: Recurrence(Repeat.monthly, due)),
+      bill('Okul', 500000, due),
+      bill('Kurs', 750000, due),
+    ],
+  );
+  if (pay != null) await s.payWith(pay);
 }

@@ -1,4 +1,6 @@
+import 'cards.dart';
 import 'day.dart';
+import 'economist.dart';
 import 'ledger.dart';
 import 'planner.dart';
 import 'recurrence.dart';
@@ -7,6 +9,7 @@ import 'recurrence.dart';
 /// Her öneri hesaplanmış bir tutar ya da tarih taşır; tahmini sınıflama yok.
 ///
 /// Önem sırası:
+///  0 neyle ödediğini sor · ekstre tutarını iste · her ay açık · büyüyen kart ·
 ///  1 açık · 2 hız (para maaştan önce biter) · 3 eskimiş bakiye ·
 ///  4 faizi karşılamayan borç · 5 faturayı kaydır · 6 yaklaşan büyük ödeme ·
 ///  7 fazlayla borç kapat · 8 artan harcama · 9 plandan iyi · 10 alışkanlık
@@ -17,6 +20,7 @@ class Facts {
     this.bills = const [],
     this.living = const [],
     this.debts = const [],
+    this.cards = const [],
     this.goals = const [],
     this.spends = const [],
     this.cycles = const [],
@@ -32,6 +36,17 @@ class Facts {
 
   /// Bugünkü kalan borçlarıyla.
   final List<Debt> debts;
+  final List<CreditCard> cards;
+
+  bool onCard(String? pay) =>
+      pay != null && pay.isNotEmpty && cards.any((c) => c.id == pay);
+
+  CardLoad loadOf(CreditCard c) => CardLoad(
+      card: c.id,
+      living: living,
+      bills: bills,
+      spends: spends,
+      unit: plan.input.unit);
   final List<Goal> goals;
   final List<Spend> spends;
   final List<Cycle> cycles;
@@ -42,6 +57,7 @@ class Facts {
 }
 
 enum TipKind {
+  askPay, statement, deficit, cardGrows, cardLow, //
   gap, pace, stale, debtGrows, moveBill, bigBill, payExtra, catUp, //
   ahead, habit,
 }
@@ -57,6 +73,7 @@ class Tip {
     this.period,
     this.bill,
     this.debt,
+    this.card,
   });
 
   final TipKind kind;
@@ -68,6 +85,15 @@ class Tip {
   final Period? period;
   final Bill? bill;
   final Debt? debt;
+  final CreditCard? card;
+
+  bool get warns => const {
+        TipKind.deficit,
+        TipKind.cardGrows,
+        TipKind.gap,
+        TipKind.pace,
+        TipKind.debtGrows,
+      }.contains(kind);
 }
 
 const int staleDays = 4;
@@ -86,14 +112,15 @@ int roundDown(int amount, int unit) {
 /// Bugün için pay: gün içinde harcadıkça azalır, yarının payı oynamaz.
 int todayLeft(Plan plan, List<Spend> spends) {
   final spent = spends
-      .where((s) => s.day == plan.today && !s.living && !s.auto)
+      .where((s) => 
+          s.day == plan.today && !s.living && !s.auto && s.card == null)
       .fold(0, (sum, s) => sum + s.amount);
   return (plan.safeToSpend + spent) ~/ plan.daysLeft - spent;
 }
 
 /// Dönem başından beri günlük giderler dışında harcanan.
 int freeSpent(Facts f) => f.spends
-    .where((s) => !s.living && s.day >= f.cycleStart)
+    .where((s) => !s.living && s.card == null && s.day >= f.cycleStart)
     .fold(0, (sum, s) => sum + s.amount);
 
 List<Tip> tipsFor(Facts f) {
@@ -103,8 +130,40 @@ List<Tip> tipsFor(Facts f) {
   final tips = <Tip>[];
 
   final gaps = plan.openGaps;
-  if (gaps.isNotEmpty) {
+  // Cevap bilinmeden hesap güvenilir değil: aynı para iki kez sayılabilir.
+  if (f.living.any((x) => x.pay == null)) tips.add(const Tip(TipKind.askPay));
+  for (final c in f.cards) {
+    final d = c.waiting(today);
+    if (d != null && !plan.input.paid.contains(DueBill.keyOf(c.billId, d))) {
+      tips.add(Tip(TipKind.statement, name: c.name, card: c, day: d));
+    }
+  }
+  final left = monthOf(f).left;
+  final deficit = left <= -unit;
+  // Maaştan önce bitecek para her şeyden acil; sonrası için asıl sorun aylık
+  // açıktır, tarih kaydırmak çözmez.
+  if (deficit && (gaps.isEmpty || gaps.first.index > 0)) {
+    tips.add(Tip(TipKind.deficit, amount: -left));
+  } else if (gaps.isNotEmpty) {
     tips.add(Tip(TipKind.gap, period: gaps.first, amount: gaps.first.openGap));
+  }
+
+  if (deficit && gaps.isNotEmpty && gaps.first.index == 0) {
+    tips.add(Tip(TipKind.deficit, amount: -left));
+  }
+  for (final c in f.cards) {
+    final load = f.loadOf(c);
+    final growth = c.growth(load);
+    if (growth >= unit) {
+      tips.add(Tip(TipKind.cardGrows,
+          name: c.name,
+          card: c,
+          amount: growth ~/ unit * unit,
+          amount2: c.holdSteady(load, unit)));
+    } else if (c.part == 0 && load.monthly * 10 > c.usual * 11) {
+      tips.add(Tip(TipKind.cardLow,
+          name: c.name, card: c, amount: load.monthly, amount2: c.usual));
+    }
   }
 
   // Hız: en az 3 günlük veriyle.
@@ -133,11 +192,14 @@ List<Tip> tipsFor(Facts f) {
   }
 
   // Açığa düşen faturayı bir sonraki maaşa almak yeter mi?
-  for (final p in gaps) {
+  for (final p in deficit ? const <Period>[] : gaps) {
     if (p.index + 1 >= plan.periods.length) break;
     final next = plan.periods[p.index + 1];
     final candidates = p.bills
-        .where((b) => b.date >= today && b.bill.amount >= p.openGap)
+        .where((b) =>
+            b.date >= today &&
+            b.bill.amount >= p.openGap &&
+            !CreditCard.isCardBill(b.bill))
         .toList()
       ..sort((a, b) => a.bill.amount.compareTo(b.bill.amount));
     final fits = candidates
@@ -155,6 +217,7 @@ List<Tip> tipsFor(Facts f) {
   final perPay = plan.input.paycheck;
   Tip? big;
   for (final b in f.bills) {
+    if (f.onCard(b.pay)) continue;
     if (b.due.repeat != Repeat.yearly && b.due.repeat != Repeat.once) continue;
     if (f.goals.any((g) => g.id == 'bill:${b.id}')) continue;
     final day = b.due.firstAfter(horizon.addDays(-1));
@@ -171,7 +234,7 @@ List<Tip> tipsFor(Facts f) {
   }
   if (big != null) tips.add(big);
 
-  if (gaps.isEmpty) {
+  if (gaps.isEmpty && !deficit) {
     // En bol maaştan en pahalı borca.
     final target = [...f.debts.where((d) => d.owed > 0 && d.rateBps > 0)]
       ..sort((a, b) => b.rateBps.compareTo(a.rateBps));
@@ -275,14 +338,7 @@ class PathStep {
 int monthlyCost(List<Bill> bills, int essentialsPerWeek) {
   var year = essentialsPerWeek * 365 ~/ 7;
   for (final b in bills) {
-    year += switch (b.due.repeat) {
-      Repeat.weekly => b.amount * 52,
-      Repeat.biweekly => b.amount * 26,
-      Repeat.semimonthly => b.amount * 24,
-      Repeat.monthly => b.amount * 12,
-      Repeat.yearly => b.amount,
-      Repeat.once => 0,
-    };
+    year += b.perYear;
   }
   return year ~/ 12;
 }
@@ -313,7 +369,8 @@ Day? reachDay(Plan plan, int need, int perPay) {
 /// Sırayla gidilen yol. İlk bitmemiş adım "şimdi"dir.
 List<PathStep> pathFor(Facts f) {
   final plan = f.plan;
-  final cost = monthlyCost(plan.input.bills, plan.input.essentialsPerWeek);
+  final cost = monthlyCost(plan.input.bills, plan.input.essentialsPerWeek) +
+      f.cards.fold(0, (sum, c) => sum + c.monthly(f.loadOf(c)));
   final unit = plan.input.unit;
   int up(int v) => (v + unit - 1) ~/ unit * unit;
   final cushion = f.goals.where((g) => g.isCushion).firstOrNull;
@@ -324,8 +381,10 @@ List<PathStep> pathFor(Facts f) {
   final week = up(cost * 12 ~/ 52);
   final month = up(cost);
   final gapTotal = plan.openGaps.fold(0, (sum, p) => sum + p.openGap);
-  final debts = f.debts.where((d) => d.owed > 0).toList()
-    ..sort((a, b) {
+  final debts = [
+    ...f.debts.where((d) => d.owed > 0),
+    for (final c in f.cards) ?c.asDebt(f.loadOf(c), plan.today),
+  ]..sort((a, b) {
       final byRate = b.rateBps.compareTo(a.rateBps);
       return byRate != 0 ? byRate : a.owed.compareTo(b.owed);
     });
@@ -401,9 +460,11 @@ class BuyAnswer {
   final Day? earliest;
 }
 
-/// [parts] > 1: taksit; ilk ödeme bir ay sonra.
-Bill instalmentBill(int amount, int parts, Day today) {
-  final first = Day.clamped(today.year, today.month + 1, today.day);
+/// Taksitler; ilk ödeme bir ay sonra ya da [card] ile alındıysa kartın bu
+/// harcamayı içeren ilk ödeme gününde.
+Bill instalmentBill(int amount, int parts, Day today, {CreditCard? card}) {
+  final first = card?.dueFor(today) ??
+      Day.clamped(today.year, today.month + 1, today.day);
   final due = Recurrence(Repeat.monthly, first);
   var last = first;
   for (var i = 1; i < parts; i++) {
@@ -418,14 +479,15 @@ Bill instalmentBill(int amount, int parts, Day today) {
   );
 }
 
-BuyAnswer checkBuy(Plan plan, int amount, {int parts = 1}) {
+BuyAnswer checkBuy(Plan plan, int amount, {int parts = 1, CreditCard? card}) {
+  final later = parts > 1 || card != null;
   final input = plan.input;
   final next = Plan.build(
-    parts <= 1
+    !later
         ? input.copyWith(spentOther: input.spentOther + amount)
         : input.copyWith(bills: [
             ...input.bills,
-            instalmentBill(amount, parts, plan.today),
+            instalmentBill(amount, parts, plan.today, card: card),
           ]),
     plan.today,
   );
@@ -442,7 +504,7 @@ BuyAnswer checkBuy(Plan plan, int amount, {int parts = 1}) {
   // Taksitte bugünkü para değişmez; en çok daralan maaşa bakılır.
   var before = plan.perDay;
   var after = next.perDay;
-  if (parts > 1) {
+  if (later) {
     var worst = 2.0;
     for (var i = 1; i < next.periods.length && i < plan.periods.length; i++) {
       final a = plan.periods[i], b = next.periods[i];
