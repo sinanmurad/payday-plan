@@ -6,7 +6,6 @@ import 'package:payday_plan/engine/advisor.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/economist.dart';
 import 'package:payday_plan/engine/flow.dart';
-import 'package:payday_plan/engine/planner.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -114,7 +113,7 @@ void main() {
     final s = await couple(balance: 5000);
     final p = s.plan!;
     expect(p.safeToSpend, 0);
-    expect(p.current.openGap, 40000);
+    expect(p.current.openGap, 35000);
     expect(p.current.unpaidBills.map((b) => b.bill.name), ['phone', 'rent']);
     final t = await couple(balance: 5000, rent: 50000);
     // Ay sonunda para var, 10 Ocak'ta 50 eksik.

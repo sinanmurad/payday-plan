@@ -17,7 +17,7 @@ import 'recurrence.dart';
 ///  8. Birikim en sondadır: hiçbir zaman açık yaratmaz, açık varsa küçülür.
 ///  9. Aynı hesapta duran birikim harcanabilir sayılmaz.
 /// 11. Diğer gelirler (eş maaşı, ek iş) dönemin içinde gelir: kendi gününden
-///     önceki ödemelere sayılmaz, gelmeden harcanabilir olmaz. Günü geçip
+///     önceki ya da o günkü ödemelere sayılmaz, gelmeden harcanabilir olmaz. Günü geçip
 ///     onaylanmayan gelir hiç yokmuş gibi hesaplanır.
 /// 10. Yuvarlama her zaman temkinli yönde: gider yukarı, serbest aşağı.
 ///
@@ -322,7 +322,7 @@ class Period {
     final result = <DueBill>[];
     var i = 0;
     for (final b in bills) {
-      while (i < extras.length && extras[i].date <= b.date) {
+      while (i < extras.length && extras[i].date < b.date) {
         left += extras[i++].bill.amount;
       }
       left -= b.bill.amount;
@@ -525,7 +525,7 @@ class Plan {
             spent;
         var at = income + got - (cost > 0 ? cost : 0);
         for (final b in bills) {
-          if (b.date < x.date) at -= b.bill.amount;
+          if (b.date <= x.date) at -= b.bill.amount;
         }
         if (low == null || at < low) low = at;
         got += x.bill.amount;

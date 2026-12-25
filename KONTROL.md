@@ -94,3 +94,12 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Aynı ödeme hem kart hem fatura yazılmışsa uyarı ve tek dokunuşla düzeltme
 - [x] Maaş: en düşük tutarla plan; tek maaş ya da zam değiştirilebilir; maaş günü yatan tutar sorulur
 - [x] Yazılı kart giderleri ekstreleri aşıyorsa fark açıkça yazılır
+
+## Uluslararası eksikler (25 Aralık 2026, araştırma raporundan)
+- [x] Birden çok gelir: eş maaşı, ek iş, yıllık ikramiye; gelmeden harcanabilir sayılmaz, "geldi mi?" sorulur
+- [x] 4 haftada bir maaş; hafta sonuna gelen maaş önceki ya da sonraki iş gününe kayar; ayın son iş günü
+- [x] Suudi Arabistan ve benzeri ülkelerde hafta sonu cuma-cumartesi
+- [x] Yedek dosyası kaydet / geri yükle; bozuk dosya hiçbir şeyi değiştirmez
+- [x] Zaten vardı: tamamı ödenen kart, sağdan sola Arapça, kuruşsuz yen ve won, sonuç gösterildikten sonra ödeme ekranı
+- [ ] Resmî tatiller hesaba katılmıyor (yalnızca hafta sonu)
+- [ ] Mağazada: ülkeye göre fiyat, yıllık plan kararı, AB adresi
