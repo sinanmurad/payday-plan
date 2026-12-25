@@ -104,3 +104,12 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Resmî tatiller: ülke tablosu 2026-2035, bölgesel tatiller yok, dinî günler tahminî
 - [x] Yıllık abonelik uygulamada hazır; mağazada ürün açılınca kendiliğinden görünür
 - [ ] Mağazada: ülkeye göre fiyat, yıllık plan kararı, AB adresi
+
+## Yeni tasarım (25 Aralık 2026, smd A'yı seçti, B'yi takvim olarak ekletti)
+- [x] Bugün: ufuk; tek rakam, kaydırınca o günün kalanı; yetmeyince gri gökyüzü
+- [x] Takvim: maaş, ödeme, paranın yetmediği günler; güne dokununca ödeme ve maaş değişikliği
+- [x] Yazarak ya da klavye mikrofonuyla harcama; tür ve kart anlaşılır, seçim öğrenilir
+- [x] Ay: kenardan kenara katmanlar; sekmeler kalktı
+- [x] TestFlight build'i GitHub'dan (`testflight` dalı)
+- [ ] Üç soruluk kurulum, ana ekran widget'ı, yeni renkte uygulama simgesi
+- [ ] Mağaza görselleri yeni tasarımla yenilenecek
