@@ -504,7 +504,7 @@ class _Row extends StatelessWidget {
 /// Gün gün harcama: koyu kesin, açık tahmini.
 class _Bars extends StatelessWidget {
   const _Bars(this.flow, this.today);
-  final Flow flow;
+  final MoneyFlow flow;
   final Day today;
 
   @override

@@ -312,8 +312,8 @@ class Spend {
   /// Kendiliğinden bulunanlarda: önceki bakiye kontrolünün günü.
   final Day? from;
 
-  Spend scaled(int to, int from) => Spend(
-      id: id, day: day, amount: amount * to ~/ from, cat: cat, //
+  Spend scaled(int mul, int div) => Spend(
+      id: id, day: day, amount: amount * mul ~/ div, cat: cat, //
       living: living, auto: auto, card: card, from: from);
 
   Map<String, Object?> toJson() => {

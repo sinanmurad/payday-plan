@@ -76,8 +76,8 @@ class FlowItem {
   int get total => sure + guess;
 }
 
-class Flow {
-  const Flow(this.from, this.to, this.items, this.daily, this.income);
+class MoneyFlow {
+  const MoneyFlow(this.from, this.to, this.items, this.daily, this.income);
   final Day from;
 
   /// Hariç.
@@ -108,7 +108,7 @@ int _livingOn(Living x, Day d) => switch (x.every) {
 Day _later(Day a, Day b) => a > b ? a : b;
 Day _sooner(Day a, Day b) => a < b ? a : b;
 
-Flow flowOf(FlowSource s, Day from, Day to) {
+MoneyFlow flowOf(FlowSource s, Day from, Day to) {
   final f = s.facts;
   final today = f.plan.today;
   final asOf = f.plan.input.asOf;
@@ -260,7 +260,7 @@ Flow flowOf(FlowSource s, Day from, Day to) {
   for (final x in list) {
     x.lines.sort((a, b) => b.day.compareTo(a.day));
   }
-  return Flow(
+  return MoneyFlow(
     from,
     to,
     list,

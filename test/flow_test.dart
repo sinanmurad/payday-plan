@@ -20,8 +20,8 @@ void main() {
     today = Day(2026, 12, 25);
   });
   PlanStore open() => PlanStore(prefs, today: () => today);
-  Flow flow(PlanStore s, Day a, Day b) => flowOf(s.flowSource!, a, b);
-  int of(Flow f, FlowKind k, [Cat? c]) => f.items
+  MoneyFlow flow(PlanStore s, Day a, Day b) => flowOf(s.flowSource!, a, b);
+  int of(MoneyFlow f, FlowKind k, [Cat? c]) => f.items
       .where((x) => x.kind == k && (c == null || x.cat == c))
       .fold(0, (a, x) => a + x.total);
 
