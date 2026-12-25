@@ -327,7 +327,8 @@ void main() {
     },
     '27_harcama_kart': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      await t.tap(find.byIcon(Icons.remove_rounded));
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.text(loc.spentSomething));
       await t.pumpAndSettle();
     },
     '32_fatura_ode': (t, l) async {

@@ -217,10 +217,7 @@ class HomeScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: sky,
-        body: Column(
-          children: [
-            Expanded(
-              child: LayoutBuilder(builder: (context, box) {
+        body: LayoutBuilder(builder: (context, box) {
                 final inset = MediaQuery.paddingOf(context).top;
                 final width = box.maxWidth;
                 final number = (width * .4).clamp(100.0, 190.0);
@@ -338,8 +335,8 @@ class HomeScreen extends StatelessWidget {
                   ),
                 );
               }),
-            ),
-            ColoredBox(
+        // Bildirim çubuğu düğmelerin üstünde çıksın diye burada.
+        bottomNavigationBar: ColoredBox(
               color: AppColors.deep,
               child: SafeArea(
                 top: false,
@@ -377,8 +374,6 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ],
-        ),
       ),
     );
   }

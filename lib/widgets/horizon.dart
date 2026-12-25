@@ -42,8 +42,9 @@ class _HorizonState extends State<Horizon> {
     final values = _values;
     final last = values.length - 1;
     // Açılışta paranın en çok düştüğü gün: gösterilecek en önemli an.
-    var drop = 1;
-    for (var i = 2; i <= last; i++) {
+    final quiet = plan.upcomingBills.isEmpty && plan.current.extras.isEmpty;
+    var drop = quiet ? (last + 1) ~/ 2 : 1;
+    for (var i = 2; !quiet && i <= last; i++) {
       if (values[i - 1] - values[i] > values[drop - 1] - values[drop]) {
         drop = i;
       }
@@ -201,10 +202,21 @@ class _Land extends CustomPainter {
           Paint()..color = AppColors.sun);
     }
     final edge = Path()..moveTo(0, y(values[0]));
-    for (var i = 1; i <= last; i++) {
-      final mid = (x(i - 1) + x(i)) / 2;
+    // Tekdüze eğri: basamak basamak dalgalanmaz, aşağı da taşmaz.
+    double rise(int i) => y(values[i + 1]) - y(values[i]);
+    double slope(int i) {
+      if (i == 0 || i == last) return i == 0 ? rise(0) : rise(last - 1);
+      final a = rise(i - 1), b = rise(i);
+      return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+    }
+
+    final step = x(1);
+    for (var i = 0; i < last; i++) {
       edge.cubicTo(
-          mid, y(values[i - 1]), mid, y(values[i]), x(i), y(values[i]));
+        x(i) + step / 3, y(values[i]) + slope(i) / 3, //
+        x(i + 1) - step / 3, y(values[i + 1]) - slope(i + 1) / 3,
+        x(i + 1), y(values[i + 1]),
+      );
     }
     edge.lineTo(w, y(values[last]));
     final land = Path.from(edge)
