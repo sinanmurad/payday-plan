@@ -25,3 +25,8 @@ fiyat/abonelik 339, iptal/iade 210, destek 164, banka bağlantısı 145, karmaş
 10. Aynı hesapta duran birikim harcanabilir sayılmaz.
 11. Bakiye kontrolünde fark, önce günlük gidere, kalanı "kontroller arasında"ya yazılır.
 12. Öneriler önem sırasındadır, her biri tutar ve tarih taşır, suçlamaz.
+
+## Kart ve ekonomist kuralları
+Kart: cards.dart başında. Analiz: economist.dart başında.
+Uygulama bilmediğini uydurmaz: neyle ödendiği ve kesilen ekstrenin tutarı sorulur.
+Kısma önerisi: alışkanlıkta en çok yarısı, esnek giderde en çok %15; çocuk ve sağlık önerilmez.

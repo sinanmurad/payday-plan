@@ -48,6 +48,19 @@
 - [ ] Onaydan sonra: mağaza metni ve yeni görseller, derlemeyi bağla, incelemeye gönder
 - [ ] Sonraya: ana ekran widget'ı, yedek/dışa aktarma, eşle paylaşma
 
+## Kredi kartı ve ay analizi (25 Aralık 2026, smd'nin ikinci denemesi)
+- [x] "Neyle ödüyorsun?" sorulmadan kurulum bitmez; eski kayıtta Bugün ekranında ilk sırada
+- [x] Kartla ödenen gider ve fatura hesaptan ayrıca düşmez, kart ödemesi günü çıkar
+- [x] Kesilmiş ekstre kesin, kesilmemiş ekstre temkinli tahmin; kesilince tutarı sorulur
+- [x] Bir kısmı ödenen kartta kalan faiziyle devreder, borç büyüyorsa söylenir
+- [x] Kartla peşin ve taksitli alışveriş doğru ekstreye girer
+- [x] Ay analizi: aylık açık / tarih sorunu / kart borcu / ince / iyi
+- [x] Her ay açık varsa ödeme kaydırma önerilmez; hangi gider ne kadar kısılır yazılır
+- [x] smd'nin kendi rakamları test olarak kayıtlı (nakit ve kart hali)
+- [x] 120 sanal kart kullanıcısı, 200 gün: uyarısız eksiye düşmedi
+- [x] Ücretsiz kontrol 9b92454: bütün testler, 15 dil, Android paketi temiz
+- [ ] iPhone derlemesi (smd'nin onayıyla) ve telefonda deneme
+
 ## Durma noktası
 Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 
