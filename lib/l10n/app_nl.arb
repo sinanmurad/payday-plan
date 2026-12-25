@@ -248,8 +248,8 @@
   "chartHint": "Je rekening als je alleen rekeningen en dagelijkse kosten betaalt.",
   "benefit4": "Antwoord voordat je koopt",
   "benefit4Body": "Zie wat een aankoop met je rekeningen doet.",
-  "benefit5": "Uit de schulden en aan het sparen",
-  "benefit5Body": "Stap voor stap, met datums.",
+  "benefit5": "Kaarten en schulden op één plek",
+  "benefit5Body": "Hoeveel limiet over is en wanneer elke schuld eindigt.",
   "notifCheckTitle": "Saldocontrole in tien seconden",
   "notifCheckBody": "Typ één getal en je plan klopt weer precies.",
   "payHow": "Hoe betaal je je dagelijkse kosten?",
@@ -381,5 +381,15 @@
   "askBalance": "Hoeveel staat er nu op je rekening?",
   "askBills": "Wat wordt daarvan betaald?",
   "askIntro": "Drie vragen, één minuut. De rest voeg je later toe.",
-  "goOn": "Verder"
+  "goOn": "Verder",
+  "tabCards": "Kaarten",
+  "cardsHow": "Rekeningen en aankopen betaal je met de kaart, je limiet daalt. Op betaaldag betaal je de kaart en komt de limiet weer vrij.",
+  "viaCard": "met kaart, niet van je rekening",
+  "limitCounted": "Zit al in mijn limiet",
+  "limitFix": "Limiet corrigeren",
+  "limitNow": "Welke beschikbare limiet toont je bank nu?",
+  "limitWrong": "De limiet is niet genoeg. Kies een andere kaart of corrigeer de limiet.",
+  "limitOff": "{name}: limiet klopt niet",
+  "limitOffBody": "Vul het bedrag in dat je bank toont, dan rekenen we vanaf daar.",
+  "notEnough": "Te weinig"
 }

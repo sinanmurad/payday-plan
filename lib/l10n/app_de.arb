@@ -248,8 +248,8 @@
   "chartHint": "Dein Konto, wenn du nur Zahlungen und tägliche Kosten hast.",
   "benefit4": "Antworten vor dem Kauf",
   "benefit4Body": "Sieh, was ein Kauf mit deinen Zahlungen macht.",
-  "benefit5": "Raus aus Schulden, rein ins Sparen",
-  "benefit5Body": "Schritt für Schritt, mit Datum.",
+  "benefit5": "Karten und Schulden an einem Ort",
+  "benefit5Body": "Wie viel Rahmen bleibt und wann jede Schuld endet.",
   "notifCheckTitle": "Kontostand-Check in zehn Sekunden",
   "notifCheckBody": "Tipp eine Zahl ein, und dein Plan stimmt wieder genau.",
   "payHow": "Womit bezahlst du deine täglichen Ausgaben?",
@@ -381,5 +381,15 @@
   "askBalance": "Wie viel ist gerade auf deinem Konto?",
   "askBills": "Was wird davon bezahlt?",
   "askIntro": "Drei Fragen, eine Minute. Den Rest ergänzt du später.",
-  "goOn": "Weiter"
+  "goOn": "Weiter",
+  "tabCards": "Karten",
+  "cardsHow": "Rechnungen und Einkäufe zahlst du mit Karte, der Rahmen sinkt. Am Zahltag bezahlst du die Karte und der Rahmen wird wieder frei.",
+  "viaCard": "per Karte, nicht vom Konto",
+  "limitCounted": "Ist in meinem Rahmen schon abgezogen",
+  "limitFix": "Rahmen korrigieren",
+  "limitNow": "Welchen verfügbaren Rahmen zeigt deine Bank gerade?",
+  "limitWrong": "Der Rahmen reicht nicht. Wähle eine andere Karte oder korrigiere ihn.",
+  "limitOff": "{name}: Rahmen stimmt nicht",
+  "limitOffBody": "Trag die Zahl aus deiner Bank ein, wir rechnen von dort weiter.",
+  "notEnough": "Reicht nicht"
 }

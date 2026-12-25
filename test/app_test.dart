@@ -19,7 +19,7 @@ import 'package:payday_plan/screens/calendar_screen.dart';
 import 'package:payday_plan/screens/fix_screen.dart';
 import 'package:payday_plan/engine/flow.dart';
 import 'package:payday_plan/screens/flow_screen.dart';
-import 'package:payday_plan/screens/path_screen.dart';
+import 'package:payday_plan/screens/cards_screen.dart';
 import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/settings_screen.dart';
 import 'package:payday_plan/screens/setup_screen.dart';
@@ -271,11 +271,11 @@ void main() {
     },
     '13_yol': (t, l) async {
       await _rich(t, l);
-      await _open(t, const PathScreen());
+      await _open(t, const CardsScreen());
     },
     '14_yol_acik': (t, l) async {
       await _pump(t, lang: l);
-      await _open(t, const PathScreen());
+      await _open(t, const CardsScreen());
     },
     '15_gecmis': (t, l) async {
       final app = await _rich(t, l);
@@ -346,7 +346,7 @@ void main() {
           id: c.id, name: c.name, statement: 6000000,
           statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
           part: 1500000, rateBps: 4800));
-      await _open(t, const PathScreen());
+      await _open(t, const CardsScreen());
       final row = find.textContaining(c.name).last;
       await t.scrollUntilVisible(row, 300,
           scrollable: find.byType(Scrollable).first);
@@ -466,10 +466,33 @@ void main() {
       await t.drag(find.byType(Scrollable).first, const Offset(0, -640));
       await t.pumpAndSettle();
     },
-    '42_yolum': (t, l) async {
+    '42_kartlar': (t, l) async {
       await _rich(t, l);
       final loc = await AppLocalizations.delegate.load(Locale(l));
-      await t.tap(find.text(loc.tabPath));
+      await t.tap(find.text(loc.tabCards));
+      await t.pumpAndSettle();
+    },
+    '47_limit_eksi': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      final c = app.store.data!.cards.last;
+      await app.store.saveCard(CreditCard(
+          id: c.id, name: c.name, statement: c.statement,
+          statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
+          limit: 5000000, free: -800000));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -330));
+      await t.pumpAndSettle();
+    },
+    '48_kartlar': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      for (final (i, c) in app.store.data!.cards.indexed) {
+        await app.store.saveCard(CreditCard(
+            id: c.id, name: c.name, statement: c.statement,
+            statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
+            limit: 5000000, free: i == 0 ? 3000000 : 900000));
+      }
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.text(loc.tabCards));
       await t.pumpAndSettle();
     },
     '43_analiz': (t, l) async {
@@ -772,7 +795,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await go('My way');
+    await go('Cards');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Add a debt'));
     await tester.pumpAndSettle();
@@ -886,6 +909,42 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(app.store.data!.spends, isEmpty);
+  });
+
+  testWidgets('limiti yetmeyen kartla kaydedilmez, limit düzeltilince olur',
+      (tester) async {
+    _size(tester, const Size(390, 2400));
+    final app = await _smd(tester, 'en', pay: 'k1');
+    final c = app.store.data!.cards.last;
+    await app.store.saveCard(CreditCard(
+        id: c.id, name: c.name, statement: c.statement,
+        statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
+        limit: 5000000, free: 10000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Telefon'));
+    await tester.pumpAndSettle();
+    Finder last(Finder f) =>
+        find.descendant(of: find.byType(BottomSheet).last, matching: f);
+    await tester.tap(last(find.text(c.name)));
+    await tester.pumpAndSettle();
+    await tester.tap(last(find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.spends, isEmpty);
+    expect(app.store.cardsLeft['k2'], 10000);
+    await _shot(tester, 'akis_4_limit');
+    await tester.tap(find.text('Correct the limit').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(last(find.byType(TextField)), '20000');
+    await tester.pump();
+    await tester.tap(last(find.text('Save')));
+    await tester.pumpAndSettle();
+    expect(app.store.cardsLeft['k2'], 2000000);
+    await tester.tap(last(find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.spends.single.card, 'k2');
+    expect(app.store.cardsLeft['k2'], lessThan(2000000));
   });
 
   testWidgets('yazıyla harcama: tür ve kart anlaşılır, seçim öğrenilir',

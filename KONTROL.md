@@ -125,3 +125,9 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [ ] Yapay zeka ekonomist: smd kararı bekleniyor (veri izni, Groq anahtarı, sunucu)
 - [x] Üç soruluk kurulum
 - [ ] Widget, yeni simge, mağaza görselleri
+
+## Kart mantığı (25 Aralık 2026 gece, smd'nin test bulgusu)
+- [x] Limiti yetmeyen kartla ödeme ve harcama kaydedilmez
+- [x] Yazılan limitin içinde olan geçmiş fatura ikinci kez düşmez; elle de işaretlenir
+- [x] Limit tek rakamla düzeltilir; eksiye düşmüş kart Bugün ekranında sorulur
+- [x] "Yolum" kalktı, yerine "Kartlar": maaş, karta giden, kalan; kart kart limit

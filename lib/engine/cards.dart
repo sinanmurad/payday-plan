@@ -27,7 +27,11 @@ class CreditCard {
     this.rateBps = 0,
     this.limit = 0,
     this.free = 0,
+    this.limitAt,
   });
+
+  /// Kullanılabilir limitin yazıldığı gün: o güne kadar olanlar içindedir.
+  final Day? limitAt;
 
   final String id;
   final String name;
@@ -63,6 +67,11 @@ class CreditCard {
 
   /// Kayıttaki son duruma göre kullanılabilir limit (eksi olabilir).
   final int free;
+
+  /// [day] günü yapılan ödeme, yazılan limitten zaten düşmüş mü? Yazıldığı gün
+  /// bilinmiyorsa geçmiştekiler düşmüş sayılır.
+  bool counts(Day day, Day today) =>
+      limit > 0 && day < today && (limitAt == null || day <= limitAt!);
 
   /// [by] kadar limit açar (eksi: kullanır); limitin üstüne çıkmaz.
   CreditCard freed(int by) => limit == 0
@@ -188,6 +197,7 @@ class CreditCard {
     List<int>? past,
     int? seen,
     int? free,
+    Day? limitAt,
   }) =>
       CreditCard(
         id: id,
@@ -204,6 +214,7 @@ class CreditCard {
         rateBps: rateBps,
         limit: limit,
         free: free ?? this.free,
+        limitAt: limitAt ?? this.limitAt,
       );
 
   CreditCard scaled(int to, int from) => CreditCard(
@@ -222,6 +233,7 @@ class CreditCard {
         rateBps: rateBps,
         limit: limit * to ~/ from,
         free: free * to ~/ from,
+        limitAt: limitAt,
       );
 
   Map<String, Object?> toJson() => {
@@ -239,6 +251,7 @@ class CreditCard {
         'rate': rateBps,
         'limit': limit,
         'free': free,
+        if (limitAt != null) 'limitAt': '$limitAt',
       };
 
   static CreditCard? tryParse(Object? j) {
@@ -271,6 +284,7 @@ class CreditCard {
       rateBps: count(j['rate']),
       limit: count(j['limit']),
       free: j['free'] is int ? j['free'] as int : 0,
+      limitAt: Day.tryParse(j['limitAt']),
     );
   }
 }

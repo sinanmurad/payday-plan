@@ -248,8 +248,8 @@
   "chartHint": "Il tuo conto se paghi solo pagamenti e spese quotidiane.",
   "benefit4": "Risposte prima di comprare",
   "benefit4Body": "Vedi cosa fa un acquisto ai tuoi pagamenti.",
-  "benefit5": "Fuori dai debiti, verso i risparmi",
-  "benefit5Body": "Un passo alla volta, con le date.",
+  "benefit5": "Carte e debiti in un solo posto",
+  "benefit5Body": "Quanto limite resta e quando finisce ogni debito.",
   "notifCheckTitle": "Controllo saldo in dieci secondi",
   "notifCheckBody": "Scrivi un numero e il piano torna esatto.",
   "payHow": "Come paghi le spese di ogni giorno?",
@@ -381,5 +381,15 @@
   "askBalance": "Quanto hai ora sul conto?",
   "askBills": "Cosa devi pagare con questi soldi?",
   "askIntro": "Tre domande, un minuto. Il resto lo aggiungi dopo.",
-  "goOn": "Continua"
+  "goOn": "Continua",
+  "tabCards": "Carte",
+  "cardsHow": "Paghi bollette e spese con la carta e il limite scende. Quando arriva lo stipendio paghi la carta e il limite si libera.",
+  "viaCard": "con carta, non esce dal conto",
+  "limitCounted": "Il mio limite lo include già",
+  "limitFix": "Correggi il limite",
+  "limitNow": "Che limite disponibile mostra ora la tua banca?",
+  "limitWrong": "Il limite non basta. Scegli un’altra carta o correggilo.",
+  "limitOff": "{name}: il limite non torna",
+  "limitOffBody": "Scrivi la cifra che vedi in banca, ripartiamo da lì.",
+  "notEnough": "Non basta"
 }

@@ -248,8 +248,8 @@
   "chartHint": "Votre compte si vous ne payez que factures et dépenses courantes.",
   "benefit4": "Une réponse avant d’acheter",
   "benefit4Body": "Voyez l’effet d’un achat sur vos factures.",
-  "benefit5": "Sortir des dettes et épargner",
-  "benefit5Body": "Étape par étape, avec des dates.",
+  "benefit5": "Cartes et dettes au même endroit",
+  "benefit5Body": "Le plafond restant et la fin de chaque dette.",
   "notifCheckTitle": "Vérifiez votre solde en dix secondes",
   "notifCheckBody": "Tapez un chiffre et votre plan est de nouveau exact.",
   "payHow": "Comment payez-vous vos dépenses courantes ?",
@@ -381,5 +381,15 @@
   "askBalance": "Combien as-tu sur ton compte ?",
   "askBills": "Qu’est-ce qui sera payé avec ?",
   "askIntro": "Trois questions, une minute. Tu ajouteras le reste plus tard.",
-  "goOn": "Continuer"
+  "goOn": "Continuer",
+  "tabCards": "Cartes",
+  "cardsHow": "Tu paies factures et achats par carte, le plafond baisse. À la paie, tu règles la carte et le plafond se libère.",
+  "viaCard": "par carte, pas depuis ton compte",
+  "limitCounted": "Mon plafond en tient déjà compte",
+  "limitFix": "Corriger le plafond",
+  "limitNow": "Quel plafond disponible ta banque affiche-t-elle ?",
+  "limitWrong": "Le plafond ne suffit pas. Choisis une autre carte ou corrige-le.",
+  "limitOff": "{name} : plafond incorrect",
+  "limitOffBody": "Saisis le chiffre affiché par ta banque, on repart de là.",
+  "notEnough": "Insuffisant"
 }

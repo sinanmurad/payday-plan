@@ -886,6 +886,18 @@ class PlanStore extends ChangeNotifier {
         cards: _upsert(d.cards, card, (x) => x.id)));
   }
 
+  /// Bankada görünen kullanılabilir limit; hesap oradan sürer.
+  Future<void> setFree(String id, int amount) {
+    final d = _logged(_settlePassed(_data!), _data!);
+    return _set(d.copyWith(cards: [
+      for (final c in d.cards)
+        c.id == id
+            ? c.copyWith(
+                free: amount > c.limit ? c.limit : amount, limitAt: today)
+            : c,
+    ]));
+  }
+
   /// Kart silinince ona yazılı giderler için yeniden sorulur.
   Future<void> removeCard(String id) {
     final d = _settlePassed(_data!);
@@ -1268,7 +1280,9 @@ class PlanStore extends ChangeNotifier {
   Future<void> removeSpend(Spend s) {
     var d = _data!;
     if (!d.spends.any((x) => x.id == s.id)) return Future.value();
-    if (s.card case final String card) d = _use(d, card, -s.amount);
+    if (s.card case final String card when !s.counted) {
+      d = _use(d, card, -s.amount);
+    }
     if (s.bill case final String key) {
       d = d.copyWith(
         log: {...d.log}..remove(key),
@@ -1333,7 +1347,9 @@ class PlanStore extends ChangeNotifier {
 
   /// Fatura ödendi. [amount]: gerçek tutar. [card]: kartla ödendiyse para
   /// hesaptan çıkmaz, kartın limitinden düşer.
-  Future<void> markPaid(DueBill due, {int? amount, String? card}) {
+  /// [counted]: kartın yazılan limiti bunu zaten içeriyor.
+  Future<void> markPaid(DueBill due,
+      {int? amount, String? card, bool counted = false}) {
     final d = _data!;
     if (d.paid.containsKey(due.key) || d.log.containsKey(due.key)) {
       return Future.value();
@@ -1353,7 +1369,7 @@ class PlanStore extends ChangeNotifier {
         log: log,
       );
     } else {
-      next = _use(d, card, paid).copyWith(
+      next = (counted ? d : _use(d, card, paid)).copyWith(
         paid: {...d.paid, due.key: 0},
         log: log,
         spends: [
@@ -1364,7 +1380,8 @@ class PlanStore extends ChangeNotifier {
               amount: paid,
               cat: Cat.other,
               // Olağan ekstrede olmayan ödeme kart ödemesini büyütür.
-              living: d.cardPaid(real ?? due.bill),
+              living: counted || d.cardPaid(real ?? due.bill),
+              counted: counted,
               card: card,
               bill: due.key),
         ],

@@ -6,9 +6,9 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/spend_sheet.dart';
 import 'calendar_screen.dart';
+import 'cards_screen.dart';
 import 'flow_screen.dart';
 import 'home_screen.dart';
-import 'path_screen.dart';
 
 /// Dört sekme, ortada harcama düğmesi.
 class ShellScreen extends StatefulWidget {
@@ -25,7 +25,7 @@ class _ShellScreenState extends State<ShellScreen> {
     HomeScreen(),
     CalendarScreen(),
     FlowScreen(unit: FlowUnit.month),
-    PathScreen(),
+    CardsScreen(),
   ];
 
   @override
@@ -35,7 +35,7 @@ class _ShellScreenState extends State<ShellScreen> {
       (Icons.home_rounded, l.tabToday),
       (Icons.calendar_month_rounded, l.tabCalendar),
       (Icons.bar_chart_rounded, l.tabHistory),
-      (Icons.terrain_rounded, l.tabPath),
+      (Icons.credit_card_rounded, l.tabCards),
     ];
     Widget tab(int i) {
       final on = i == _tab;

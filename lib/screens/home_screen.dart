@@ -17,6 +17,7 @@ import '../widgets/forms.dart';
 import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
 import 'buy_screen.dart';
+import 'cards_screen.dart' show cardFaces;
 import 'settings_screen.dart';
 
 /// Açık olan dönemin kısa anlatımı ("Kira: 280 $ eksik, 1 Şubat").
@@ -112,6 +113,16 @@ class HomeScreen extends StatelessWidget {
     );
 
     final below = <Widget>[
+      // Limit eksiye düştüyse bankadaki rakam sorulur.
+      for (final c in store.data!.cards)
+        if ((store.leftOn(c) ?? 0) < 0)
+          NoteCard(
+            warn: true,
+            title: l.limitOff(c.name),
+            body: l.limitOffBody,
+            action: l.limitFix,
+            onAction: () => fixLimit(context, c),
+          ),
       if (tip != null && tip.warns) step,
       Panel(
         children: [
@@ -411,7 +422,7 @@ class _NextState extends State<_Next> {
                 look: billLook(l, b.bill),
                 title: b.bill.name,
                 below: '${context.dates.near(b.date, store.today)}'
-                    '${facts.cardPaid(b.bill) ? ' · ${l.payCard}' : ''}',
+                    '${facts.cardPaid(b.bill) ? ' · ${l.viaCard}' : ''}',
                 amount: m.format(b.bill.amount),
                 onTap: () => payBill(context, b),
               ),
@@ -433,13 +444,6 @@ class _NextState extends State<_Next> {
 /// Kartlar, gerçek kart gibi.
 class _Cards extends StatelessWidget {
   const _Cards();
-
-  static const _faces = [
-    [Color(0xFF1D5F8C), Color(0xFF0F3357)],
-    [Color(0xFFB84C61), Color(0xFF6D2648)],
-    [Color(0xFF1F7A72), Color(0xFF0B3B42)],
-    [Color(0xFF5B4A86), Color(0xFF2C2350)],
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -474,7 +478,7 @@ class _Cards extends StatelessWidget {
                   _face(
                     context,
                     c,
-                    _faces[i % _faces.length],
+                    cardFaces[i % cardFaces.length],
                     used: left[c.id] == null ? null : c.limit - left[c.id]!,
                     due: dues.where((b) => b.bill.id == c.billId).firstOrNull,
                     money: m.format,

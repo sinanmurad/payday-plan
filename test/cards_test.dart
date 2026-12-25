@@ -265,6 +265,28 @@ void main() {
     expect(left(), 4000000);
   });
 
+  test('geçmiş fatura, sonradan yazılan limitten ikinci kez düşmez', () async {
+    final s = open();
+    await saveSmd(s, pay: 'k1');
+    final phone = s.data!.bills.firstWhere((b) => b.id == 'Telefon');
+    // Son ödeme günü beş gün önceydi, limit bugün yazıldı.
+    await s.setFree('k2', 0);
+    await withLimit(s);
+    await s.setFree('k2', 100000);
+    final due = DueBill(phone, s.today.addDays(-5));
+    final card = s.data!.cards.firstWhere((c) => c.id == 'k2');
+    expect(card.counts(due.date, s.today), isTrue);
+    expect(card.counts(s.today, s.today), isFalse);
+    final account = s.plan!.accountNow;
+    await s.markPaid(due, amount: 250000, card: 'k2', counted: true);
+    expect(s.cardsLeft['k2'], 100000);
+    expect(s.plan!.accountNow, account);
+    expect(open().data!.toJson(), s.data!.toJson());
+    // Kayıt silinince limit şişmez.
+    await s.removeSpend(s.data!.spends.single);
+    expect(s.cardsLeft['k2'], 100000);
+  });
+
   test('hesaptan ödenecek fatura kartla ödenirse ekstre büyür', () async {
     final s = open();
     await saveSmd(s, pay: 'k1');

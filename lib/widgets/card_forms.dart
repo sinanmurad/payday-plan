@@ -86,6 +86,158 @@ class LimitNote extends StatelessWidget {
   }
 }
 
+bool limitShort(int? left, int? amount) =>
+    left != null && amount != null && amount > left;
+
+/// Neyle ödendi: hesap ve kartlar, kalan limitleriyle alt alta.
+class PayRows extends StatelessWidget {
+  const PayRows({
+    super.key,
+    required this.cards,
+    required this.left,
+    required this.selected,
+    required this.onPick,
+    this.amount,
+  });
+
+  final List<CreditCard> cards;
+  final Map<String, int> left;
+  final String? selected;
+  final ValueChanged<String> onPick;
+  final int? amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = context.planMoney;
+    Widget row(String id, bool first) {
+      final on = id == selected;
+      final v = left[id];
+      final short = limitShort(v, amount);
+      return Semantics(
+        button: true,
+        selected: on,
+        child: InkWell(
+          onTap: () => onPick(id),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 14),
+            constraints: const BoxConstraints(minHeight: 56),
+            decoration: BoxDecoration(
+              border: first
+                  ? null
+                  : const Border(top: BorderSide(color: AppColors.line)),
+            ),
+            child: Row(
+              spacing: 12,
+              children: [
+                Tile(
+                    Look.of(payIcon(id),
+                        id == Living.cash ? Look.green : Look.blue),
+                    size: 36),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(payLabel(l, cards, id),
+                          style: const TextStyle(
+                              fontSize: 16.5, fontWeight: FontWeight.w700)),
+                      if (v != null)
+                        Text(
+                          short
+                              ? '${l.limitLeft(m.format(v))} · ${l.notEnough}'
+                              : l.limitLeft(m.format(v)),
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight:
+                                short ? FontWeight.w700 : FontWeight.w400,
+                            color: short
+                                ? AppColors.warnText
+                                : AppColors.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  on
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: on ? AppColors.green : AppColors.border,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Panel(
+      children: [
+        row(Living.cash, true),
+        for (final c in cards) row(c.id, false),
+      ],
+    );
+  }
+}
+
+/// Limit yetmiyor: kaydettirmez, düzeltme yolu gösterir.
+class LimitBlock extends StatelessWidget {
+  const LimitBlock(this.card, {super.key});
+  final CreditCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(
+        color: AppColors.warnCard,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.limitWrong,
+            style: const TextStyle(
+                fontSize: 16,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+                color: AppColors.warnInk),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+                foregroundColor: AppColors.warnInk, padding: EdgeInsets.zero),
+            onPressed: () => fixLimit(context, card),
+            child: Text(l.limitFix),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bankada görünen kullanılabilir limit: tek rakam.
+Future<void> fixLimit(BuildContext context, CreditCard card) async {
+  final store = AppScope.read(context).store;
+  if (card.limit == 0) return editCard(context, card: card);
+  final before = store.data!;
+  final amount = await showFormSheet<int>(
+    context,
+    _StatementSheet(
+      card: card,
+      money: context.money(before.currency),
+      label: context.l10n.limitNow,
+      most: card.limit,
+    ),
+  );
+  if (amount == null) return;
+  await store.setFree(card.id, amount);
+  if (!context.mounted) return;
+  showNote(context, context.l10n.addedToPlan,
+      action: context.l10n.undo, onAction: () => store.restore(before));
+}
+
 /// Fatura ödendi: ne kadar ve neyle?
 Future<void> payBill(BuildContext context, DueBill due) async {
   final l = context.l10n;
@@ -93,14 +245,14 @@ Future<void> payBill(BuildContext context, DueBill due) async {
   final before = store.data!;
   final real =
       before.bills.where((b) => b.id == due.bill.id).firstOrNull ?? due.bill;
-  final result = await showFormSheet<(int, String)>(
+  final result = await showFormSheet<(int, String, bool)>(
     context,
     _PaySheet(
       bill: real,
       day: due.date,
       money: context.money(before.currency),
+      today: store.today,
       cards: CreditCard.isCardBill(due.bill) ? const [] : before.cards,
-      left: store.cardsLeft,
       selected: before.cardPaid(real)
           ? before.cards.any((c) => c.id == real.pay)
               ? real.pay
@@ -111,16 +263,21 @@ Future<void> payBill(BuildContext context, DueBill due) async {
     ),
   );
   if (result == null || !context.mounted) return;
-  final (amount, pay) = result;
+  final (amount, pay, counted) = result;
   final card = before.cards.where((c) => c.id == pay).firstOrNull;
   await store.markPaid(due,
       amount: amount == real.amount && card == null ? null : amount,
-      card: card?.id);
+      card: card?.id,
+      counted: counted);
   if (!context.mounted) return;
   final text = context.money(before.currency).format(amount);
   showNote(
     context,
-    card == null ? l.takenOff(text) : l.paidOnCard(text, card.name),
+    card == null
+        ? l.takenOff(text)
+        : counted
+            ? l.addedToPlan
+            : l.paidOnCard(text, card.name),
     action: l.undo,
     onAction: () => store.restore(before),
   );
@@ -132,15 +289,15 @@ class _PaySheet extends StatefulWidget {
     required this.day,
     required this.money,
     required this.cards,
-    required this.left,
     required this.selected,
+    required this.today,
   });
 
+  final Day today;
   final Bill bill;
   final Day day;
   final Money money;
   final List<CreditCard> cards;
-  final Map<String, int> left;
   final String? selected;
 
   @override
@@ -153,6 +310,18 @@ class _PaySheetState extends State<_PaySheet> {
   late String? _pay = widget.selected;
   bool _tried = false;
 
+  /// null: tarihten anlaşılan.
+  bool? _counted;
+
+  CreditCard? get _card =>
+      widget.cards.where((c) => c.id == _pay).firstOrNull;
+
+  /// Geçmiş ödeme, sonradan yazılan limitin içinde sayılır; erken ödenen için
+  /// kullanıcı işaretler.
+  bool get _asks => (_card?.limit ?? 0) > 0;
+  bool get _isCounted =>
+      _asks && (_counted ?? _card!.counts(widget.day, widget.today));
+
   @override
   void dispose() {
     _amount.dispose();
@@ -163,6 +332,11 @@ class _PaySheetState extends State<_PaySheet> {
     final v = widget.money.parse(_amount.text);
     return v != null && v > 0 ? v : null;
   }
+
+  /// Limit yetmiyorsa kaydedilmez.
+  bool get _short =>
+      !_isCounted &&
+      limitShort(AppScope.of(context).store.cardsLeft[_pay], _value);
 
   @override
   Widget build(BuildContext context) {
@@ -191,21 +365,34 @@ class _PaySheetState extends State<_PaySheet> {
               color: _tried && _pay == null ? AppColors.warnText : null,
             ),
           ),
-          PayChoice(
+          PayRows(
             cards: widget.cards,
-            left: widget.left,
+            left: AppScope.of(context).store.cardsLeft,
             selected: _pay,
-            onPick: (p) => setState(() => _pay = p),
+            amount: _value,
+            onPick: (p) => setState(() {
+              _pay = p;
+              _counted = null;
+            }),
           ),
-          LimitNote(left: widget.left[_pay], amount: _value),
+          if (_asks)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.limitCounted,
+                  style: const TextStyle(
+                      fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
+              value: _isCounted,
+              onChanged: (v) => setState(() => _counted = v),
+            ),
+          if (_short) LimitBlock(_card!),
         ],
         FilledButton(
           onPressed: () {
             setState(() => _tried = true);
             final v = _value;
             final pay = _pay;
-            if (v == null || pay == null) return;
-            Navigator.of(context).pop((v, pay));
+            if (v == null || pay == null || _short) return;
+            Navigator.of(context).pop((v, pay, _isCounted));
           },
           child: Text(l.markPaid),
         ),
@@ -306,7 +493,12 @@ Future<void> askStatement(BuildContext context, CreditCard card) async {
 }
 
 class _StatementSheet extends StatefulWidget {
-  const _StatementSheet({required this.card, required this.money});
+  const _StatementSheet(
+      {required this.card, required this.money, this.label, this.most});
+
+  /// null: ekstre tutarı.
+  final String? label;
+  final int? most;
   final CreditCard card;
   final Money money;
 
@@ -326,7 +518,7 @@ class _StatementSheetState extends State<_StatementSheet> {
 
   int? get _value {
     final v = widget.money.parse(_amount.text);
-    return v != null && v >= 0 ? v : null;
+    return v != null && v >= 0 && v <= (widget.most ?? v) ? v : null;
   }
 
   @override
@@ -338,7 +530,7 @@ class _StatementSheetState extends State<_StatementSheet> {
       children: [
         Heading(widget.card.name, size: 24),
         MoneyField(
-          label: l.cardStatement,
+          label: widget.label ?? l.cardStatement,
           controller: _amount,
           money: widget.money,
           autofocus: true,
@@ -496,6 +688,12 @@ class _CardSheetState extends State<CardSheet> {
       rateBps: rate,
       limit: limit,
       free: free,
+      // Rakama dokunulmadıysa eski gün geçerli kalır.
+      limitAt: limit == 0
+          ? null
+          : old != null && old.limit > 0 && free == widget.left
+              ? old.limitAt
+              : widget.today,
     );
   }
 

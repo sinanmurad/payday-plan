@@ -62,11 +62,17 @@ class _SpendSheetState extends State<SpendSheet> {
     return d.onCard(p) ? p : Living.cash;
   }
 
+  /// Kartın limiti yetmiyorsa kaydedilmez.
+  bool get _short {
+    final store = AppScope.read(context).store;
+    return limitShort(store.cardsLeft[_pay(store.data!)], _value);
+  }
+
   void _save() {
     setState(() => _tried = true);
     final read = _read;
     final value = read.amount;
-    if (value == null) return;
+    if (value == null || _short) return;
     final l = context.l10n;
     final m = context.planMoney;
     final store = AppScope.read(context).store;
@@ -194,7 +200,8 @@ class _SpendSheetState extends State<SpendSheet> {
                 onTap: () => setState(() => _picked = p),
               ),
           ]),
-        LimitNote(left: store.cardsLeft[_pay(data)], amount: value),
+        if (_short)
+          LimitBlock(data.cards.firstWhere((c) => c.id == _pay(data))),
         if (!typing) _Keys(m.digits > 0, _key),
         DecoratedBox(
           decoration: BoxDecoration(

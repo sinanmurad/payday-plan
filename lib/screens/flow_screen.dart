@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../app_scope.dart';
+import '../engine/advisor.dart';
 import '../engine/day.dart';
 import '../engine/economist.dart';
 import '../engine/flow.dart';
@@ -308,6 +309,12 @@ class _FlowScreenState extends State<FlowScreen> {
           if (flow.guess > 0) Text(l.flowGuessHint, style: _muted),
           if (source.facts.living.any((x) => source.facts.onCard(x.pay)))
             Text(l.flowCardNote, style: _muted),
+        ],
+        // İlk öneri Bugün ekranında; kalanlar burada.
+        if (tipsFor(source.facts).skip(1).toList() case final tips
+            when tips.isNotEmpty) ...[
+          Heading(l.ideasTitle, size: 21),
+          for (final t in tips) TipCard(t),
         ],
         if (report != null)
           NoteCard(

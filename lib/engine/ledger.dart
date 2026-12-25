@@ -298,7 +298,11 @@ class Spend {
     this.from,
     this.bill,
     this.note,
+    this.counted = false,
   });
+
+  /// Kartın yazılan limiti bunu zaten düşmüştü; bir daha düşülmedi.
+  final bool counted;
 
   /// Kullanıcının yazdığı: "migros".
   final String? note;
@@ -325,7 +329,8 @@ class Spend {
 
   Spend scaled(int mul, int div) => Spend(
       id: id, day: day, amount: amount * mul ~/ div, cat: cat, //
-      living: living, auto: auto, card: card, from: from, bill: bill, note: note);
+      living: living, auto: auto, card: card, from: from, bill: bill, note: note,
+      counted: counted);
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -338,6 +343,7 @@ class Spend {
         if (from != null) 'from': '$from',
         if (bill != null) 'bill': bill,
         if (note != null) 'note': note,
+        if (counted) 'counted': true,
       };
 
   static Spend? tryParse(Object? j) {
@@ -355,6 +361,7 @@ class Spend {
       from: Day.tryParse(j['from']),
       bill: j['bill'] is String ? j['bill'] as String : null,
       note: j['note'] is String ? j['note'] as String : null,
+      counted: j['counted'] == true,
     );
   }
 }

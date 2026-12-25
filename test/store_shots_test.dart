@@ -17,7 +17,7 @@ import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
 import 'package:payday_plan/main.dart';
 import 'package:payday_plan/screens/buy_screen.dart';
-import 'package:payday_plan/screens/path_screen.dart';
+import 'package:payday_plan/screens/cards_screen.dart';
 import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
 import 'package:payday_plan/services/plan_store.dart';
@@ -156,7 +156,7 @@ void main() {
       final shots = <(String, Widget?, bool, bool)>[
         (l.paywallTitle, null, true, true),
         (l.benefit4, BuyScreen(initial: 9900 * k), true, true),
-        (l.benefit5, const PathScreen(), true, true),
+        (l.benefit5, const CardsScreen(), true, true),
         ('${l.benefit2}. ${l.benefit2Body}', null, false, false),
         ('${l.benefit3}. ${l.benefit3Body}', const PlanScreen(), true, true),
       ];
