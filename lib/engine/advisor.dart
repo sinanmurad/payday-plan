@@ -370,7 +370,7 @@ Day? reachDay(Plan plan, int need, int perPay) {
 List<PathStep> pathFor(Facts f) {
   final plan = f.plan;
   final cost = monthlyCost(plan.input.bills, plan.input.essentialsPerWeek) +
-      f.cards.fold(0, (sum, c) => sum + c.monthly(f.loadOf(c)));
+      f.cards.fold<int>(0, (sum, c) => sum + c.monthly(f.loadOf(c)));
   final unit = plan.input.unit;
   int up(int v) => (v + unit - 1) ~/ unit * unit;
   final cushion = f.goals.where((g) => g.isCushion).firstOrNull;
