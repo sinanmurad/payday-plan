@@ -286,7 +286,10 @@ void main() {
     '30_ay': (t, l) async {
       await _smd(t, l, pay: 'k1');
       await _open(t, const FlowScreen(unit: FlowUnit.month));
-      await t.tap(find.byIcon(Icons.expand_more_rounded).first);
+      final more = find.byIcon(Icons.expand_more_rounded).first;
+      await t.ensureVisible(more);
+      await t.pumpAndSettle();
+      await t.tap(more);
       await t.pumpAndSettle();
     },
     '31_ay_kapali': (t, l) async {
@@ -492,6 +495,7 @@ void main() {
 
   for (final lang in _currency.keys) {
     testWidgets('$lang: bütün ekranlar taşmadan açılır', (tester) async {
+      debugDisableShadows = false;
       _size(tester, const Size(390, 844));
       for (final e in screens.entries) {
         await e.value(tester, lang);
@@ -500,6 +504,7 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
       }
+      debugDisableShadows = true;
     });
     testWidgets('$lang: küçük telefon ve büyük yazı', (tester) async {
       _size(tester, const Size(320, 568), 1.4);
@@ -767,6 +772,8 @@ void main() {
     expect(app.store.data!.goals.single.target, 90000);
 
     await go('Analysis');
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
     expect(find.text('Between balance checks'), findsOneWidget);
     for (final t in ['Day', 'Month', 'Week']) {
       await tester.tap(find.text(t));
@@ -777,6 +784,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Earlier'));
     await tester.pumpAndSettle();
+    await go('Today');
     await go('Paychecks');
     expect(find.text('Your next paychecks'), findsOneWidget);
     expect(find.textContaining('Visa'), findsWidgets);

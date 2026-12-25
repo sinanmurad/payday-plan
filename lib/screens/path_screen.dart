@@ -339,7 +339,7 @@ class _Trail extends StatelessWidget {
                   return Positioned(
                     left: rtl ? to : from,
                     right: rtl ? from : to,
-                    top: p.dy - 48,
+                    top: p.dy - (high ? 92 : 48),
                     height: 96,
                     child: label,
                   );
@@ -404,7 +404,7 @@ class _TrailPaint extends CustomPainter {
           stops: [0, .55, 1],
         ).createShader(Rect.fromLTWH(0, 0, w, peak.dy + 60)),
     );
-    final sun = Offset(w * .82, peak.dy - 72);
+    final sun = Offset(w * .17, peak.dy - 48);
     canvas.drawCircle(sun, w * .17, Paint()..color = const Color(0x59FFE8A8));
     canvas.drawCircle(sun, w * .088, Paint()..color = const Color(0xFFFFF3C4));
 

@@ -203,7 +203,9 @@ class _FlowScreenState extends State<FlowScreen> {
                       ),
                     ),
                     if (_unit == FlowUnit.month && flow.income > 0)
-                      Flexible(
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * .4),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
@@ -457,7 +459,7 @@ class _RisingPaint extends CustomPainter {
     // Yuvarlak iki ara çizgi.
     final units = max(1, whole(all));
     var gap = 1;
-    while (gap * 3 <= units) {
+    while (gap * 4 <= units) {
       gap = '$gap'.startsWith('1')
           ? gap * 2
           : '$gap'.startsWith('2')

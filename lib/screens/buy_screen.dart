@@ -170,7 +170,17 @@ class _Answer extends StatelessWidget {
             : l.buyEarliest(d.short(a.earliest!)),
     ];
     return Container(
-      color: no ? AppColors.warnBar : AppColors.teal,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: AppColors.lift,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: no
+              ? const [Color(0xFFC2224A), Color(0xFF7D1238)]
+              : const [Color(0xFF1F7480), Color(0xFF0B2F3A)],
+        ),
+      ),
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,7 +192,7 @@ class _Answer extends StatelessWidget {
               Verdict.tight => l.buyTight,
               Verdict.no => l.buyNo,
             },
-            size: 46,
+            size: 38,
             color: no ? Colors.white : AppColors.sun,
           ),
           if (!no && a.before > 0)

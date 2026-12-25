@@ -77,6 +77,7 @@ void main() {
   for (final lang in _money.keys) {
     testWidgets('mağaza görselleri $lang', skip: !on, (t) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      debugDisableShadows = false;
       final l = await AppLocalizations.delegate.load(Locale(lang));
       final (currency, k) = _money[lang]!;
 
@@ -201,6 +202,7 @@ void main() {
       }
       t.view.reset();
       debugDefaultTargetPlatformOverride = null;
+      debugDisableShadows = true;
     });
   }
 }

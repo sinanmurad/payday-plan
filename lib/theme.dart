@@ -118,9 +118,19 @@ ThemeData buildTheme({List<String>? fallback}) {
       errorBorder: border(AppColors.warnText),
       focusedErrorBorder: border(AppColors.warnText, 2),
     ),
+    chipTheme: const ChipThemeData(
+      shape: StadiumBorder(),
+      side: BorderSide.none,
+      backgroundColor: Colors.white,
+      selectedColor: Color(0xFFBFE0E0),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+    ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.ground,
       showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
     ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

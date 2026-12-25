@@ -62,6 +62,7 @@ Look billLook(AppLocalizations l, Bill b) {
   }
   final n = b.name.toLowerCase();
   bool has(List<String> words) => words.any((w) => n.contains(w.toLowerCase()));
+  if (n == 'su') return Look.of(Icons.water_drop_rounded, Look.blue);
   return has([l.billRent, 'kira', 'rent', 'aidat', 'mortgage'])
       ? Look.of(Icons.home_rounded, Look.violet)
       : has([l.billElectric, 'elektrik', 'electric', 'enerji', 'energy'])

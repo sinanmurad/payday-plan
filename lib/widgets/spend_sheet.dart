@@ -13,7 +13,7 @@ import 'labels.dart';
 
 /// Harcama yazma: yazıyla, sesle (klavye mikrofonu) ya da tuşlarla.
 class SpendSheet extends StatefulWidget {
-  const SpendSheet();
+  const SpendSheet({super.key});
 
   @override
   State<SpendSheet> createState() => _SpendSheetState();
