@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../engine/advisor.dart';
 import '../engine/cards.dart';
 import '../engine/day.dart';
+import '../engine/flow.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
 import '../engine/planner.dart';
@@ -37,6 +38,7 @@ class PlanData {
     this.billsPaid = 0,
     this.checkAt = 0,
     this.lastDiff = 0,
+    this.log = const {},
   });
 
   final String currency;
@@ -74,6 +76,9 @@ class PlanData {
 
   /// Son kontrolde plana göre fark: artı az, eksi çok harcanmış.
   final int lastDiff;
+
+  /// Hesaptan çıkmış ödemeler: fatura anahtarı → ödeme.
+  final Map<String, Paid> log;
 
   /// Var olmayan bir kart hesaptan sayılır (temkinli).
   bool onCard(String? pay) =>
@@ -172,6 +177,7 @@ class PlanData {
     int? billsPaid,
     int? checkAt,
     int? lastDiff,
+    Map<String, Paid>? log,
   }) =>
       PlanData(
         currency: currency ?? this.currency,
@@ -196,6 +202,7 @@ class PlanData {
         billsPaid: billsPaid ?? this.billsPaid,
         checkAt: checkAt ?? this.checkAt,
         lastDiff: lastDiff ?? this.lastDiff,
+        log: log ?? this.log,
       );
 
   /// Para biriminin kuruş sayısı değişti: aynı rakam, yeni birim.
@@ -219,6 +226,9 @@ class PlanData {
           cycles: [for (final c in cycles) c.scaled(to, from)],
           billsPaid: billsPaid * to ~/ from,
           lastDiff: 0,
+          log: {
+            for (final e in log.entries) e.key: e.value.scaled(to, from),
+          },
         );
 
   Map<String, Object?> toJson() => {
@@ -244,6 +254,7 @@ class PlanData {
         'billsPaid': billsPaid,
         'checkAt': checkAt,
         'lastDiff': lastDiff,
+        'log': {for (final e in log.entries) e.key: e.value.toJson()},
       };
 
   /// Eksik veya bozuk kayıtta null döner; yanlış rakam göstermektense
@@ -307,6 +318,12 @@ class PlanData {
       billsPaid: nonNegative(json['billsPaid']),
       checkAt: nonNegative(json['checkAt']),
       lastDiff: json['lastDiff'] is int ? json['lastDiff'] as int : 0,
+      log: {
+        if (json['log'] case final Map log)
+          for (final e in log.entries)
+            if (e.key is String)
+              if (Paid.tryParse(e.value) case final Paid p) e.key as String: p,
+      },
       spentEssentials: nonNegative(json['spentEssentials']),
       spentOther: nonNegative(json['spentOther']),
       bills: parsedBills.cast<Bill>(),
@@ -342,12 +359,25 @@ List<Living> weeklyLiving(int perWeek) => perWeek <= 0
 class PlanStore extends ChangeNotifier {
   PlanStore(this._prefs, {Day Function()? today})
       : _today = today ?? Day.today {
-    _data = PlanData.tryParse(_prefs.getString(_dataKey));
+    // Son kayıt okunamazsa bir önceki sağlam kayıttan devam.
+    _data = _load(_dataKey) ?? _load(_backupKey);
     _remindersOn = _prefs.getBool(_remindersKey);
   }
 
   static const _dataKey = 'plan_v1';
+  static const _backupKey = 'plan_v1_prev';
   static const _remindersKey = 'reminders';
+
+  /// Okunan veriyle plan gerçekten kurulabiliyor mu, onu da dener.
+  PlanData? _load(String key) {
+    try {
+      final d = PlanData.tryParse(_prefs.getString(key));
+      if (d != null) Plan.build(d.inputAt(today), today);
+      return d;
+    } catch (_) {
+      return null;
+    }
+  }
 
   final SharedPreferences _prefs;
   final Day Function() _today;
@@ -378,10 +408,79 @@ class PlanStore extends ChangeNotifier {
   /// Gün değişmiş olabilir; ekranlar bugüne göre yeniden hesaplansın.
   void refreshDay() => notifyListeners();
 
-  Future<void> _set(PlanData next) async {
+  Future<void> _set(PlanData changed) async {
+    final old = _data;
+    final next = old == null ? changed : _logged(changed, old);
     _data = next;
     notifyListeners();
-    await _prefs.setString(_dataKey, jsonEncode(next.toJson()));
+    if (old != null) {
+      await _prefs.setString(_backupKey, jsonEncode(old.toJson()));
+    }
+    // Arada yeni bir kayıt geldiyse sonuncusu yazılsın; silindiyse hiç.
+    final last = _data;
+    if (last == null) return;
+    await _prefs.setString(_dataKey, jsonEncode(last.toJson()));
+  }
+
+  /// Bu değişiklikle hesaptan çıkmış sayılan ödemeleri deftere yazar.
+  PlanData _logged(PlanData next, PlanData old) {
+    final p = plan!; // _data hâlâ eski veri
+    final to = Money.unitOf(next.currency);
+    final from = Money.unitOf(old.currency);
+    final added = <String, Paid>{};
+    void add(DueBill b) {
+      if (next.log.containsKey(b.key) || added.containsKey(b.key)) return;
+      var amount = b.bill.amount;
+      var rest = amount;
+      final card = old.cards.where((c) => c.billId == b.bill.id).firstOrNull;
+      if (card != null) {
+        rest = card
+                .dues(b.date.addDays(1), old.loadOf(card))
+                .where((x) => x.day == b.date)
+                .firstOrNull
+                ?.rest ??
+            0;
+      } else {
+        // Birikimle ödenen kısım dahil bütün tutar.
+        amount = old.bills
+                .where((x) => x.id == b.bill.id)
+                .firstOrNull
+                ?.amount ??
+            amount;
+        rest = amount;
+      }
+      added[b.key] = Paid(
+              b.date < today ? b.date : today, b.bill.name, amount, rest)
+          .scaled(to, from);
+    }
+
+    p.passedBills.forEach(add);
+    for (final period in p.periods) {
+      for (final b in period.bills) {
+        if (next.paid.containsKey(b.key)) add(b);
+      }
+    }
+    final since = today.addDays(-400);
+    if (added.isEmpty && next.log.values.every((x) => x.day >= since)) {
+      return next;
+    }
+    return next.copyWith(log: {
+      for (final e in next.log.entries)
+        if (e.value.day >= since) e.key: e.value,
+      ...added,
+    });
+  }
+
+  /// Gün, hafta ve ay analizi için.
+  FlowSource? get flowSource {
+    final d = _data;
+    if (d == null) return null;
+    final f = facts!;
+    var start = f.cycleStart;
+    if (d.cycles.isNotEmpty && d.cycles.first.start < start) {
+      start = d.cycles.first.start;
+    }
+    return FlowSource(facts: f, start: start, checkAt: d.checkAt, paid: d.log);
   }
 
   Future<void> setReminders(bool on) async {
@@ -659,10 +758,16 @@ class PlanStore extends ChangeNotifier {
             amount: onLiving,
             cat: Cat.auto,
             living: true,
-            auto: true),
+            auto: true,
+            from: d.asOf),
       if (other > 0)
         Spend(
-            id: id + 1, day: today, amount: other, cat: Cat.auto, auto: true),
+            id: id + 1,
+            day: today,
+            amount: other,
+            cat: Cat.auto,
+            auto: true,
+            from: d.asOf),
     ];
     return (list, diff);
   }
@@ -860,6 +965,11 @@ class PlanStore extends ChangeNotifier {
     return _set(d.copyWith(
       balance: d.balance - amount,
       billsPaid: d.billsPaid + amount,
+      log: {
+        ...d.log,
+        'debt:$debtId|$today|${_nextId()}':
+            Paid(today, debt.name, amount, amount),
+      },
       debts: left <= 0
           ? d.debts.where((x) => x.id != debtId).toList()
           : _upsert(
@@ -898,6 +1008,7 @@ class PlanStore extends ChangeNotifier {
     _remindersOn = null;
     notifyListeners();
     await _prefs.remove(_dataKey);
+    await _prefs.remove(_backupKey);
     await _prefs.remove(_remindersKey);
   }
 

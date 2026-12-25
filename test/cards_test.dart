@@ -160,11 +160,10 @@ void main() {
       expect(p.current.essentials, 0);
       expect(p.safeToSpend, 3000000);
       final r = reportFor(s.facts!);
-      // Kartta yazılı gider 33.068, ekstre 20.000: büyük olan sayılır.
-      expect(r.month.cards, 3306800 + 1500000);
-      expect(r.month.left, 8000000 - 3000000 - 4806800);
+      // Kartta yazılı gider 33.702, ekstre 20.000: büyük olan sayılır.
+      expect(r.month.cards, 3370200 + 1500000);
+      expect(r.month.left, 8000000 - 3000000 - 4870200);
       expect(r.health, Health.thin);
-      expect(tipsFor(s.facts!).any((t) => t.kind == TipKind.cardLow), isTrue);
       expect(open().data!.toJson(), s.data!.toJson());
     });
   });

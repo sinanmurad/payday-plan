@@ -322,7 +322,7 @@
   "tabToday": "Today",
   "tabPlan": "Paychecks",
   "tabPath": "My way",
-  "tabHistory": "History",
+  "tabHistory": "Analysis",
   "todayLabel": "You can spend today",
   "totalUntil": "That's {amount} in total until {day}.",
   "@totalUntil": {
@@ -704,8 +704,6 @@
   "buyAdd": "I bought it, add it to my plan",
   "historyTitle": "Where it went",
   "historyEmpty": "Nothing here yet. Check your balance or add a purchase.",
-  "spentRow": "Spent",
-  "savedRow": "Saved",
   "autoHint": "“Between balance checks” is what we found from your balance. You didn't have to log it.",
   "earlier": "Earlier",
   "later": "Later",
@@ -780,8 +778,6 @@
     }
   },
   "cardNotFree": "On a card, today's number stays the same, but the money still leaves when the card is due.",
-  "cardSpentRow": "Spent on cards",
-  "cardSpentHint": "Card spending leaves your account on the day the card is due.",
   "tipCutTitle": "{name}: your statement is out.",
   "@tipCutTitle": {
     "placeholders": {
@@ -792,21 +788,6 @@
   },
   "tipCutBody": "Enter the amount so we use the real number instead of an estimate.",
   "enterStatement": "Enter statement",
-  "tipLowTitle": "{name}: {amount} a month in listed costs, {statement} statement.",
-  "@tipLowTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "statement": {
-        "type": "String"
-      }
-    }
-  },
-  "tipLowBody": "Either the statement will grow or some costs go on another card. Your plan uses the larger number.",
   "tipCardGrows": "{name}: the debt grows by {amount} a month.",
   "@tipCardGrows": {
     "placeholders": {
@@ -907,5 +888,44 @@
         "type": "String"
       }
     }
-  }
+  },
+  "segDay": "Day",
+  "segWeek": "Week",
+  "segMonth": "Month",
+  "flowOut": "Going out",
+  "flowIn": "Coming in",
+  "sureGuess": "Confirmed {amount} · Estimated {estimate}",
+  "@sureGuess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "estimate": {
+        "type": "String"
+      }
+    }
+  },
+  "flowGuessHint": "Estimates come from your plan. Add what you spend or check your balance and they become real numbers.",
+  "flowCardNote": "Card spending counts on the day you make it. Your card payment isn't added on top.",
+  "flowMore": "Daily spending is {amount} more than the period before.",
+  "@flowMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "flowLess": "Daily spending is {amount} less than the period before.",
+  "@flowLess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "flowDaily": "Spending by day",
+  "flowThisWeek": "This week",
+  "seeAll": "See all",
+  "flowCards": "Cards, purpose not listed",
+  "flowGuessRow": "Estimated"
 }

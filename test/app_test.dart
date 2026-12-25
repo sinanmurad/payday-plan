@@ -16,7 +16,8 @@ import 'package:payday_plan/main.dart';
 import 'package:payday_plan/screens/analysis_screen.dart';
 import 'package:payday_plan/screens/buy_screen.dart';
 import 'package:payday_plan/screens/fix_screen.dart';
-import 'package:payday_plan/screens/history_screen.dart';
+import 'package:payday_plan/engine/flow.dart';
+import 'package:payday_plan/screens/flow_screen.dart';
 import 'package:payday_plan/screens/path_screen.dart';
 import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/settings_screen.dart';
@@ -236,7 +237,7 @@ void main() {
     '15_gecmis': (t, l) async {
       final app = await _rich(t, l);
       await app.store.setBalance(26000);
-      await _open(t, const HistoryScreen());
+      await _open(t, const FlowScreen());
     },
     '16_al_evet': (t, l) async {
       await _rich(t, l);
@@ -252,6 +253,27 @@ void main() {
       await _open(t, const PlanScreen(tab: true));
     },
     '20_soru': (t, l) => _smd(t, l),
+    '28_gun': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      await app.store.spend(52000, essentials: true, cat: Cat.eatingOut, card: 'k1');
+      await app.store.spend(180000, essentials: false, cat: Cat.clothes);
+      await _open(t, const FlowScreen(unit: FlowUnit.day));
+    },
+    '29_hafta': (t, l) async {
+      final app = await _rich(t, l);
+      await app.store.setBalance(26000);
+      await _open(t, const FlowScreen());
+    },
+    '30_ay': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      await _open(t, const FlowScreen(unit: FlowUnit.month));
+      await t.tap(find.byIcon(Icons.expand_more_rounded).first);
+      await t.pumpAndSettle();
+    },
+    '31_ay_kapali': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      await _open(t, const FlowScreen(unit: FlowUnit.month));
+    },
     '21_kartli': (t, l) => _smd(t, l, pay: 'k1'),
     '22_analiz_acik': (t, l) async {
       await _smd(t, l, pay: Living.cash);
@@ -562,9 +584,18 @@ void main() {
     await save();
     expect(app.store.data!.goals.single.target, 90000);
 
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Analysis'));
     await tester.pumpAndSettle();
     expect(find.text('Between balance checks'), findsOneWidget);
+    for (final t in ['Day', 'Month', 'Week']) {
+      await tester.tap(find.text(t));
+      await tester.pumpAndSettle();
+      expect(find.text('Going out'), findsOneWidget);
+    }
+    await tester.tap(find.byTooltip('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Earlier'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Paychecks'));
     await tester.pumpAndSettle();
     expect(find.text('Your next paychecks'), findsOneWidget);

@@ -14,7 +14,9 @@ import '../widgets/forms.dart';
 import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
 import 'buy_screen.dart';
+import 'flow_screen.dart';
 import 'settings_screen.dart';
+import 'shell_screen.dart';
 
 /// Açık olan dönemin kısa anlatımı ("Kira: 280 $ eksik, 1 Şubat").
 String gapTitle(BuildContext context, Plan plan, Period p) {
@@ -171,11 +173,11 @@ class HomeScreen extends StatelessWidget {
               NoteCard(title: l.allGoodTitle, body: l.allGoodBody),
           ],
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
+        WeekGlance(onOpen: () => ShellScreen.go(context, 1)),
+        _Fold(
+          title: l.howWorked,
+          open: short || plan.upcomingBills.isNotEmpty,
           children: [
-            Heading(l.howWorked, size: 19),
             Panel(
               children: [
                 AmountRow(
@@ -263,6 +265,59 @@ class HomeScreen extends StatelessWidget {
       l.takenOff(context.money(before.currency).format(due.bill.amount)),
       action: l.undo,
       onAction: () => store.restore(before),
+    );
+  }
+}
+
+/// Dokununca açılan bölüm.
+class _Fold extends StatefulWidget {
+  const _Fold({
+    required this.title,
+    required this.open,
+    required this.children,
+  });
+
+  final String title;
+  final bool open;
+  final List<Widget> children;
+
+  @override
+  State<_Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<_Fold> {
+  bool? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = _picked ?? widget.open;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            onTap: () => setState(() => _picked = !open),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                children: [
+                  Expanded(child: Heading(widget.title, size: 19)),
+                  Icon(
+                    open
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: AppColors.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (open) ...widget.children,
+      ],
     );
   }
 }

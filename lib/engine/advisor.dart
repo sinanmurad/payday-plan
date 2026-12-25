@@ -57,7 +57,7 @@ class Facts {
 }
 
 enum TipKind {
-  askPay, statement, deficit, cardGrows, cardLow, //
+  askPay, statement, deficit, cardGrows, //
   gap, pace, stale, debtGrows, moveBill, bigBill, payExtra, catUp, //
   ahead, habit, cushion,
 }
@@ -267,14 +267,6 @@ List<Tip> tipsFor(Facts f) {
               day: after.end));
         }
       }
-    }
-  }
-
-  for (final c in f.cards) {
-    final monthly = f.loadOf(c).monthly;
-    if (c.part == 0 && monthly * 10 > c.usual * 11) {
-      tips.add(Tip(TipKind.cardLow,
-          name: c.name, card: c, amount: monthly, amount2: c.usual));
     }
   }
 

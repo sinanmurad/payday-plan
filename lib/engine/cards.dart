@@ -116,7 +116,9 @@ class CreditCard {
       }
       final pay = part == 0 || billed < part ? billed : part;
       carried = billed - pay;
-      result.add(CardDue(d, billed, pay));
+      final window = last ?? close.addDays(-31);
+      final known = load.cycle + load.extra(window, close);
+      result.add(CardDue(d, billed, pay, pay > known ? pay - known : 0));
       last = close;
     }
     return result;
@@ -250,10 +252,13 @@ class CreditCard {
 
 /// Bir kart ödemesi: [billed] ekstrenin tamamı, [pay] hesaptan çıkacak olan.
 class CardDue {
-  const CardDue(this.day, this.billed, this.pay);
+  const CardDue(this.day, this.billed, this.pay, this.rest);
   final Day day;
   final int billed;
   final int pay;
+
+  /// Ödemenin, yazılı giderlerle açıklanmayan kısmı.
+  final int rest;
 }
 
 /// Karta yazılı giderler, ödemeler ve sonradan girilen harcamalar.
@@ -266,32 +271,18 @@ class CardLoad {
     required int unit,
   })  : _rare = bills.where((b) => b.pay == card && _isRare(b)).toList(),
         _spends = spends.where((s) => s.card == card && !s.living).toList(),
-        monthly = _monthly(card, living, bills, unit),
         cycle = _cycle(card, living, bills, unit);
-
-  /// Ortalama bir ayda karta giren (yukarı yuvarlanmış).
-  final int monthly;
 
   /// En uzun ekstre döneminde (31 gün) karta girebilecek olan.
   final int cycle;
+
+  /// Her ekranda aynı rakam görünsün diye aylık karşılığı da budur.
+  int get monthly => cycle;
   final List<Bill> _rare;
   final List<Spend> _spends;
 
   static bool _isRare(Bill b) =>
       b.due.repeat == Repeat.yearly || b.due.repeat == Repeat.once;
-
-  static int _monthly(
-      String card, List<Living> living, List<Bill> bills, int unit) {
-    var year = 0;
-    for (final x in living) {
-      if (x.pay == card) year += x.perYear;
-    }
-    for (final b in bills) {
-      if (b.pay == card && !_isRare(b)) year += b.perYear;
-    }
-    final step = 12 * unit;
-    return (year + step - 1) ~/ step * unit;
-  }
 
   static int _cycle(
       String card, List<Living> living, List<Bill> bills, int unit) {

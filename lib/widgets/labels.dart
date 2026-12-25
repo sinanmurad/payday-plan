@@ -69,7 +69,6 @@ String percent(BuildContext context, int bps) =>
     TipKind.statement => (l.tipCutTitle(t.name), l.tipCutBody),
     TipKind.deficit => (l.anDeficit(a), l.anDeficitBody),
     TipKind.cardGrows => (l.tipCardGrows(t.name, a), l.tipCardGrowsBody(b)),
-    TipKind.cardLow => (l.tipLowTitle(t.name, a, b), l.tipLowBody),
     TipKind.cushion => (l.stepCushion, l.stepCushionBody),
     TipKind.gap => (gapTitle(context, plan, t.period!), l.tipGapBody),
     TipKind.pace => (

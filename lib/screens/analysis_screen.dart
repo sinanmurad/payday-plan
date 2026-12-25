@@ -49,8 +49,7 @@ class AnalysisScreen extends StatelessWidget {
     final cardTips = tipsFor(facts)
         .where((t) =>
             t.kind == TipKind.cardGrows ||
-            t.kind == TipKind.cushion ||
-            t.kind == TipKind.cardLow)
+            t.kind == TipKind.cushion)
         .toList();
     final suggest = suggestPerPay(facts.plan);
     final started = data.goals.any((g) => g.isCushion && g.perPay > 0);

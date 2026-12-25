@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
-import '../engine/economist.dart';
 import '../engine/ledger.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -32,7 +31,6 @@ class PathScreen extends StatelessWidget {
               TipKind.gap, TipKind.stale, TipKind.deficit, //
             }.contains(t.kind))
         .toList();
-    final (health, healthBody) = healthText(context, reportFor(facts));
     const gap8 = 8.0;
 
     return PageFrame(
@@ -53,12 +51,6 @@ class PathScreen extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        NoteCard(
-          title: health,
-          body: healthBody,
-          action: l.seeAnalysis,
-          onAction: () => openAnalysis(context),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

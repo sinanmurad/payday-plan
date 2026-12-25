@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../theme.dart';
-import 'history_screen.dart';
+import 'flow_screen.dart';
 import 'home_screen.dart';
 import 'path_screen.dart';
 import 'plan_screen.dart';
 
-/// Dört sekme: bugün, maaşlar, yol, geçmiş.
+/// Dört sekme: bugün, analiz, maaşlar, yol.
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key, this.tab = 0});
   final int tab;
+
+  /// Başka bir sekmeye geçer.
+  static void go(BuildContext context, int tab) =>
+      context.findAncestorStateOfType<_ShellScreenState>()?._go(tab);
 
   @override
   State<ShellScreen> createState() => _ShellScreenState();
@@ -19,14 +23,16 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   late int _tab = widget.tab;
 
+  void _go(int tab) => setState(() => _tab = tab);
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final items = [
       (Icons.today_outlined, Icons.today_rounded, l.tabToday),
+      (Icons.pie_chart_outline_rounded, Icons.pie_chart_rounded, l.tabHistory),
       (Icons.show_chart_rounded, Icons.show_chart_rounded, l.tabPlan),
       (Icons.flag_outlined, Icons.flag_rounded, l.tabPath),
-      (Icons.history_rounded, Icons.history_rounded, l.tabHistory),
     ];
     return PopScope(
       canPop: _tab == 0,
@@ -35,9 +41,9 @@ class _ShellScreenState extends State<ShellScreen> {
       },
       child: Scaffold(
         body: switch (_tab) {
-          1 => const PlanScreen(tab: true),
-          2 => const PathScreen(),
-          3 => const HistoryScreen(),
+          1 => const FlowScreen(),
+          2 => const PlanScreen(tab: true),
+          3 => const PathScreen(),
           _ => const HomeScreen(),
         },
         bottomNavigationBar: Material(

@@ -292,6 +292,7 @@ class Spend {
     this.living = false,
     this.auto = false,
     this.card,
+    this.from,
   });
 
   final int id;
@@ -308,9 +309,12 @@ class Spend {
   /// Kredi kartıyla yapıldıysa kartın kimliği; hesaptan o gün para çıkmaz.
   final String? card;
 
+  /// Kendiliğinden bulunanlarda: önceki bakiye kontrolünün günü.
+  final Day? from;
+
   Spend scaled(int to, int from) => Spend(
       id: id, day: day, amount: amount * to ~/ from, cat: cat, //
-      living: living, auto: auto, card: card);
+      living: living, auto: auto, card: card, from: from);
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -320,6 +324,7 @@ class Spend {
         if (living) 'living': true,
         if (auto) 'auto': true,
         if (card != null) 'card': card,
+        if (from != null) 'from': '$from',
       };
 
   static Spend? tryParse(Object? j) {
@@ -334,6 +339,7 @@ class Spend {
       living: j['living'] == true,
       auto: j['auto'] == true,
       card: j['card'] is String ? j['card'] as String : null,
+      from: Day.tryParse(j['from']),
     );
   }
 }

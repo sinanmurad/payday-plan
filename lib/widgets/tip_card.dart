@@ -125,7 +125,7 @@ class TipCard extends StatelessWidget {
           () => askStatement(context, t.card!),
         ),
       TipKind.deficit => (l.seeAnalysis, () => openAnalysis(context)),
-      TipKind.cardGrows || TipKind.cardLow => (
+      TipKind.cardGrows => (
           l.changeCard,
           () => editCard(context, card: t.card),
         ),
