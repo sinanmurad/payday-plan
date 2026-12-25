@@ -371,5 +371,10 @@
   "calendarTitle": "달력",
   "payLabel": "급여일",
   "spendHint": "마트 12000",
-  "spendTalk": "쓰거나 말하세요: 무엇에, 얼마, 어떤 카드."
+  "spendTalk": "쓰거나 말하세요: 무엇에, 얼마, 어떤 카드.",
+  "tabCalendar": "달력",
+  "last7": "최근 7일",
+  "daysToPay": "{days, plural, other{월급날까지 {days}일}}",
+  "overShare": "하루 금액을 넘은 날",
+  "eveningLeft": "그날 저녁 남는 돈"
 }

@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
+import '../engine/cards.dart';
 import '../engine/ledger.dart';
+import '../engine/planner.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/home_screen.dart' show gapTitle;
 import 'common.dart';
@@ -37,6 +39,50 @@ IconData catIcon(Cat c) => switch (c) {
       Cat.other => Icons.category_outlined,
       Cat.auto => Icons.compare_arrows_rounded,
     };
+
+/// Türün renkleri; simgesi [catIcon].
+Look catLook(Cat c) => Look.of(
+      catIcon(c),
+      switch (c) {
+        Cat.food || Cat.health => Look.green,
+        Cat.transport || Cat.subs => Look.blue,
+        Cat.eatingOut => Look.red,
+        Cat.kids || Cat.clothes => Look.pink,
+        Cat.home => Look.violet,
+        Cat.fun => Look.yellow,
+        Cat.smoking || Cat.other || Cat.auto => Look.grey,
+      },
+    );
+
+/// Ödemenin adından simge: her dilde hazır adlar, ayrıca Türkçe ve İngilizce
+/// sık geçen kelimeler.
+Look billLook(AppLocalizations l, Bill b) {
+  if (CreditCard.isCardBill(b)) {
+    return Look.of(Icons.credit_card_rounded, Look.blue);
+  }
+  final n = b.name.toLowerCase();
+  bool has(List<String> words) => words.any((w) => n.contains(w.toLowerCase()));
+  return has([l.billRent, 'kira', 'rent', 'aidat', 'mortgage'])
+      ? Look.of(Icons.home_rounded, Look.violet)
+      : has([l.billElectric, 'elektrik', 'electric', 'enerji', 'energy'])
+          ? Look.of(Icons.bolt_rounded, Look.yellow)
+          : has(['doğalgaz', 'dogalgaz', 'gas', 'ısınma', 'heating'])
+              ? Look.of(Icons.local_fire_department_rounded, Look.red)
+              : has(['water', 'su faturası', 'iski'])
+                  ? Look.of(Icons.water_drop_rounded, Look.blue)
+                  : has([l.billPhone, 'telefon', 'phone', 'mobile'])
+                      ? Look.of(Icons.smartphone_rounded, Look.violet)
+                      : has([l.billInternet, 'internet', 'wifi'])
+                          ? Look.of(Icons.wifi_rounded, Look.blue)
+                          : has([l.billInsurance, 'sigorta', 'insurance'])
+                              ? Look.of(Icons.shield_rounded, Look.green)
+                              : has([l.billLoan, 'kredi', 'loan']) ||
+                                      b.id.startsWith('debt:')
+                                  ? Look.of(Icons.account_balance_rounded,
+                                      Look.pink)
+                                  : Look.of(
+                                      Icons.receipt_long_rounded, Look.grey);
+}
 
 String everyLabel(AppLocalizations l, Every e) => switch (e) {
       Every.day => l.everyDay,

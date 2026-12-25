@@ -370,3 +370,8 @@ calendarTitle=Your calendar
 payLabel=Payday
 spendHint=groceries 45
 spendTalk=Type it or say it: what, how much, which card.
+tabCalendar=Calendar
+last7=Last 7 days
+daysToPay={days, plural, =1{1 day to payday} other{{days} days to payday}}
+overShare=Over your daily amount
+eveningLeft=Left that evening

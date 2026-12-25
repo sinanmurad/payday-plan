@@ -370,3 +370,8 @@ calendarTitle=Tu calendario
 payLabel=Día de cobro
 spendHint=supermercado 45
 spendTalk=Escríbelo o dilo: qué, cuánto y con qué tarjeta.
+tabCalendar=Calendario
+last7=Últimos 7 días
+daysToPay={days, plural, =1{1 día para cobrar} other{{days} días para cobrar}}
+overShare=Por encima de tu importe diario
+eveningLeft=Queda esa noche

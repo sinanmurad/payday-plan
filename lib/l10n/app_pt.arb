@@ -371,5 +371,10 @@
   "calendarTitle": "Seu calendário",
   "payLabel": "Dia do pagamento",
   "spendHint": "mercado 45",
-  "spendTalk": "Digite ou fale: o quê, quanto e qual cartão."
+  "spendTalk": "Digite ou fale: o quê, quanto e qual cartão.",
+  "tabCalendar": "Calendário",
+  "last7": "Últimos 7 dias",
+  "daysToPay": "{days, plural, =1{1 dia para receber} other{{days} dias para receber}}",
+  "overShare": "Acima do seu valor diário",
+  "eveningLeft": "Sobra nessa noite"
 }

@@ -371,5 +371,10 @@
   "calendarTitle": "Takvimin",
   "payLabel": "Maaş günü",
   "spendHint": "migros 450",
-  "spendTalk": "Yaz ya da söyle: ne, ne kadar, hangi kart."
+  "spendTalk": "Yaz ya da söyle: ne, ne kadar, hangi kart.",
+  "tabCalendar": "Takvim",
+  "last7": "Son 7 gün",
+  "daysToPay": "{days, plural, =1{Maaşa 1 gün} other{Maaşa {days} gün}}",
+  "overShare": "Günlük payını aştın",
+  "eveningLeft": "O akşam kalan"
 }

@@ -40,7 +40,9 @@ class NoteCard extends StatelessWidget {
     final ink = warn ? AppColors.warnInk : AppColors.ink;
     return Material(
       color: warn ? AppColors.warnCard : Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(24),
+      elevation: 6,
+      shadowColor: const Color(0x330D3640),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsets.fromLTRB(18, 16, 18, action == null ? 16 : 12),

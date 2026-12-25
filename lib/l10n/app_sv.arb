@@ -371,5 +371,10 @@
   "calendarTitle": "Din kalender",
   "payLabel": "Lönedag",
   "spendHint": "ica 450",
-  "spendTalk": "Skriv eller säg: vad, hur mycket, vilket kort."
+  "spendTalk": "Skriv eller säg: vad, hur mycket, vilket kort.",
+  "tabCalendar": "Kalender",
+  "last7": "Senaste 7 dagarna",
+  "daysToPay": "{days, plural, =1{1 dag till lön} other{{days} dagar till lön}}",
+  "overShare": "Över ditt dagsbelopp",
+  "eveningLeft": "Kvar den kvällen"
 }

@@ -371,5 +371,10 @@
   "calendarTitle": "Votre calendrier",
   "payLabel": "Jour de paie",
   "spendHint": "courses 45",
-  "spendTalk": "Écrivez ou dites : quoi, combien, quelle carte."
+  "spendTalk": "Écrivez ou dites : quoi, combien, quelle carte.",
+  "tabCalendar": "Calendrier",
+  "last7": "7 derniers jours",
+  "daysToPay": "{days, plural, =1{Paie dans 1 jour} other{Paie dans {days} jours}}",
+  "overShare": "Au-dessus de ton montant du jour",
+  "eveningLeft": "Reste ce soir-là"
 }

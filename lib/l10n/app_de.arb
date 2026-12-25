@@ -371,5 +371,10 @@
   "calendarTitle": "Dein Kalender",
   "payLabel": "Zahltag",
   "spendHint": "supermarkt 45",
-  "spendTalk": "Schreib oder sag es: was, wie viel, welche Karte."
+  "spendTalk": "Schreib oder sag es: was, wie viel, welche Karte.",
+  "tabCalendar": "Kalender",
+  "last7": "Letzte 7 Tage",
+  "daysToPay": "{days, plural, =1{1 Tag bis Gehalt} other{{days} Tage bis Gehalt}}",
+  "overShare": "Über deinem Tagesbetrag",
+  "eveningLeft": "An dem Abend übrig"
 }

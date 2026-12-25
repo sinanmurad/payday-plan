@@ -1,0 +1,338 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+
+import '../app_scope.dart';
+import '../engine/ledger.dart';
+import '../engine/quick.dart';
+import '../services/plan_store.dart';
+import '../theme.dart';
+import 'card_forms.dart';
+import 'common.dart';
+import 'forms.dart';
+import 'labels.dart';
+
+/// Harcama yazma: yazıyla, sesle (klavye mikrofonu) ya da tuşlarla.
+class SpendSheet extends StatefulWidget {
+  const SpendSheet();
+
+  @override
+  State<SpendSheet> createState() => _SpendSheetState();
+}
+
+class _SpendSheetState extends State<SpendSheet> {
+  final _amount = TextEditingController();
+
+  /// null: yazıdan anlaşılan.
+  Cat? _pickedCat;
+
+  /// null: bu türün planda yazan ödeme biçimi.
+  String? _picked;
+  bool _tried = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Quick get _read {
+    final l = context.l10n;
+    final data = AppScope.read(context).store.data!;
+    return readSpend(
+      _amount.text,
+      money: context.planMoney,
+      cards: data.cards,
+      learned: data.words,
+      names: {for (final c in spendCats) c: catLabel(l, c)},
+    );
+  }
+
+  int? get _value => _read.amount;
+  Cat get _cat => _pickedCat ?? _read.cat ?? Cat.other;
+
+  /// Bu tür zaten günlük giderlerdeyse para oradan düşer.
+  bool _planned(PlanData d) => d.living.any((x) =>
+      x.cat == _cat && (d.onCard(x.pay) ? x.pay : Living.cash) == _pay(d));
+
+  String _pay(PlanData d) {
+    final p = _picked ??
+        _read.card ??
+        d.living.where((x) => x.cat == _cat).firstOrNull?.pay ??
+        Living.cash;
+    return d.onCard(p) ? p : Living.cash;
+  }
+
+  void _save() {
+    setState(() => _tried = true);
+    final read = _read;
+    final value = read.amount;
+    if (value == null) return;
+    final l = context.l10n;
+    final m = context.planMoney;
+    final store = AppScope.read(context).store;
+    final before = store.data!;
+    final pay = _pay(before);
+    final card = before.cards.where((c) => c.id == pay).firstOrNull;
+    final day = card?.dueFor(store.today);
+    store.spend(value,
+        essentials: _planned(before),
+        cat: _cat,
+        card: card?.id,
+        note: read.note,
+        word: read.word);
+    // Alt sayfa kapandıktan sonra mesaj ana ekranda görünür.
+    showNote(
+      context,
+      day == null
+          ? l.takenOff(m.format(value))
+          : l.onCard(m.format(value), context.dates.short(day)),
+      action: l.undo,
+      onAction: () => store.restore(before),
+    );
+    Navigator.of(context).pop();
+  }
+
+  /// Tuş takımı aynı satıra yazar; yazıyla karışık kullanılabilir.
+  void _key(String k) {
+    final t = _amount.text;
+    final next = k == '<'
+        ? (t.isEmpty ? t : t.characters.skipLast(1).toString())
+        : t.length < 60
+            ? t + (_join(t) ? k : ' $k')
+            : t;
+    setState(() => _amount.value = TextEditingValue(
+        text: next, selection: TextSelection.collapsed(offset: next.length)));
+  }
+
+  /// Son karakter harfse rakam yeni kelime olur.
+  static bool _join(String t) =>
+      t.isEmpty || RegExp(r'[\d\s.,]$').hasMatch(t);
+
+  void _beforeTyping() {
+    final t = _amount.text;
+    if (RegExp(r'\d$').hasMatch(t)) _key(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = context.planMoney;
+    final store = AppScope.of(context).store;
+    final data = store.data!;
+    final value = _value;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Semantics(
+          label: l.spendTitle,
+          child: TextField(
+            controller: _amount,
+            maxLength: 60,
+            onTap: _beforeTyping,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _save(),
+            textInputAction: TextInputAction.done,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l.spendHint,
+              suffixIcon: const Icon(Icons.keyboard_alt_outlined,
+                  color: AppColors.green),
+              errorText: _tried && value == null ? l.errAmount : null,
+            ),
+          ),
+        ),
+        Column(
+          children: [
+            Tile(catLook(_cat), size: 52),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                m.format(value ?? 0),
+                textScaler: TextScaler.noScaling,
+                style: display(54,
+                    color: value == null ? AppColors.border : AppColors.ink),
+              ),
+            ),
+            Text(
+              value == null
+                  ? l.spendTalk
+                  : _planned(data)
+                      ? l.fromLiving
+                      : context.pair(
+                          catLabel(l, _cat), payLabel(l, data.cards, _pay(data))),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 15, height: 1.35, color: AppColors.muted),
+            ),
+          ],
+        ),
+        _Strip(children: [
+          // Yazıdan anlaşılan tür başta.
+          for (final c in [
+            ?_read.cat,
+            for (final c in spendCats)
+              if (c != _read.cat) c,
+          ])
+            _Pick(
+              icon: catIcon(c),
+              label: catLabel(l, c),
+              on: c == _cat,
+              onTap: () => setState(() => _pickedCat = c),
+            ),
+        ]),
+        if (data.cards.isNotEmpty)
+          _Strip(children: [
+            for (final p in [Living.cash, for (final c in data.cards) c.id])
+              _Pick(
+                icon: payIcon(p),
+                label: payLabel(l, data.cards, p),
+                on: p == _pay(data),
+                onTap: () => setState(() => _picked = p),
+              ),
+          ]),
+        LimitNote(left: store.cardsLeft[_pay(data)], amount: value),
+        if (!typing) _Keys(m.digits > 0, _key),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: AppColors.gold,
+            borderRadius: BorderRadius.circular(32),
+          ),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              foregroundColor: AppColors.ink,
+              shadowColor: Colors.transparent,
+            ),
+            onPressed: _save,
+            icon: const Icon(Icons.check_rounded),
+            label: Text(l.save),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Yana kayan seçenek satırı.
+class _Strip extends StatelessWidget {
+  const _Strip({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(spacing: 8, children: children),
+      );
+}
+
+class _Pick extends StatelessWidget {
+  const _Pick({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = on ? Colors.white : AppColors.ink;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: on ? AppColors.ink : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+            child: Row(
+              spacing: 7,
+              children: [
+                Icon(icon, size: 19, color: ink),
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: ink)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Keys extends StatelessWidget {
+  const _Keys(this.decimals, this.onKey);
+  final bool decimals;
+  final ValueChanged<String> onKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = NumberFormat.decimalPattern(context.lang).symbols.DECIMAL_SEP;
+    final rows = [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+      [decimals ? dot : '', '0', '<'],
+    ];
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        spacing: 7,
+        children: [
+          for (final r in rows)
+            Row(
+              spacing: 7,
+              children: [
+                for (final k in r)
+                  Expanded(
+                    child: k.isEmpty
+                        ? const SizedBox(height: 48)
+                        : Material(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(15),
+                            clipBehavior: Clip.antiAlias,
+                            elevation: 1,
+                            shadowColor: const Color(0x330D3640),
+                            child: InkWell(
+                              onTap: () => onKey(k),
+                              child: SizedBox(
+                                height: 48,
+                                child: Center(
+                                  child: k == '<'
+                                      ? Icon(Icons.backspace_outlined,
+                                          size: 22,
+                                          semanticLabel:
+                                              MaterialLocalizations.of(context)
+                                                  .deleteButtonTooltip)
+                                      : Text(k,
+                                          textScaler: TextScaler.noScaling,
+                                          style: const TextStyle(
+                                              fontSize: 25,
+                                              fontWeight: FontWeight.w600)),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}

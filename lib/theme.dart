@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 /// Tasarım tuvalinden alınan renkler.
 abstract final class AppColors {
-  static const ground = Color(0xFFE8EFEF);
+  static const ground = Color(0xFFEEF3F3);
   static const ink = Color(0xFF0D3640);
-  static const muted = Color(0xFF45626A);
-  static const line = Color(0xFFDDE7E8);
+  static const muted = Color(0xFF46636B);
+  static const line = Color(0xFFE6EDEE);
   static const border = Color(0xFFA9BDC1);
 
   /// Eylem ve olumlu rakam.
@@ -17,7 +17,19 @@ abstract final class AppColors {
 
   /// Ufkun gökyüzü, güneşi ve para yetmediğindeki gri hali.
   static const sky = Color(0xFFFFA48F);
-  static const sun = Color(0xFFFFE27A);
+  static const sun = Color(0xFFFFD65C);
+  static const coral = Color(0xFFFF8F78);
+
+  static const gold = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFE48C), Color(0xFFFFC24D)],
+  );
+
+  static const lift = [
+    BoxShadow(color: Color(0x0F0D3640), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x1A0D3640), blurRadius: 24, spreadRadius: -8, offset: Offset(0, 10)),
+  ];
   static const storm = Color(0xFF9DB0B9);
   static const warnGround = Color(0xFFFFEDEF);
   static const warnCard = Color(0xFFFFD5DC);
@@ -27,13 +39,13 @@ abstract final class AppColors {
   static const warnText = Color(0xFFAD1A40);
 }
 
-/// Dar ve kalın başlık yazısı. Harfleri olmayan dillerde sistem yazısına
-/// düşer; o yüzden orada büyütülmez (bkz. [Heading]).
+/// Büyük rakam ve başlık yazısı.
 TextStyle display(double size, {Color? color}) => TextStyle(
-      fontFamily: 'SofiaDar',
+      fontFamily: 'Sofia',
       fontFamilyFallback: displayFallback,
       fontSize: size,
-      height: 1,
+      height: 1.08,
+      letterSpacing: -size * .03,
       fontWeight: FontWeight.w800,
       color: color,
     );

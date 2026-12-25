@@ -46,6 +46,8 @@ class PageFrame extends StatelessWidget {
       child: Scaffold(
         backgroundColor: background,
         body: SafeArea(
+          // Alttaki menünün altına kayan içerik için yer içeride bırakılır.
+          bottom: bottom.isNotEmpty,
           child: Column(
             children: [
               if (top != null)
@@ -73,6 +75,8 @@ class PageFrame extends StatelessWidget {
                         ),
                       ),
                       ?bleed,
+                      if (bottom.isEmpty)
+                        SizedBox(height: MediaQuery.paddingOf(context).bottom),
                     ],
                   ),
                 ),
@@ -88,6 +92,116 @@ class PageFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Üstünde sayfa açılmışsa geri düğmesi, sekmeyse hiçbir şey.
+Widget? backIfPushed(BuildContext context) =>
+    (ModalRoute.of(context)?.canPop ?? false) ? const BackRow() : null;
+
+/// Renkli kare içinde simge.
+class Tile extends StatelessWidget {
+  const Tile(this.look, {super.key, this.size = 44, this.round = false});
+  final Look look;
+  final double size;
+  final bool round;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: look.back,
+          borderRadius: BorderRadius.circular(round ? size / 2 : size * .32),
+        ),
+        child: Icon(look.icon, size: size * .54, color: look.front),
+      );
+}
+
+/// Bir ödemenin ya da türün simgesi ve renkleri.
+class Look {
+  const Look(this.icon, this.back, this.front);
+  final IconData icon;
+  final Color back;
+  final Color front;
+
+  static const yellow = (Color(0xFFFFE9A8), Color(0xFF7D5200));
+  static const red = (Color(0xFFFFD9CF), Color(0xFFA83419));
+  static const blue = (Color(0xFFD5E6F7), Color(0xFF1D5188));
+  static const violet = (Color(0xFFE4DCF8), Color(0xFF5B3FA0));
+  static const green = (Color(0xFFCDEEE0), Color(0xFF0B6146));
+  static const pink = (Color(0xFFFFDBE6), Color(0xFFA32358));
+  static const grey = (Color(0xFFE3EAEC), Color(0xFF3B5962));
+
+  static Look of(IconData icon, (Color, Color) tone) =>
+      Look(icon, tone.$1, tone.$2);
+}
+
+/// Simge, ad, alt satır, tutar.
+class LookRow extends StatelessWidget {
+  const LookRow({
+    super.key,
+    required this.look,
+    required this.title,
+    required this.below,
+    required this.amount,
+    this.first = false,
+    this.onTap,
+    this.color,
+  });
+
+  final Look look;
+  final String title;
+  final String below;
+  final String amount;
+  final bool first;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            decoration: BoxDecoration(
+              border: first
+                  ? null
+                  : const Border(top: BorderSide(color: AppColors.line)),
+            ),
+            child: Row(
+              spacing: 13,
+              children: [
+                Tile(look),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: const TextStyle(
+                              fontSize: 17,
+                              height: 1.25,
+                              fontWeight: FontWeight.w700)),
+                      Text(below,
+                          style: const TextStyle(
+                              fontSize: 14.5,
+                              height: 1.3,
+                              color: AppColors.muted)),
+                    ],
+                  ),
+                ),
+                Text(amount,
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: color)),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class BackRow extends StatelessWidget {
@@ -116,7 +230,7 @@ class Heading extends StatelessWidget {
   final double size;
   final Color? color;
 
-  /// Dar yazı aynı boyda küçük görünür; harfleri olan dillerde büyütülür.
+  /// Sıkı harf aralığı yalnızca alfabesi buna uyan dillerde.
   static bool narrow(BuildContext context) =>
       !const {'ar', 'ja', 'ko'}.contains(context.lang.split('-').first);
 
@@ -128,7 +242,7 @@ class Heading extends StatelessWidget {
       child: Text(
         text,
         style: dar
-            ? display(size * 1.3, color: color)
+            ? display(size, color: color)
             : TextStyle(
                 fontSize: size,
                 height: 1.2,
@@ -146,15 +260,21 @@ class Panel extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: AppColors.lift,
+        ),
+        child: Material(
+          color: color,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
           ),
         ),
       );

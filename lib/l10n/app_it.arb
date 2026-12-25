@@ -371,5 +371,10 @@
   "calendarTitle": "Il tuo calendario",
   "payLabel": "Giorno di paga",
   "spendHint": "spesa 45",
-  "spendTalk": "Scrivilo o dillo: cosa, quanto, con quale carta."
+  "spendTalk": "Scrivilo o dillo: cosa, quanto, con quale carta.",
+  "tabCalendar": "Calendario",
+  "last7": "Ultimi 7 giorni",
+  "daysToPay": "{days, plural, =1{1 giorno allo stipendio} other{{days} giorni allo stipendio}}",
+  "overShare": "Oltre il tuo importo giornaliero",
+  "eveningLeft": "Resta quella sera"
 }

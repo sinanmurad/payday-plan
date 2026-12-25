@@ -24,6 +24,7 @@ import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/settings_screen.dart';
 import 'package:payday_plan/screens/setup_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
+import 'package:payday_plan/widgets/scene.dart';
 import 'package:payday_plan/services/backup_files.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/services/subscription_service.dart';
@@ -212,6 +213,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
 
 void main() {
   setUpAll(_loadFonts);
+  sceneHour = () => 19;
   setUp(() => backupFiles = _Files());
 
   final gap = Day(2027, 1, 29);
@@ -328,7 +330,7 @@ void main() {
     '27_harcama_kart': (t, l) async {
       await _smd(t, l, pay: 'k1');
       final loc = await AppLocalizations.delegate.load(Locale(l));
-      await t.tap(find.text(loc.spentSomething));
+      await t.tap(find.byTooltip(loc.spentSomething));
       await t.pumpAndSettle();
     },
     '32_fatura_ode': (t, l) async {
@@ -340,13 +342,14 @@ void main() {
           limit: 5000000, free: 3000000));
       await t.pumpAndSettle();
       final loc = await AppLocalizations.delegate.load(Locale(l));
-      final fold = find.textContaining('${loc.yourBills} ·');
-      await t.scrollUntilVisible(fold, 200,
-          scrollable: find.byType(Scrollable).first);
-      await t.pumpAndSettle();
-      await t.tap(fold);
-      await t.pumpAndSettle();
-      final row = find.textContaining('Telefon ·');
+      final all = find.text(loc.seeAll);
+      if (all.evaluate().isNotEmpty) {
+        await t.ensureVisible(all);
+        await t.pumpAndSettle();
+        await t.tap(all);
+        await t.pumpAndSettle();
+      }
+      final row = find.text('Telefon');
       await t.scrollUntilVisible(row, 200,
           scrollable: find.byType(Scrollable).first);
       await t.pumpAndSettle();
@@ -427,6 +430,44 @@ void main() {
       app.subscription.yearly = r'$39.99';
       await _open(t, const SubscribeScreen());
     },
+    '41_bugun_alt': (t, l) async {
+      final app = await _smd(t, l, pay: 'k1');
+      for (final (i, x) in [90000, 45000, 210000, 30000].indexed) {
+        await app.store.spend(x + i, essentials: false, cat: Cat.values[i]);
+      }
+      await t.pumpAndSettle();
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -640));
+      await t.pumpAndSettle();
+    },
+    '42_yolum': (t, l) async {
+      await _rich(t, l);
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.text(loc.tabPath));
+      await t.pumpAndSettle();
+    },
+    '43_analiz': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.text(loc.tabHistory));
+      await t.pumpAndSettle();
+    },
+    '44_takvim': (t, l) async {
+      await _rich(t, l);
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.text(loc.tabCalendar));
+      await t.pumpAndSettle();
+    },
+    '45_tuslar': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.byTooltip(loc.spentSomething));
+      await t.pumpAndSettle();
+      for (final k in ['4', '5', '0']) {
+        await t.ensureVisible(find.text(k).last);
+        await t.tap(find.text(k).last);
+        await t.pumpAndSettle();
+      }
+    },
     '38_takvim': (t, l) async {
       await _smd(t, l, pay: 'k1');
       await _open(t, const CalendarScreen());
@@ -438,7 +479,7 @@ void main() {
     '40_yaz': (t, l) async {
       await _smd(t, l, pay: 'k1');
       final loc = await AppLocalizations.delegate.load(Locale(l));
-      await t.tap(find.text(loc.spentSomething));
+      await t.tap(find.byTooltip(loc.spentSomething));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'migros 450');
       await t.pumpAndSettle();
@@ -553,15 +594,15 @@ void main() {
       (tester) async {
     _size(tester, const Size(390, 844));
     final app = await _pump(tester, pro: false);
-    expect(find.text('I spent something'), findsNothing);
+    expect(find.byTooltip('I spent something'), findsNothing);
     app.subscription.isPro.value = true;
     await tester.pumpAndSettle();
-    expect(find.text('I spent something'), findsOneWidget);
+    expect(find.byTooltip('I spent something'), findsOneWidget);
     await _open(tester, const PlanScreen());
     app.subscription.isPro.value = false;
     await tester.pumpAndSettle();
     expect(find.text('Your next paychecks'), findsNothing);
-    expect(find.text('I spent something'), findsNothing);
+    expect(find.byTooltip('I spent something'), findsNothing);
   });
 
   testWidgets('iptal, bekleyen ödeme ve kapalı mağaza', (tester) async {
@@ -591,7 +632,7 @@ void main() {
     _size(tester, const Size(390, 844));
     final app = await _pump(tester);
     final before = app.store.plan!.safeToSpend;
-    await tester.tap(find.text('I spent something'));
+    await tester.tap(find.byTooltip('I spent something'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '20');
     await tester.pumpAndSettle();
@@ -695,11 +736,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> back() async {
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
-    }
-
     await go('My way');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Add a debt'));
@@ -730,7 +766,6 @@ void main() {
     await save();
     expect(app.store.data!.goals.single.target, 90000);
 
-    await back();
     await go('Analysis');
     expect(find.text('Between balance checks'), findsOneWidget);
     for (final t in ['Day', 'Month', 'Week']) {
@@ -742,7 +777,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Earlier'));
     await tester.pumpAndSettle();
-    await back();
     await go('Paychecks');
     expect(find.text('Your next paychecks'), findsOneWidget);
     expect(find.textContaining('Visa'), findsWidgets);
@@ -762,7 +796,7 @@ void main() {
     expect(app.store.plan!.current.essentials, 0);
     expect(app.store.plan!.safeToSpend, 3000000);
     // Kartla harcama bugünkü rakamı değiştirmez.
-    await tester.tap(find.text('I spent something'));
+    await tester.tap(find.byTooltip('I spent something'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '500');
     await tester.pump();
@@ -795,9 +829,9 @@ void main() {
     _size(tester, const Size(390, 2400));
     final app = await _smd(tester, 'en', pay: 'k1');
     final account = app.store.plan!.accountNow;
-    await tester.tap(find.textContaining('Your bills ·'));
+    await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Telefon ·'));
+    await tester.tap(find.text('Telefon'));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
@@ -820,11 +854,13 @@ void main() {
     _size(tester, const Size(390, 1400));
     final app = await _smd(tester, 'en', pay: 'k1');
     Future<void> type(String text, [String? pick]) async {
-      await tester.tap(find.text('I spent something'));
+      await tester.tap(find.byTooltip('I spent something'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), text);
       await tester.pumpAndSettle();
       if (pick != null) {
+        await tester.ensureVisible(find.text(pick));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(pick));
         await tester.pumpAndSettle();
       }
@@ -845,10 +881,14 @@ void main() {
     _size(tester, const Size(390, 2400));
     final app = await _smd(tester, 'en', pay: 'k1');
     await _open(tester, const CalendarScreen());
-    await tester.tap(find.text('Payday').first);
+    final day = app.store.plan!.nextPayday;
+    if (find.byKey(ValueKey(day)).evaluate().isEmpty) {
+      await tester.tap(find.byTooltip('Later'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(ValueKey(day)));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-        of: find.byType(BottomSheet), matching: find.text('Payday')));
+    await tester.tap(find.text('Payday').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '90000');
     await tester.pump();
@@ -925,7 +965,7 @@ void main() {
     await tester.tap(find.text('Restore from a backup'));
     await tester.pumpAndSettle();
     expect(jsonEncode(again.store.data!.toJson()), before);
-    expect(find.text('I spent something'), findsOneWidget);
+    expect(find.byTooltip('I spent something'), findsOneWidget);
   });
 
   testWidgets('yıllık seçenek yalnızca mağazada varsa çıkar', (tester) async {
@@ -1003,7 +1043,7 @@ void main() {
     expect(find.text("It's payday."), findsOneWidget);
     await tester.tap(find.text("That's right, start my new plan"));
     await tester.pumpAndSettle();
-    expect(find.text('I spent something'), findsOneWidget);
+    expect(find.byTooltip('I spent something'), findsOneWidget);
     expect(app.store.plan!.nextPayday, Day(2027, 1, 29));
   });
 }

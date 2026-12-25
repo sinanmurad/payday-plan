@@ -371,5 +371,10 @@
   "calendarTitle": "Je kalender",
   "payLabel": "Betaaldag",
   "spendHint": "supermarkt 45",
-  "spendTalk": "Typ of zeg het: wat, hoeveel, welke kaart."
+  "spendTalk": "Typ of zeg het: wat, hoeveel, welke kaart.",
+  "tabCalendar": "Agenda",
+  "last7": "Laatste 7 dagen",
+  "daysToPay": "{days, plural, =1{Nog 1 dag tot salaris} other{Nog {days} dagen tot salaris}}",
+  "overShare": "Boven je dagbedrag",
+  "eveningLeft": "Over die avond"
 }

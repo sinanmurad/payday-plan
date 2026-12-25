@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../app_scope.dart';
 import '../engine/day.dart';
@@ -19,21 +19,21 @@ import 'analysis_screen.dart';
 
 /// Her kalemin rengi her ekranda ve her dönemde aynıdır.
 Color flowColor(FlowItem x) => switch (x.kind) {
-      FlowKind.bills => AppColors.teal,
-      FlowKind.cards => AppColors.deep,
+      FlowKind.bills => const Color(0xFF5B4A86),
+      FlowKind.cards => const Color(0xFF1D5F8C),
       FlowKind.debts => AppColors.warnBar,
       FlowKind.spending => switch (x.cat!) {
-          Cat.food => AppColors.sky,
-          Cat.transport => const Color(0xFF6FB3C4),
-          Cat.eatingOut => const Color(0xFFE0603F),
+          Cat.food => const Color(0xFF1F8A80),
+          Cat.transport => const Color(0xFF4A90C2),
+          Cat.eatingOut => AppColors.coral,
           Cat.smoking => const Color(0xFF8FA3AD),
-          Cat.kids => const Color(0xFFF7C3D0),
-          Cat.health => const Color(0xFF9FD8C8),
+          Cat.kids => const Color(0xFFF2A7C0),
+          Cat.health => const Color(0xFF6CC5A8),
           Cat.home => const Color(0xFFC9A66B),
-          Cat.clothes => const Color(0xFF7A3E6E),
-          Cat.fun => const Color(0xFFF2A93B),
+          Cat.clothes => const Color(0xFFD9688F),
+          Cat.fun => const Color(0xFFFFC24D),
           Cat.subs => const Color(0xFF3F4E8C),
-          Cat.other => const Color(0xFFB9D3D8),
+          Cat.other => const Color(0xFF9BB8BF),
           Cat.auto => const Color(0xFFCBD5D8),
         },
     };
@@ -55,11 +55,11 @@ String flowName(AppLocalizations l, PlanData d, FlowItem x) =>
         }(),
     };
 
-IconData flowIcon(FlowItem x) => switch (x.kind) {
-      FlowKind.bills => Icons.receipt_long_outlined,
-      FlowKind.cards => Icons.credit_card_rounded,
-      FlowKind.debts => Icons.account_balance_outlined,
-      FlowKind.spending => catIcon(x.cat!),
+Look flowLook(FlowItem x) => switch (x.kind) {
+      FlowKind.bills => Look.of(Icons.receipt_long_rounded, Look.violet),
+      FlowKind.cards => Look.of(Icons.credit_card_rounded, Look.blue),
+      FlowKind.debts => Look.of(Icons.account_balance_rounded, Look.pink),
+      FlowKind.spending => catLook(x.cat!),
     };
 
 /// Paran nereye gidiyor: gün, hafta, ay.
@@ -130,17 +130,29 @@ class _FlowScreenState extends State<FlowScreen> {
         });
 
     return PageFrame(
-      top: const BackRow(),
+      top: backIfPushed(context),
+      gap: 16,
       children: [
-        Heading(l.historyTitle),
-        _Segments(
-          labels: [l.segDay, l.segWeek, l.segMonth],
-          selected: _unit.index,
-          onPick: (i) => setState(() {
-            _unit = FlowUnit.values[i];
-            _shift = null;
-            _open = null;
-          }),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Heading(l.tabHistory, size: 29),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _Segments(
+                labels: [l.segDay, l.segWeek, l.segMonth],
+                selected: _unit.index,
+                onPick: (i) => setState(() {
+                  _unit = FlowUnit.values[i];
+                  _shift = null;
+                  _open = null;
+                }),
+              ),
+            ),
+          ],
         ),
         Row(
           children: [
@@ -154,7 +166,7 @@ class _FlowScreenState extends State<FlowScreen> {
                 title,
                 textAlign: TextAlign.center,
                 style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
             ),
             IconButton(
@@ -168,78 +180,91 @@ class _FlowScreenState extends State<FlowScreen> {
         if (total == 0)
           Text(l.historyEmpty, style: _muted)
         else ...[
-          _Layers(
-            flow: flow,
-            names: {for (final x in flow.items) x: flowName(l, data, x)},
-            left: _unit == FlowUnit.month && flow.income > total
-                ? flow.income - total
-                : 0,
-          ),
           Panel(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 10,
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 12,
                   children: [
-                    MergeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.flowOut, style: _muted),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              _whole(m, total),
-                              style: const TextStyle(
-                                fontSize: 40,
-                                height: 1.15,
-                                fontWeight: FontWeight.w800,
-                              ),
+                    Expanded(
+                      child: MergeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l.flowOut, style: _muted),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(_whole(m, total), style: display(38)),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                    if (flow.guess > 0)
-                      Text(
-                        flow.sure == 0
-                            ? l.flowGuessRow
-                            : l.sureGuess(_whole(m, flow.sure),
-                                _whole(m, flow.guess)),
-                        style: _muted,
-                      ),
-                    if (compare != null)
-                      Text(
-                        compare,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          height: 1.4,
-                          fontWeight: FontWeight.w700,
+                    if (_unit == FlowUnit.month && flow.income > 0)
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text('${l.flowIn} ${_whole(m, flow.income)}',
+                                textAlign: TextAlign.end, style: _muted),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${flow.income < total ? l.shortRow : l.leftOver} '
+                                '${_whole(m, (flow.income - total).abs())}',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: flow.income < total
+                                      ? AppColors.warnText
+                                      : AppColors.green,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                   ],
                 ),
               ),
-              if (_unit == FlowUnit.month && flow.income > 0) ...[
-                AmountRow(
-                  label: l.flowIn,
-                  amount: m.formatPlus(flow.income),
-                  amountColor: AppColors.green,
+              if (_unit == FlowUnit.month) ...[
+                const SizedBox(height: 8),
+                _Rising(flow: flow, today: today),
+              ] else if (_unit == FlowUnit.week && flow.spending > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                  child: _Bars(flow, today),
                 ),
-                AmountRow(
-                  label: flow.income < total ? l.shortRow : l.leftOver,
-                  amount: flow.income < total
-                      ? m.formatMinus((total - flow.income) ~/ m.unit * m.unit)
-                      : _whole(m, flow.income - total),
-                  amountColor: flow.income < total
-                      ? AppColors.warnText
-                      : AppColors.green,
+              if (flow.guess > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 8),
+                  child: Text(
+                    flow.sure == 0
+                        ? l.flowGuessRow
+                        : l.sureGuess(
+                            _whole(m, flow.sure), _whole(m, flow.guess)),
+                    style: _muted,
+                  ),
                 ),
-              ],
             ],
           ),
+          if (compare != null)
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                    colors: [Color(0xFFFF9C86), Color(0xFFFFC27A)]),
+              ),
+              child: Text(
+                compare,
+                style: const TextStyle(
+                    fontSize: 16.5, height: 1.35, fontWeight: FontWeight.w700),
+              ),
+            ),
+          Heading(l.historyTitle, size: 21),
           Panel(
             children: [
               for (final x in flow.items)
@@ -258,7 +283,7 @@ class _FlowScreenState extends State<FlowScreen> {
                 ),
             ],
           ),
-          if (_unit != FlowUnit.day && flow.spending > 0)
+          if (_unit == FlowUnit.month && flow.spending > 0)
             Panel(
               children: [
                 Padding(
@@ -319,133 +344,201 @@ class _Segments extends StatelessWidget {
   final ValueChanged<int> onPick;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Row(
-            children: [
-              for (final (i, label) in labels.indexed)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: i == selected,
-                    child: Material(
-                      color: i == selected ? AppColors.green : Colors.white,
-                      borderRadius: BorderRadius.circular(11),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => onPick(i),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 46),
-                          child: Center(
-                            child: Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: i == selected
-                                    ? Colors.white
-                                    : AppColors.green,
-                              ),
-                            ),
-                          ),
-                        ),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFDBE7E8),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, label) in labels.indexed)
+              Semantics(
+                button: true,
+                selected: i == selected,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onPick(i),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == selected ? Colors.white : null,
+                      borderRadius: BorderRadius.circular(21),
+                      boxShadow: i == selected ? AppColors.lift : null,
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color:
+                            i == selected ? AppColors.ink : AppColors.muted,
                       ),
                     ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-}
-
-/// Paranın katmanları: yükseklik tutarla orantılı, kenardan kenara.
-class _Layers extends StatelessWidget {
-  const _Layers({required this.flow, required this.names, required this.left});
-  final MoneyFlow flow;
-  final Map<FlowItem, String> names;
-
-  /// Elde kalan; 0 ise gösterilmez.
-  final int left;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final m = context.planMoney;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final whole = flow.total + left;
-    final bands = <(String, int, Color)>[];
-    var rest = 0;
-    for (final x in flow.items) {
-      if (bands.length < 5 && x.total * 100 >= whole * 5) {
-        bands.add((names[x]!, x.total, flowColor(x)));
-      } else {
-        rest += x.total;
-      }
-    }
-    if (rest > 0) bands.add((l.catOther, rest, const Color(0xFFB9D3D8)));
-    if (left > 0) bands.add((l.leftOver, left, AppColors.sun));
-    final least = 46 * scale;
-    // En küçük bant da okunsun; kalan yükseklik orantılı bölünür.
-    final spare = max(0.0, 400 - least * bands.length);
-    final heights = [for (final b in bands) least + spare * b.$2 / whole];
-    final height = heights.fold(0.0, (a, b) => a + b);
-    final width = MediaQuery.sizeOf(context).width;
-    return SizedBox(
-      height: height,
-      child: OverflowBox(
-        maxWidth: width,
-        minWidth: width,
-        child: Column(
-          children: [
-            for (final (i, (name, amount, color)) in bands.indexed)
-              Container(
-                height: heights[i],
-                color: color,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(
-                    color: color.computeLuminance() < .3
-                        ? Colors.white
-                        : AppColors.ink,
-                  ),
-                  child: Row(
-                    spacing: 12,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: width * .55),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _whole(m, amount),
-                            textScaler: TextScaler.noScaling,
-                            style: display(min(heights[i] * .68, 68)),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
           ],
         ),
+      );
+}
+
+/// Ay boyunca biriken para: her kalem bir katman. Bugünden sonrası soluk.
+class _Rising extends StatelessWidget {
+  const _Rising({required this.flow, required this.today});
+  final MoneyFlow flow;
+  final Day today;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.planMoney;
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 214,
+        child: CustomPaint(
+          painter: _RisingPaint(
+            flow,
+            flow.from.daysUntil(today),
+            NumberFormat.compact(locale: context.lang),
+            (v) => v ~/ m.unit,
+            Directionality.of(context) == TextDirection.rtl,
+            DefaultTextStyle.of(context).style.copyWith(
+                fontSize: 13, height: 1, color: AppColors.muted),
+          ),
+          child: const SizedBox.expand(),
+        ),
       ),
     );
   }
+}
+
+class _RisingPaint extends CustomPainter {
+  const _RisingPaint(
+      this.flow, this.now, this.short, this.whole, this.rtl, this.style);
+  final MoneyFlow flow;
+
+  /// Bugün dönemin kaçıncı günü; dışındaysa eksi ya da büyük.
+  final int now;
+  final NumberFormat short;
+  final int Function(int) whole;
+  final bool rtl;
+  final TextStyle style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = flow.from.daysUntil(flow.to);
+    final w = size.width, h = size.height - 26;
+    double x(int i) => (rtl ? n - 1 - i : i) * w / (n - 1);
+    final all = flow.total;
+    double y(num v) => h - v / (all * 1.06) * h;
+
+    void text(String t, Offset at, {bool end = false, bool mid = false,
+        bool bold = false}) {
+      final p = TextPainter(
+        text: TextSpan(
+            text: t,
+            style: bold
+                ? style.copyWith(
+                    fontWeight: FontWeight.w800, color: AppColors.ink)
+                : style),
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      )..layout();
+      final dx = mid
+          ? (at.dx - p.width / 2).clamp(6.0, w - p.width - 6)
+          : end
+              ? at.dx - p.width
+              : at.dx;
+      p.paint(canvas, Offset(dx, at.dy));
+    }
+
+    // Yuvarlak iki ara çizgi.
+    final units = max(1, whole(all));
+    var gap = 1;
+    while (gap * 3 <= units) {
+      gap = '$gap'.startsWith('1')
+          ? gap * 2
+          : '$gap'.startsWith('2')
+              ? gap ~/ 2 * 5
+              : gap * 2;
+    }
+    final unit = all / units;
+
+    void bands() {
+      var base = List.filled(n, 0);
+      for (final item in flow.items) {
+        var sum = 0;
+        final next = [
+          for (var i = 0; i < n; i++) base[i] + (sum += item.byDay[i] ?? 0),
+        ];
+        final path = Path()..moveTo(x(0), y(next[0]));
+        for (var i = 1; i < n; i++) {
+          path.lineTo(x(i), y(next[i]));
+        }
+        for (var i = n - 1; i >= 0; i--) {
+          path.lineTo(x(i), y(base[i]));
+        }
+        path.close();
+        canvas.drawPath(path, Paint()..color = flowColor(item));
+        canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.2
+              ..color = Colors.white);
+        base = next;
+      }
+    }
+
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, w, h));
+    bands();
+    if (now >= 0 && now < n - 1) {
+      final cut = x(now);
+      canvas.drawRect(
+        rtl ? Rect.fromLTRB(0, 0, cut, h) : Rect.fromLTRB(cut, 0, w, h),
+        Paint()..color = const Color(0x9EFFFFFF),
+      );
+    }
+    canvas.restore();
+    final line = Paint()
+      ..color = const Color(0x240D3640)
+      ..strokeWidth = 1;
+    for (var v = gap; v < units; v += gap) {
+      final at = y(v * unit);
+      canvas.drawLine(Offset(0, at), Offset(w, at), line);
+      text(short.format(v), Offset(rtl ? w - 10 : 10, at - 16), end: rtl);
+    }
+    if (now >= 0 && now < n) {
+      var sum = 0;
+      for (final item in flow.items) {
+        for (final e in item.byDay.entries) {
+          if (e.key <= now) sum += e.value;
+        }
+      }
+      final p = Offset(x(now).clamp(6.0, w - 6), y(sum));
+      canvas.drawLine(
+          p,
+          Offset(p.dx, h),
+          Paint()
+            ..color = AppColors.ink
+            ..strokeWidth = 2);
+      canvas.drawCircle(p, 7.5, Paint()..color = AppColors.ink);
+      canvas.drawCircle(p, 4.5, Paint()..color = Colors.white);
+    }
+    for (final i in {0, n ~/ 2, n - 1}) {
+      if (i != now && (i - now).abs() < 3) continue;
+      text('${i + 1}', Offset(x(i), h + 8), mid: true);
+    }
+    if (now >= 0 && now < n) {
+      text('${now + 1}', Offset(x(now), h + 8), mid: true, bold: true);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RisingPaint o) => true;
 }
 
 class _Row extends StatelessWidget {
@@ -493,7 +586,7 @@ class _Row extends StatelessWidget {
                   Row(
                     spacing: 10,
                     children: [
-                      Icon(flowIcon(item), size: 22),
+                      Tile(flowLook(item)),
                       Expanded(
                         child: Text(
                           name,
@@ -608,13 +701,21 @@ class _Bars extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Container(
-                            height: height * d.$2 / most,
-                            color: AppColors.green.withValues(alpha: .28),
-                          ),
-                          Container(
-                            height: height * d.$1 / most,
-                            color: AppColors.green,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(week ? 7 : 3),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Container(
+                                  height: height * d.$2 / most,
+                                  color: const Color(0xFFBFDFE0),
+                                ),
+                                Container(
+                                  height: height * d.$1 / most,
+                                  color: const Color(0xFF2B8A92),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

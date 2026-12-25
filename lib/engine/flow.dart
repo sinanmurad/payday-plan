@@ -81,6 +81,9 @@ class FlowItem {
   int sure = 0;
   int guess = 0;
   final List<FlowLine> lines = [];
+
+  /// Dönemin kaçıncı günü → o gün giden.
+  final Map<int, int> byDay = {};
   int get total => sure + guess;
 }
 
@@ -131,6 +134,8 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
     if (amount <= 0) return;
     final x = at(kind);
     certain ? x.sure += amount : x.guess += amount;
+    final i = from.daysUntil(day);
+    x.byDay[i] = (x.byDay[i] ?? 0) + amount;
     x.lines.add(FlowLine(day, amount, name: name, sure: certain));
   }
 
@@ -177,6 +182,7 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
     if (amount <= 0 || day < from || day >= to) return;
     final x = at(FlowKind.spending, cat);
     final i = from.daysUntil(day);
+    x.byDay[i] = (x.byDay[i] ?? 0) + amount;
     if (certain) {
       x.sure += amount;
       sure[i] += amount;

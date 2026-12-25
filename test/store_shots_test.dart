@@ -22,6 +22,7 @@ import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/theme.dart';
+import 'package:payday_plan/widgets/scene.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -67,6 +68,7 @@ Future<ui.Image> _capture(WidgetTester t, double ratio) async =>
 
 void main() {
   const on = bool.fromEnvironment('STORE_SHOTS');
+  sceneHour = () => 19;
   setUpAll(() async {
     await initializeDateFormatting();
     await _fonts();

@@ -54,6 +54,8 @@ jobs:
           retention-days: 5
 
   android:
+    # Ücretsiz dakika harcamasın: commit mesajında [apk] varsa ya da elle.
+    if: contains(github.event.head_commit.message, '[apk]') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
