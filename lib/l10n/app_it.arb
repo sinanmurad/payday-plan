@@ -376,5 +376,10 @@
   "last7": "Ultimi 7 giorni",
   "daysToPay": "{days, plural, =1{1 giorno allo stipendio} other{{days} giorni allo stipendio}}",
   "overShare": "Oltre il tuo importo giornaliero",
-  "eveningLeft": "Resta quella sera"
+  "eveningLeft": "Resta quella sera",
+  "askPayday": "Quando arriva lo stipendio?",
+  "askBalance": "Quanto hai ora sul conto?",
+  "askBills": "Cosa devi pagare con questi soldi?",
+  "askIntro": "Tre domande, un minuto. Il resto lo aggiungi dopo.",
+  "goOn": "Continua"
 }

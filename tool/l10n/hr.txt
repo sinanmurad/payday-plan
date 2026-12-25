@@ -375,3 +375,8 @@ last7=Zadnjih 7 dana
 daysToPay={days, plural, =1{1 dan do plaće} other{{days} dana do plaće}}
 overShare=Iznad tvog dnevnog iznosa
 eveningLeft=Ostaje te večeri
+askPayday=Kada ti sjeda plaća?
+askBalance=Koliko je sada na tvom računu?
+askBills=Što će se iz toga platiti?
+askIntro=Tri pitanja, jedna minuta. Ostalo dodaješ kasnije.
+goOn=Nastavi

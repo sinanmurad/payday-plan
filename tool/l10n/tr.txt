@@ -375,3 +375,8 @@ last7=Son 7 gün
 daysToPay={days, plural, =1{Maaşa 1 gün} other{Maaşa {days} gün}}
 overShare=Günlük payını aştın
 eveningLeft=O akşam kalan
+askPayday=Maaşın ne zaman yatıyor?
+askBalance=Şu an hesabında ne kadar var?
+askBills=Bu paradan neler ödenecek?
+askIntro=Üç soru, bir dakika. Kalanını sonra eklersin.
+goOn=Devam

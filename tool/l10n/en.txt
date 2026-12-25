@@ -375,3 +375,8 @@ last7=Last 7 days
 daysToPay={days, plural, =1{1 day to payday} other{{days} days to payday}}
 overShare=Over your daily amount
 eveningLeft=Left that evening
+askPayday=When do you get paid?
+askBalance=How much is in your account now?
+askBills=What will be paid from it?
+askIntro=Three questions, one minute. You can add the rest later.
+goOn=Continue

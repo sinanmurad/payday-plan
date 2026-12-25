@@ -376,5 +376,10 @@
   "last7": "Senaste 7 dagarna",
   "daysToPay": "{days, plural, =1{1 dag till lön} other{{days} dagar till lön}}",
   "overShare": "Över ditt dagsbelopp",
-  "eveningLeft": "Kvar den kvällen"
+  "eveningLeft": "Kvar den kvällen",
+  "askPayday": "När får du lön?",
+  "askBalance": "Hur mycket finns på kontot nu?",
+  "askBills": "Vad ska betalas med det?",
+  "askIntro": "Tre frågor, en minut. Resten lägger du till senare.",
+  "goOn": "Fortsätt"
 }

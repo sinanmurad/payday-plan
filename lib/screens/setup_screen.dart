@@ -67,6 +67,25 @@ class _SetupScreenState extends State<SetupScreen> {
   bool _tried = false;
   bool _saving = false;
 
+  /// İlk kurulumda sıradaki soru: maaş, bakiye, ödemeler.
+  int _step = 0;
+
+  /// Bu ekranda sorulan soru mu? Düzenlerken hepsi birden görünür.
+  bool _on(int step) => widget.editing || _step == step;
+
+  void _next() {
+    final ok = switch (_step) {
+      0 => _paycheckValue != null && _nextPay != null && !_secondDayMissing,
+      1 => _balanceValue != null,
+      _ => false,
+    };
+    setState(() {
+      _tried = !ok;
+      if (ok) _step++;
+    });
+    if (ok) FocusScope.of(context).unfocus();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -477,10 +496,22 @@ class _SetupScreenState extends State<SetupScreen> {
     ]..sort((a, b) => (a.next ?? a.bill.due.anchor)
         .compareTo(b.next ?? b.bill.due.anchor));
 
-    return PageFrame(
+    final frame = PageFrame(
+      key: ValueKey(_step),
       top: Row(
         children: [
-          if (widget.editing) const BackRow(),
+          if (widget.editing)
+            const BackRow()
+          else if (_step > 0)
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              iconSize: 26,
+              onPressed: () => setState(() {
+                _step--;
+                _tried = false;
+              }),
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
           const Spacer(),
           TextButton.icon(
             onPressed: _changeCurrency,
@@ -500,32 +531,60 @@ class _SetupScreenState extends State<SetupScreen> {
           ),
         ),
         FilledButton(
-          onPressed: _save,
+          onPressed: widget.editing || _step == 2 ? _save : _next,
           child: Text(
-            widget.editing ? l.save : l.checkPaydays,
+            widget.editing
+                ? l.save
+                : _step == 2
+                    ? l.checkPaydays
+                    : l.goOn,
             textAlign: TextAlign.center,
           ),
         ),
       ],
       children: [
-        Heading(l.setupTitle),
-        if (!widget.editing)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => restoreBackup(context),
-              icon: const Icon(Icons.restore_rounded, size: 20),
-              label: Text(l.backupRestore),
-            ),
+        if (widget.editing)
+          Heading(l.setupTitle)
+        else ...[
+          _Progress(_step),
+          Row(
+            children: [
+              Tile(
+                switch (_step) {
+                  0 => Look.of(Icons.payments_rounded, Look.yellow),
+                  1 => Look.of(
+                      Icons.account_balance_wallet_rounded, Look.green),
+                  _ => Look.of(Icons.receipt_long_rounded, Look.violet),
+                },
+                size: 64,
+              ),
+            ],
           ),
-        MoneyField(
-          label: l.balanceLabel,
-          controller: _balance,
-          money: m,
-          allowNegative: true,
-          error: _tried && _balanceValue == null ? l.errAmount : null,
-          onChanged: (_) => setState(() {}),
-        ),
+          Heading(
+            switch (_step) {
+              0 => l.askPayday,
+              1 => l.askBalance,
+              _ => l.askBills,
+            },
+            size: 34,
+          ),
+          if (_step == 0)
+            Text(
+              l.askIntro,
+              style: const TextStyle(
+                  fontSize: 17, height: 1.4, color: AppColors.muted),
+            ),
+        ],
+        if (_on(1))
+          MoneyField(
+            label: l.balanceLabel,
+            controller: _balance,
+            money: m,
+            allowNegative: true,
+            error: _tried && _balanceValue == null ? l.errAmount : null,
+            onChanged: (_) => setState(() {}),
+          ),
+        if (_on(0)) ...[
         MoneyField(
           label: l.paycheckLabel,
           controller: _paycheck,
@@ -561,6 +620,8 @@ class _SetupScreenState extends State<SetupScreen> {
             error: _tried && _secondDayMissing ? l.errDate : null,
             onTap: _pickSecondDay,
           ),
+        ],
+        if (widget.editing) ...[
         PickerField(
           label: l.weekendLabel,
           value: _weekendLabel(l, _weekend),
@@ -703,7 +764,8 @@ class _SetupScreenState extends State<SetupScreen> {
             ],
           ],
         ),
-        if (_cards.isNotEmpty)
+        ],
+        if (_on(2) && _cards.isNotEmpty)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 6,
@@ -733,6 +795,7 @@ class _SetupScreenState extends State<SetupScreen> {
               ),
             ],
           ),
+        if (_on(2))
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 6,
@@ -799,9 +862,52 @@ class _SetupScreenState extends State<SetupScreen> {
             ),
           ],
         ),
+        if (!widget.editing && _step == 0)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => restoreBackup(context),
+              icon: const Icon(Icons.restore_rounded, size: 20),
+              label: Text(l.backupRestore),
+            ),
+          ),
       ],
     );
+    if (widget.editing) return frame;
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _step > 0) setState(() => _step--);
+      },
+      child: frame,
+    );
   }
+}
+
+/// Üç sorudan kaçıncısı.
+class _Progress extends StatelessWidget {
+  const _Progress(this.step);
+  final int step;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: '${step + 1} / 3',
+        child: Row(
+          spacing: 8,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Expanded(
+                child: Container(
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: i <= step ? AppColors.sun : const Color(0xFFD5E2E3),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
 }
 
 /// Bugünden itibaren ilk ödeme günü; tek seferlik ve geçmişse null.

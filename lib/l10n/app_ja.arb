@@ -376,5 +376,10 @@
   "last7": "直近7日間",
   "daysToPay": "{days, plural, other{給料日まで{days}日}}",
   "overShare": "1日の目安を超えた日",
-  "eveningLeft": "その日の夜の残り"
+  "eveningLeft": "その日の夜の残り",
+  "askPayday": "給料日はいつですか？",
+  "askBalance": "今、口座にいくらありますか？",
+  "askBills": "そこから何を支払いますか？",
+  "askIntro": "質問は3つ、1分で終わります。残りは後で追加できます。",
+  "goOn": "次へ"
 }

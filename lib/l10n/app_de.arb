@@ -376,5 +376,10 @@
   "last7": "Letzte 7 Tage",
   "daysToPay": "{days, plural, =1{1 Tag bis Gehalt} other{{days} Tage bis Gehalt}}",
   "overShare": "Über deinem Tagesbetrag",
-  "eveningLeft": "An dem Abend übrig"
+  "eveningLeft": "An dem Abend übrig",
+  "askPayday": "Wann kommt dein Gehalt?",
+  "askBalance": "Wie viel ist gerade auf deinem Konto?",
+  "askBills": "Was wird davon bezahlt?",
+  "askIntro": "Drei Fragen, eine Minute. Den Rest ergänzt du später.",
+  "goOn": "Weiter"
 }

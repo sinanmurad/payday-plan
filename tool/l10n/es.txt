@@ -375,3 +375,8 @@ last7=Últimos 7 días
 daysToPay={days, plural, =1{1 día para cobrar} other{{days} días para cobrar}}
 overShare=Por encima de tu importe diario
 eveningLeft=Queda esa noche
+askPayday=¿Cuándo cobras?
+askBalance=¿Cuánto hay ahora en tu cuenta?
+askBills=¿Qué se va a pagar con eso?
+askIntro=Tres preguntas, un minuto. Lo demás lo añades después.
+goOn=Continuar

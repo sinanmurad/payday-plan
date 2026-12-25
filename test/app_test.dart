@@ -219,6 +219,30 @@ void main() {
   final gap = Day(2027, 1, 29);
   final screens = <String, Future<void> Function(WidgetTester, String)>{
     '1_setup_bos': (t, l) => _pump(t, lang: l, pro: false, withPlan: false),
+    '46_soru2': (t, l) async {
+      await _pump(t, lang: l, pro: false, withPlan: false);
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      Future<void> tap(Finder f) async {
+        await t.ensureVisible(f);
+        await t.pumpAndSettle();
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      await t.enterText(find.byType(TextField), '40000');
+      await tap(find.text(loc.pickDate).first);
+      await t.tap(find
+          .descendant(
+              of: find.byType(DatePickerDialog),
+              matching: find.byType(TextButton))
+          .last);
+      await t.pumpAndSettle();
+      await tap(find.text(loc.goOn));
+      await t.enterText(find.byType(TextField), '12500');
+      await t.pump();
+      await tap(find.text(loc.goOn));
+      expect(find.text(loc.askBills), findsOneWidget);
+    },
     '2_found': (t, l) => _pump(t, lang: l, pro: false),
     '3_found_ok': (t, l) => _pump(t, lang: l, pro: false, paycheck: 2400),
     '4_subscribe': (t, l) async {
@@ -523,15 +547,15 @@ void main() {
     final app = await _pump(tester, pro: false, withPlan: false);
     expect(app.store.data, isNull);
 
-    // Boş kaydedilemez.
-    await tester.tap(find.text('Check my next paydays'));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter an amount'), findsWidgets);
-    expect(app.store.data, isNull);
+    // Boş geçilemez.
+    Future<void> on() async {
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
 
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), '412');
-    await tester.enterText(fields.at(1), '1,140');
+    await on();
+    expect(find.text('Enter an amount'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '1,140');
     await tester.ensureVisible(find.text('Pick a date').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pick a date').first);
@@ -540,6 +564,13 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Friday, January 15'), findsOneWidget);
+    await on();
+    await on();
+    expect(find.text('Enter an amount'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '412');
+    await tester.pump();
+    await on();
+    expect(app.store.data, isNull);
 
     // Kira ekle: 1.900, 20 Ocak.
     await tester.ensureVisible(find.widgetWithText(ActionChip, 'Rent'));
@@ -657,7 +688,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.store.data, isNull);
     expect(app.reminders.cancelled, greaterThan(0));
-    expect(find.text("When do you get paid, and what's due?"), findsOneWidget);
+    expect(find.text('When do you get paid?'), findsOneWidget);
   });
 
   testWidgets('hatırlatma: izin verilince kurulur, reddedilince kapalı',

@@ -123,4 +123,5 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Harcama: yazı + tuş takımı; ₺ işareti bütün kalınlıklarda
 - [ ] smd gerçek ekranı onaylayınca TestFlight (GitHub)
 - [ ] Yapay zeka ekonomist: smd kararı bekleniyor (veri izni, Groq anahtarı, sunucu)
-- [ ] Üç soruluk kurulum, widget, yeni simge, mağaza görselleri
+- [x] Üç soruluk kurulum
+- [ ] Widget, yeni simge, mağaza görselleri

@@ -376,5 +376,10 @@
   "last7": "최근 7일",
   "daysToPay": "{days, plural, other{월급날까지 {days}일}}",
   "overShare": "하루 금액을 넘은 날",
-  "eveningLeft": "그날 저녁 남는 돈"
+  "eveningLeft": "그날 저녁 남는 돈",
+  "askPayday": "월급날이 언제인가요?",
+  "askBalance": "지금 계좌에 얼마가 있나요?",
+  "askBills": "그 돈으로 무엇을 내야 하나요?",
+  "askIntro": "질문 세 개, 1분이면 끝나요. 나머지는 나중에 추가하세요.",
+  "goOn": "계속"
 }
