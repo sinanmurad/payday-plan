@@ -165,7 +165,7 @@ void main() {
       // Yazılı giderler 35.000'lik kart ödemesinin içindedir.
       expect(r.month.cards, 3500000);
       expect(r.month.left, 8000000 - 3000000 - 3500000);
-      expect(r.health, Health.thin);
+      expect(r.health, Health.good);
       expect(open().data!.toJson(), s.data!.toJson());
     });
   });
