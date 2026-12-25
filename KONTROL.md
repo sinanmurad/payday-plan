@@ -138,3 +138,14 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Yazarak ekle, sil, değiştir, ödendi, maaş, bakiye, limit; dokunmadan hiçbir şey yapılmaz, geri alınır
 - [x] 15 dilin kelimeleri; market, ulaşım, yemek, eczane sözlükleri genişledi
 - [ ] Serbest cümle ve yorum için yapay zeka (Groq), smd kararı bekleniyor
+
+## Ekonomist (26 Aralık 2026 gece)
+- [x] Sunucu: Apple imzalı abonelik kanıtı, kişi başı 40 ve toplam 4000 soru/gün, içerik kaydı yok, RLS açık
+- [x] Doğrulayıcı 9 senaryo: sahte kök, süresi geçmiş, iade, başka uygulama, değiştirilmiş belge reddedilir
+- [x] Açık izin ekranı; izin yoksa hiçbir şey gitmez; Ayarlar'dan kapanır
+- [x] Ad ve not gitmez, kayıtlar kodla anılır; rakamı uygulama hesaplar
+- [x] Öneriler dokununca yapılır, geri alınır; eksik ya da yapılamayan öneri atılır
+- [x] 15 dil, gizlilik metinleri; yeni uygulama simgesi
+- [ ] GROQ_API_KEY girilecek (smd), Groq'ta Zero Data Retention açılacak
+- [ ] Gerçek telefonda uçtan uca deneme, cevap kalitesi
+- [ ] Mağaza: gizlilik sayfası, App Privacy cevapları, görseller ve metinler

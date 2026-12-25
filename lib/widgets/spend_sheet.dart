@@ -150,6 +150,9 @@ class _SpendSheetState extends State<SpendSheet> {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final commands = _commands;
     final empty = _amount.text.trim().isEmpty;
+    // Yalnız soruysa harcama alanı çizilmez.
+    final asks = _asks && store.economistOn != false;
+    final only = asks && value == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -173,7 +176,7 @@ class _SpendSheetState extends State<SpendSheet> {
             ),
           ),
         ),
-        if (_asks && store.economistOn != false)
+        if (asks)
           Panel(children: [
             LookRow(
               first: true,
@@ -210,7 +213,7 @@ class _SpendSheetState extends State<SpendSheet> {
               onPressed: () => setState(() => _asSpend = true),
               child: Text(l.cmdSpend, textAlign: TextAlign.center),
             ),
-        ] else ...[
+        ] else if (!only) ...[
         Column(
           children: [
             Tile(catLook(_cat), size: 52),
@@ -265,7 +268,7 @@ class _SpendSheetState extends State<SpendSheet> {
           LimitBlock(data.cards.firstWhere((c) => c.id == _pay(data))),
         ],
         if (!typing) NumberKeys(m.digits > 0, _key),
-        if (!empty && commands.isEmpty) DecoratedBox(
+        if (!empty && !only && commands.isEmpty) DecoratedBox(
           decoration: BoxDecoration(
             gradient: AppColors.gold,
             borderRadius: BorderRadius.circular(32),

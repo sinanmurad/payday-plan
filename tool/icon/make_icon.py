@@ -1,22 +1,33 @@
-"""Uygulama simgesi: maaşa kadar kalan günler (noktalar) ve maaş günü (daire).
+"""Uygulama simgesi: Bugün ekranındaki ufuk. Çizgi hesaptaki para, nokta bugün,
+doğan güneş maaş günü.
 Çalıştırma: pip install cairocffi && python3 tool/icon/make_icon.py"""
 import cairocffi as c, json, math, pathlib
 root = pathlib.Path(__file__).resolve().parents[2]
+def rgb(h): return [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
+def shade(x0, y0, x1, y1, *stops):
+    g = c.LinearGradient(x0, y0, x1, y1)
+    for at, h in stops: g.add_color_stop_rgb(at, *rgb(h))
+    return g
 def draw(size, bg=True, scale=1.0):
     s = c.ImageSurface(c.FORMAT_RGB24 if bg else c.FORMAT_ARGB32, size, size)
     x = c.Context(s); x.scale(size / 1024, size / 1024)
-    if bg:
-        x.set_source_rgb(0x0B/255, 0x5D/255, 0x3B/255); x.paint()
     x.translate(512, 512); x.scale(scale, scale); x.translate(-512, -512)
-    # yukarı çıkan üç gün
-    for i, (px, py, r) in enumerate([(214, 742, 50), (344, 668, 62), (490, 566, 78)]):
-        x.arc(px, py, r, 0, 2 * math.pi)
-        x.set_source_rgb(*[v/255 for v in ((0x5F,0x9E,0x80),(0x8F,0xC2,0xA8),(0xCF,0xE6,0xDA))[i]]); x.fill()
+    if not bg:  # Android ön katmanı: yuvarlak kesit
+        x.arc(512, 512, 512, 0, 2 * math.pi); x.clip()
+    x.set_source(shade(0, 0, 0, 760, (0, '17405A'), (.42, '7A5F86'), (.78, 'FF8F78'), (1, 'FFC98A'))); x.paint()
     # maaş günü
-    x.arc(710, 380, 168, 0, 2 * math.pi); x.set_source_rgb(1, 0xE3/255, 0xCF/255); x.fill()
-    x.set_line_width(44); x.set_line_cap(c.LINE_CAP_ROUND); x.set_line_join(c.LINE_JOIN_ROUND)
-    x.move_to(636, 384); x.line_to(690, 438); x.line_to(788, 330)
-    x.set_source_rgb(0x0A/255, 0x3D/255, 0x28/255); x.stroke()
+    x.arc(690, 520, 214, 0, 2 * math.pi)
+    x.set_source(shade(690, 306, 690, 734, (0, 'FFF3BF'), (1, 'FFC24D'))); x.fill()
+    def line():
+        x.move_to(-60, 400)
+        x.curve_to(190, 430, 250, 700, 470, 716)
+        x.curve_to(690, 732, 800, 640, 1084, 590)
+    line(); x.line_to(1084, 1084); x.line_to(-60, 1084); x.close_path()
+    x.set_source(shade(0, 420, 0, 1024, (0, '24808C'), (1, '0D3640'))); x.fill()
+    line(); x.set_line_width(38); x.set_line_cap(c.LINE_CAP_ROUND)
+    x.set_source_rgb(*rgb('FFF4D2')); x.stroke()
+    # bugün
+    x.arc(262, 604, 74, 0, 2 * math.pi); x.set_source_rgb(1, 1, 1); x.fill()
     return s
 ios = root / 'ios/Runner/Assets.xcassets/AppIcon.appiconset'
 contents = json.loads((ios / 'Contents.json').read_text())
@@ -31,5 +42,5 @@ for f in ios.glob('*.png'):
 res = root / 'android/app/src/main/res'
 for d, px in dict(mdpi=48, hdpi=72, xhdpi=96, xxhdpi=144, xxxhdpi=192).items():
     draw(px).write_to_png(str(res / f'mipmap-{d}/ic_launcher.png'))
-    draw(px * 108 // 48, bg=False, scale=.62).write_to_png(str(res / f'mipmap-{d}/ic_launcher_foreground.png'))
+    draw(px * 108 // 48).write_to_png(str(res / f'mipmap-{d}/ic_launcher_foreground.png'))
 draw(512).write_to_png(str(root / 'tool/icon/preview.png'))
