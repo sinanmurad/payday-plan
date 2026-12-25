@@ -1006,7 +1006,7 @@
   },
   "listedBody": "Your plan uses the statements. Either you pay some of these in cash or the next statement will be higher.",
   "repeatFourWeekly": "Every 4 weeks",
-  "weekendLabel": "If payday falls on a weekend",
+  "weekendLabel": "If payday falls on a weekend or public holiday",
   "weekendSame": "The date doesn't move",
   "weekendBefore": "Paid on the workday before",
   "weekendAfter": "Paid on the next workday",
@@ -1040,5 +1040,41 @@
   "backupReplace": "The backup replaces everything in the app on this phone.",
   "backupPick": "Choose a file",
   "backupBad": "This isn't a Saldovero backup file.",
-  "backupDone": "Your backup is restored."
+  "backupDone": "Your backup is restored.",
+  "perYear": "a year",
+  "paywallTermsYear": "You pay {price} today. There's no free trial. It renews every year until you cancel in {store} settings.",
+  "@paywallTermsYear": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "subscribeForYear": "Subscribe for {price} a year",
+  "@subscribeForYear": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planMonthly": "Monthly {price}",
+  "@planMonthly": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planYearly": "Yearly {price}",
+  "@planYearly": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }

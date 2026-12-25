@@ -7,6 +7,7 @@ import '../config.dart';
 import '../services/subscription_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/forms.dart' show Choices;
 import 'privacy_screen.dart';
 
 bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
@@ -36,7 +37,8 @@ class SubscribeScreen extends StatefulWidget {
 }
 
 class _SubscribeScreenState extends State<SubscribeScreen> {
-  String? _price;
+  Prices? _prices;
+  bool _yearly = false;
   bool _loading = true;
   bool _busy = false;
   bool _started = false;
@@ -51,10 +53,10 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
 
   Future<void> _load() async {
     final service = AppScope.read(context).subscription;
-    final price = await service.monthlyPrice();
+    final prices = await service.prices();
     if (!mounted) return;
     setState(() {
-      _price = price;
+      _prices = prices;
       _loading = false;
     });
   }
@@ -66,7 +68,9 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
 
   Future<void> _buy() async {
     setState(() => _busy = true);
-    final outcome = await AppScope.read(context).subscription.buy();
+    final outcome = await AppScope.read(context).subscription.buy(
+          yearly: _yearly && _prices?.yearly != null,
+        );
     if (!mounted) return;
     setState(() => _busy = false);
     final l = context.l10n;
@@ -97,7 +101,11 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final price = _price;
+    final monthly = _prices?.monthly;
+    final yearly = _prices?.yearly;
+    final perYear = _yearly && yearly != null;
+    final price = perYear ? yearly : monthly;
+    final shop = _isAndroid ? 'Google Play' : 'App Store';
     final link = TextButton.styleFrom(
       foregroundColor: AppColors.onDeepMuted,
       padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -138,6 +146,15 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                           ),
                         ]
                       : [
+                          if (yearly != null)
+                            Choices<bool>(
+                              options: const [false, true],
+                              selected: _yearly,
+                              label: (y) => y
+                                  ? l.planYearly(yearly)
+                                  : l.planMonthly(monthly!),
+                              onPick: (y) => setState(() => _yearly = y),
+                            ),
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.end,
                             spacing: 8,
@@ -154,7 +171,7 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 4),
                                 child: Text(
-                                  l.perMonth,
+                                  perYear ? l.perYear : l.perMonth,
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w600,
@@ -165,10 +182,9 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                             ],
                           ),
                           Text(
-                            l.paywallTerms(
-                              price,
-                              _isAndroid ? 'Google Play' : 'App Store',
-                            ),
+                            perYear
+                                ? l.paywallTermsYear(price, shop)
+                                : l.paywallTerms(price, shop),
                             style: const TextStyle(fontSize: 16, height: 1.4),
                           ),
                           FilledButton(
@@ -181,7 +197,9 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                                     ),
                                   )
                                 : Text(
-                                    l.subscribeFor(price),
+                                    perYear
+                                        ? l.subscribeForYear(price)
+                                        : l.subscribeFor(price),
                                     textAlign: TextAlign.center,
                                   ),
                           ),

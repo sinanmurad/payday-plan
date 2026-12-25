@@ -48,12 +48,14 @@ PlanInput sampleInput({
     );
 
 class FakeSubscription implements SubscriptionService {
-  FakeSubscription({bool? pro, this.price = r'$5.99'})
+  FakeSubscription({bool? pro, this.price = r'$5.99', this.yearly})
       : isPro = ValueNotifier(pro);
 
   @override
   final ValueNotifier<bool?> isPro;
   String? price;
+  String? yearly;
+  bool? boughtYearly;
   PurchaseOutcome outcome = PurchaseOutcome.success;
   int purchases = 0;
 
@@ -62,10 +64,12 @@ class FakeSubscription implements SubscriptionService {
   @override
   Future<void> refresh() async {}
   @override
-  Future<String?> monthlyPrice() async => price;
+  Future<Prices?> prices() async =>
+      price == null ? null : Prices(price!, yearly);
   @override
-  Future<PurchaseOutcome> buy() async {
+  Future<PurchaseOutcome> buy({bool yearly = false}) async {
     purchases++;
+    boughtYearly = yearly;
     if (outcome == PurchaseOutcome.success) isPro.value = true;
     return outcome;
   }

@@ -9,7 +9,16 @@ import '../config.dart';
 
 enum PurchaseOutcome { success, cancelled, pending, failed }
 
-/// Aylık abonelik. Ekranlar yalnızca bu arayüzü bilir; testlerde sahtesi
+/// Abonelik fiyatları, mağazanın kullanıcının para biriminde yazdığı gibi.
+class Prices {
+  const Prices(this.monthly, [this.yearly]);
+  final String monthly;
+
+  /// null: yıllık seçenek mağazada yok.
+  final String? yearly;
+}
+
+/// Abonelik. Ekranlar yalnızca bu arayüzü bilir; testlerde sahtesi
 /// kullanılır.
 abstract class SubscriptionService {
   /// null: mağazadan henüz cevap gelmedi.
@@ -17,9 +26,9 @@ abstract class SubscriptionService {
 
   Future<void> start();
 
-  /// Mağazanın kullanıcının para biriminde yazdığı fiyat; ulaşılamazsa null.
-  Future<String?> monthlyPrice();
-  Future<PurchaseOutcome> buy();
+  /// Mağazaya ulaşılamazsa null.
+  Future<Prices?> prices();
+  Future<PurchaseOutcome> buy({bool yearly = false});
   Future<bool> restore();
   Future<void> refresh();
 }
@@ -34,6 +43,8 @@ abstract class SubscriptionService {
 class StoreSubscription implements SubscriptionService {
   final ValueNotifier<bool?> _isPro = ValueNotifier(null);
   StreamSubscription<List<PurchaseDetails>>? _updates;
+
+  static const _ids = [AppConfig.monthlyId, AppConfig.yearlyId];
 
   bool get _supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
@@ -66,29 +77,32 @@ class StoreSubscription implements SubscriptionService {
   }
 
   @override
-  Future<String?> monthlyPrice() async {
+  Future<Prices?> prices() async {
     if (!_supported) return null;
     try {
-      final products = await SK2Product.products([AppConfig.monthlyId])
+      final products = await SK2Product.products(_ids)
           .timeout(const Duration(seconds: 20));
-      for (final p in products) {
-        if (p.id == AppConfig.monthlyId) return p.displayPrice;
+      final found = {for (final p in products) p.id: p.displayPrice};
+      final monthly = found[AppConfig.monthlyId];
+      if (monthly != null) {
+        return Prices(monthly, found[AppConfig.yearlyId]);
       }
     } catch (e) {
-      debugPrint('Subscription.monthlyPrice: $e');
+      debugPrint('Subscription.prices: $e');
     }
     return null;
   }
 
   @override
-  Future<PurchaseOutcome> buy() async {
+  Future<PurchaseOutcome> buy({bool yearly = false}) async {
     if (!_supported) return PurchaseOutcome.failed;
     try {
       // Yarım kalmış bir işlem varsa yeni ödeme istemeden onu tamamla.
       await refresh();
       if (_isPro.value == true) return PurchaseOutcome.success;
 
-      final result = await SK2Product.purchase(AppConfig.monthlyId);
+      final result = await SK2Product.purchase(
+          yearly ? AppConfig.yearlyId : AppConfig.monthlyId);
       switch (result) {
         case SK2ProductPurchaseResult.userCancelled:
           return PurchaseOutcome.cancelled;
@@ -128,7 +142,7 @@ class StoreSubscription implements SubscriptionService {
     if (!_supported || AppConfig.unlocked) return;
     try {
       final active = await SK2Transaction.currentEntitlements();
-      _isPro.value = active.any((t) => t.productId == AppConfig.monthlyId);
+      _isPro.value = active.any((t) => _ids.contains(t.productId));
       for (final t in await SK2Transaction.unfinishedTransactions()) {
         await SK2Transaction.finish(int.parse(t.id));
       }

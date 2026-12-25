@@ -338,7 +338,7 @@
   "listedTitle": "Você anotou {listed} por mês nos cartões, mas suas faturas somam {total}.",
   "listedBody": "Seu plano usa as faturas. Ou você paga uma parte em dinheiro ou a próxima fatura virá maior.",
   "repeatFourWeekly": "A cada 4 semanas",
-  "weekendLabel": "Se o pagamento cair no fim de semana",
+  "weekendLabel": "Se o pagamento cair no fim de semana ou feriado",
   "weekendSame": "A data não muda",
   "weekendBefore": "Cai no dia útil anterior",
   "weekendAfter": "Cai no próximo dia útil",
@@ -362,5 +362,10 @@
   "backupReplace": "O backup substitui tudo no app neste celular.",
   "backupPick": "Escolher arquivo",
   "backupBad": "Este não é um arquivo de backup do Saldovero.",
-  "backupDone": "Seu backup foi restaurado."
+  "backupDone": "Seu backup foi restaurado.",
+  "perYear": "por ano",
+  "paywallTermsYear": "Você paga {price} hoje. Não há teste grátis. Renova todo ano até você cancelar nos ajustes da {store}.",
+  "subscribeForYear": "Assinar por {price} por ano",
+  "planMonthly": "Mensal {price}",
+  "planYearly": "Anual {price}"
 }

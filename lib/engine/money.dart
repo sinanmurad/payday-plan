@@ -156,6 +156,22 @@ String currencyForRegion(String? country, String language) {
   };
 }
 
+/// Tatillerine bakılacak ülke: telefonun bölgesi bu parayı kullanıyorsa o,
+/// değilse paranın tek ülkesi. Avroda bölge uymuyorsa bilinmez.
+String? payCountry(String currency, String? region) {
+  final r = region?.toUpperCase();
+  if (r != null && _byCountry[r] == currency) return r;
+  return switch (currency) {
+    'EUR' => null,
+    'USD' => 'US',
+    'CHF' => 'CH',
+    _ => _byCountry.entries
+        .where((e) => e.value == currency)
+        .firstOrNull
+        ?.key,
+  };
+}
+
 /// Hafta sonu cuma-cumartesi olan ülkelerin para birimleri.
 const Set<String> fridayOffCurrencies = {
   'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'EGP', 'ILS', //

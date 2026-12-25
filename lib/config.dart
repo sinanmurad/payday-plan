@@ -10,6 +10,9 @@ abstract final class AppConfig {
   /// App Store Connect'teki aylık aboneliğin ürün kimliği.
   static const String monthlyId = 'com.saldovero.app.monthly';
 
+  /// Yıllık abonelik. Mağazada tanımlı değilse uygulamada hiç görünmez.
+  static const String yearlyId = 'com.saldovero.app.yearly';
+
   static const String termsUrl =
       'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
   static const String manageUrlIos =

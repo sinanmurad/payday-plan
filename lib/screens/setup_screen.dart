@@ -200,7 +200,7 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   /// Ayın belirli gününde yatan maaş hafta sonuna gelebilir.
-  bool get _canShift =>
+  bool get _byMonthDay =>
       _repeat == Repeat.monthly || _repeat == Repeat.semimonthly;
 
   Future<void> _pickWeekend() async {
@@ -339,6 +339,9 @@ class _SetupScreenState extends State<SetupScreen> {
     return saved;
   }
 
+  String? get _region =>
+      WidgetsBinding.instance.platformDispatcher.locale.countryCode;
+
   final _question = GlobalKey();
 
   bool get _payMissing => _living.any((x) => x.pay == null);
@@ -445,8 +448,11 @@ class _SetupScreenState extends State<SetupScreen> {
                 _repeat,
                 next,
                 secondDay: _repeat == Repeat.semimonthly ? _secondDay : null,
-                weekend: _canShift ? _weekend : Weekend.same,
-                usualDay: _canShift && _weekend != Weekend.same
+                weekend: _weekend,
+                country: _weekend == Weekend.same
+                    ? null
+                    : payCountry(_currency, _region),
+                usualDay: _byMonthDay && _weekend != Weekend.same
                     ? _usualDay ?? next.day
                     : null,
                 fridayOff: fridayOffCurrencies.contains(_currency),
@@ -555,13 +561,12 @@ class _SetupScreenState extends State<SetupScreen> {
             error: _tried && _secondDayMissing ? l.errDate : null,
             onTap: _pickSecondDay,
           ),
-        if (_canShift)
-          PickerField(
-            label: l.weekendLabel,
-            value: _weekendLabel(l, _weekend),
-            onTap: _pickWeekend,
-          ),
-        if (_canShift && _weekend != Weekend.same)
+        PickerField(
+          label: l.weekendLabel,
+          value: _weekendLabel(l, _weekend),
+          onTap: _pickWeekend,
+        ),
+        if (_byMonthDay && _weekend != Weekend.same)
           PickerField(
             label: l.usualDayLabel,
             value: switch (_usualDay ?? _nextPay?.day) {

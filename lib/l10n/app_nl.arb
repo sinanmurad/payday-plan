@@ -338,7 +338,7 @@
   "listedTitle": "Je hebt {listed} per maand op kaarten ingevuld, maar je overzichten zijn samen {total}.",
   "listedBody": "Je plan gebruikt de overzichten. Of je betaalt een deel contant, of het volgende overzicht wordt hoger.",
   "repeatFourWeekly": "Elke 4 weken",
-  "weekendLabel": "Als betaaldag in het weekend valt",
+  "weekendLabel": "Als betaaldag in het weekend of op een feestdag valt",
   "weekendSame": "De datum verandert niet",
   "weekendBefore": "Komt op de werkdag ervoor",
   "weekendAfter": "Komt op de volgende werkdag",
@@ -362,5 +362,10 @@
   "backupReplace": "De back-up vervangt alles in de app op deze telefoon.",
   "backupPick": "Kies een bestand",
   "backupBad": "Dit is geen back-upbestand van Saldovero.",
-  "backupDone": "Je back-up is teruggezet."
+  "backupDone": "Je back-up is teruggezet.",
+  "perYear": "per jaar",
+  "paywallTermsYear": "Je betaalt vandaag {price}. Er is geen gratis proefperiode. Wordt elk jaar verlengd tot je opzegt in de instellingen van {store}.",
+  "subscribeForYear": "Abonneer voor {price} per jaar",
+  "planMonthly": "Maandelijks {price}",
+  "planYearly": "Jaarlijks {price}"
 }

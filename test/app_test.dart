@@ -420,6 +420,11 @@ void main() {
       );
       await _open(t, const PlanScreen());
     },
+    '37_yillik': (t, l) async {
+      final app = await _pump(t, lang: l, pro: false);
+      app.subscription.yearly = r'$39.99';
+      await _open(t, const SubscribeScreen());
+    },
     '12_settings': (t, l) async {
       await _pump(t, lang: l);
       await _open(t, const SettingsScreen());
@@ -849,6 +854,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(jsonEncode(again.store.data!.toJson()), before);
     expect(find.text('I spent something'), findsOneWidget);
+  });
+
+  testWidgets('yıllık seçenek yalnızca mağazada varsa çıkar', (tester) async {
+    _size(tester, const Size(390, 2000));
+    final app = await _pump(tester, pro: false);
+    await _open(tester, const SubscribeScreen());
+    expect(find.textContaining('Yearly'), findsNothing);
+    app.subscription.yearly = r'$39.99';
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+    await _open(tester, const SubscribeScreen());
+    await tester.tap(find.text(r'Yearly $39.99'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('renews every year'), findsOneWidget);
+    await tester.tap(find.text(r'Subscribe for $39.99 a year'));
+    await tester.pumpAndSettle();
+    expect(app.subscription.boughtYearly, isTrue);
   });
 
   testWidgets('abone olmayan da ayarlara ulaşır', (tester) async {

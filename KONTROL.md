@@ -101,5 +101,6 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Suudi Arabistan ve benzeri ülkelerde hafta sonu cuma-cumartesi
 - [x] Yedek dosyası kaydet / geri yükle; bozuk dosya hiçbir şeyi değiştirmez
 - [x] Zaten vardı: tamamı ödenen kart, sağdan sola Arapça, kuruşsuz yen ve won, sonuç gösterildikten sonra ödeme ekranı
-- [ ] Resmî tatiller hesaba katılmıyor (yalnızca hafta sonu)
+- [x] Resmî tatiller: ülke tablosu 2026-2035, bölgesel tatiller yok, dinî günler tahminî
+- [x] Yıllık abonelik uygulamada hazır; mağazada ürün açılınca kendiliğinden görünür
 - [ ] Mağazada: ülkeye göre fiyat, yıllık plan kararı, AB adresi

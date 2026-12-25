@@ -338,7 +338,7 @@
   "listedTitle": "Anotaste {listed} al mes en tarjetas, pero tus estados de cuenta suman {total}.",
   "listedBody": "Tu plan usa los estados de cuenta. O pagas una parte en efectivo o el próximo será más alto.",
   "repeatFourWeekly": "Cada 4 semanas",
-  "weekendLabel": "Si el día de cobro cae en fin de semana",
+  "weekendLabel": "Si el día de cobro cae en fin de semana o festivo",
   "weekendSame": "La fecha no cambia",
   "weekendBefore": "Llega el día laborable anterior",
   "weekendAfter": "Llega el siguiente día laborable",
@@ -362,5 +362,10 @@
   "backupReplace": "La copia reemplaza todo lo que hay en la app en este teléfono.",
   "backupPick": "Elegir archivo",
   "backupBad": "Este no es un archivo de copia de Saldovero.",
-  "backupDone": "Tu copia se ha restaurado."
+  "backupDone": "Tu copia se ha restaurado.",
+  "perYear": "al año",
+  "paywallTermsYear": "Hoy pagas {price}. No hay prueba gratuita. Se renueva cada año hasta que canceles en los ajustes de {store}.",
+  "subscribeForYear": "Suscribirme por {price} al año",
+  "planMonthly": "Mensual {price}",
+  "planYearly": "Anual {price}"
 }

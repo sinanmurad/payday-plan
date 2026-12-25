@@ -338,7 +338,7 @@
   "listedTitle": "Vous avez noté {listed} par mois sur vos cartes, mais vos relevés totalisent {total}.",
   "listedBody": "Votre plan utilise les relevés. Soit vous payez une partie en espèces, soit le prochain relevé sera plus élevé.",
   "repeatFourWeekly": "Toutes les 4 semaines",
-  "weekendLabel": "Si la paie tombe un week-end",
+  "weekendLabel": "Si la paie tombe un week-end ou un jour férié",
   "weekendSame": "La date ne change pas",
   "weekendBefore": "Versée le jour ouvré précédent",
   "weekendAfter": "Versée le jour ouvré suivant",
@@ -362,5 +362,10 @@
   "backupReplace": "La sauvegarde remplace tout ce qui est dans l'app sur ce téléphone.",
   "backupPick": "Choisir un fichier",
   "backupBad": "Ce n'est pas un fichier de sauvegarde Saldovero.",
-  "backupDone": "Votre sauvegarde est restaurée."
+  "backupDone": "Votre sauvegarde est restaurée.",
+  "perYear": "par an",
+  "paywallTermsYear": "Vous payez {price} aujourd'hui. Il n'y a pas d'essai gratuit. Renouvelé chaque année jusqu'à l'annulation dans les réglages {store}.",
+  "subscribeForYear": "S'abonner pour {price} par an",
+  "planMonthly": "Mensuel {price}",
+  "planYearly": "Annuel {price}"
 }

@@ -6,6 +6,7 @@ import 'package:payday_plan/engine/advisor.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/economist.dart';
 import 'package:payday_plan/engine/flow.dart';
+import 'package:payday_plan/engine/money.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,6 +65,64 @@ void main() {
       final r = Recurrence(Repeat.monthly, Day(2027, 1, 27),
           weekend: Weekend.before, fridayOff: true);
       expect(r.firstAfter(Day(2027, 1, 27)), Day(2027, 2, 25));
+    });
+    test('resmî tatil: Türkiye, ABD, Suudi Arabistan', () {
+      Day after(Recurrence r) => r.firstAfter(r.anchor)!;
+      Recurrence r(Day a, Weekend w, String c, {bool fri = false}) =>
+          Recurrence(Repeat.monthly, a,
+              weekend: w, country: c, fridayOff: fri);
+      // Kurban Bayramı 16-19 Mayıs 2027, 15'i cumartesi: önceki iş günü 14.
+      expect(after(r(Day(2027, 4, 19), Weekend.before, 'TR')),
+          Day(2027, 5, 14));
+      expect(after(r(Day(2027, 4, 16), Weekend.after, 'TR')),
+          Day(2027, 5, 20));
+      // Bağımsızlık Günü pazara gelince pazartesi de tatil.
+      expect(after(r(Day(2027, 6, 4), Weekend.after, 'US')),
+          Day(2027, 7, 6));
+      // Ramazan Bayramı 9-14 Mart 2027: 10 Mart yerine 8 Mart.
+      final sa = after(r(Day(2027, 2, 10), Weekend.before, 'SA', fri: true));
+      expect(sa, Day(2027, 3, 8));
+      // Bilinmeyen ülke yalnızca hafta sonunu atlar.
+      expect(after(r(Day(2027, 4, 19), Weekend.before, 'XX')),
+          Day(2027, 5, 19));
+    });
+    test('ülke paradan ve telefonun bölgesinden bulunur', () {
+      expect(payCountry('EUR', 'DE'), 'DE');
+      expect(payCountry('EUR', 'TR'), isNull);
+      expect(payCountry('TRY', 'US'), 'TR');
+      expect(payCountry('USD', 'EC'), 'EC');
+      expect(payCountry('USD', 'TR'), 'US');
+      expect(payCountry('CHF', null), 'CH');
+      for (final c in supportedCurrencies) {
+        final x = payCountry(c, null);
+        if (c != 'EUR') expect(x, isNotNull, reason: c);
+      }
+    });
+    test('tatillerle hiçbir maaş kaybolmaz, sırası bozulmaz', () {
+      for (final c in ['TR', 'US', 'GB', 'SA', 'JP', 'KR', 'BR']) {
+        for (var i = 0; i < 120; i++) {
+          final a = Day(2027, 1, 1).addDays(i * 3);
+          for (final rep in [
+            Repeat.weekly, Repeat.biweekly, Repeat.semimonthly, //
+            Repeat.monthly, Repeat.fourweekly,
+          ]) {
+            for (final w in [Weekend.before, Weekend.after]) {
+              final shifted = Recurrence(rep, a,
+                  weekend: w, country: c, fridayOff: c == 'SA');
+              final plain = Recurrence(rep, a);
+              final to = a.addDays(700);
+              final x = shifted.between(a, to), y = plain.between(a, to);
+              for (var j = 1; j < x.length; j++) {
+                expect(x[j] > x[j - 1], isTrue);
+              }
+              // Haftalıkta iki maaş aynı iş gününe düşebilir.
+              expect((x.length - y.length).abs(),
+                  lessThanOrEqualTo(rep == Repeat.weekly ? 14 : 1),
+                  reason: '$c $a $rep $w');
+            }
+          }
+        }
+      }
     });
     test('dört haftada bir', () {
       final r = Recurrence(Repeat.fourweekly, Day(2027, 1, 8));

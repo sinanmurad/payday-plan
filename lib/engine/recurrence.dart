@@ -1,8 +1,9 @@
 import 'day.dart';
+import 'holidays.dart';
 
 enum Repeat { once, weekly, biweekly, fourweekly, semimonthly, monthly, yearly }
 
-/// Hafta sonuna denk gelen maaş ne olur?
+/// Hafta sonuna ya da resmî tatile denk gelen maaş ne olur?
 enum Weekend { same, before, after }
 
 /// Bir tarihten başlayıp tekrarlayan olay (maaş ya da fatura).
@@ -14,7 +15,11 @@ class Recurrence {
     this.usualDay,
     this.weekend = Weekend.same,
     this.fridayOff = false,
+    this.country,
   });
+
+  /// Resmî tatillerine bakılan ülke; null: yalnızca hafta sonu.
+  final String? country;
 
   /// Aylıkta maaşın olağan günü (31: ayın son günü). Hafta sonu yüzünden
   /// kaymış [anchor] gerçek günü göstermeyebilir.
@@ -27,9 +32,11 @@ class Recurrence {
   Day _move(Day d) {
     if (weekend == Weekend.same) return d;
     final step = weekend == Weekend.before ? -1 : 1;
-    while (fridayOff
-        ? d.weekday == 5 || d.weekday == 6
-        : d.weekday == 6 || d.weekday == 0) {
+    final off = country == null ? const <Day>{} : holidaysOf(country!);
+    while (off.contains(d) ||
+        (fridayOff
+            ? d.weekday == 5 || d.weekday == 6
+            : d.weekday == 6 || d.weekday == 0)) {
       d = d.addDays(step);
     }
     return d;
@@ -48,11 +55,16 @@ class Recurrence {
     if (weekend == Weekend.same) return _nominal(from, to, anchor);
     // Kullanıcının seçtiği ilk gün kesindir; hemen ardındaki aynı maaştır.
     final result = <Day>[if (anchor >= from && anchor < to) anchor];
-    // Kayma en çok iki gündür.
+    // Bayram ve hafta sonu birleşince kayma dokuz günü bulabilir.
+    final same = switch (repeat) {
+      Repeat.weekly => 3,
+      Repeat.biweekly || Repeat.semimonthly => 5,
+      _ => 8,
+    };
     for (final n in _nominal(
-        from.addDays(-3), to.addDays(3), anchor.addDays(-3))) {
+        from.addDays(-14), to.addDays(14), anchor.addDays(-14))) {
       final d = _move(n);
-      if (anchor.daysUntil(d) > 8 &&
+      if (anchor.daysUntil(d) > same &&
           d >= from &&
           d < to &&
           (result.isEmpty || result.last < d)) {
@@ -136,6 +148,7 @@ class Recurrence {
         if (usualDay != null) 'usualDay': usualDay,
         if (weekend != Weekend.same) 'weekend': weekend.name,
         if (fridayOff) 'fridayOff': true,
+        if (country != null) 'country': country,
       };
 
   static Recurrence? tryParse(Object? json) {
@@ -152,6 +165,7 @@ class Recurrence {
       usualDay: usual is int && usual >= 1 && usual <= 31 ? usual : null,
       weekend: Weekend.values.asNameMap()[json['weekend']] ?? Weekend.same,
       fridayOff: json['fridayOff'] == true,
+      country: json['country'] is String ? json['country'] as String : null,
     );
   }
 }

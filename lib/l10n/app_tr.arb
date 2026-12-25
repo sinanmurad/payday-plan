@@ -338,7 +338,7 @@
   "listedTitle": "Kartlara ayda {listed} gider yazmışsın, ekstrelerinin toplamı {total}.",
   "listedBody": "Planın ekstrelerini kullanıyor. Ya bir kısmını nakit ödüyorsun ya da sonraki ekstre daha yüksek gelecek.",
   "repeatFourWeekly": "4 haftada bir",
-  "weekendLabel": "Maaş günü hafta sonuna gelirse",
+  "weekendLabel": "Maaş günü hafta sonuna ya da resmî tatile gelirse",
   "weekendSame": "Gün değişmez",
   "weekendBefore": "Önceki iş günü yatar",
   "weekendAfter": "Sonraki iş günü yatar",
@@ -362,5 +362,10 @@
   "backupReplace": "Yedek, bu telefondaki bütün kayıtların yerine geçer.",
   "backupPick": "Dosya seç",
   "backupBad": "Bu bir Saldovero yedek dosyası değil.",
-  "backupDone": "Yedeğin geri yüklendi."
+  "backupDone": "Yedeğin geri yüklendi.",
+  "perYear": "yılda",
+  "paywallTermsYear": "Bugün {price} ödersin. Ücretsiz deneme yoktur. {store} ayarlarından iptal edene kadar her yıl yenilenir.",
+  "subscribeForYear": "Yılda {price} ile abone ol",
+  "planMonthly": "Aylık {price}",
+  "planYearly": "Yıllık {price}"
 }

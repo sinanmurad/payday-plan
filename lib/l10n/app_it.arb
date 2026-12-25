@@ -338,7 +338,7 @@
   "listedTitle": "Hai scritto {listed} al mese sulle carte, ma i tuoi estratti fanno {total}.",
   "listedBody": "Il piano usa gli estratti. O paghi una parte in contanti o il prossimo estratto sarà più alto.",
   "repeatFourWeekly": "Ogni 4 settimane",
-  "weekendLabel": "Se lo stipendio cade nel fine settimana",
+  "weekendLabel": "Se lo stipendio cade nel weekend o in un festivo",
   "weekendSame": "La data non cambia",
   "weekendBefore": "Arriva il giorno lavorativo prima",
   "weekendAfter": "Arriva il giorno lavorativo dopo",
@@ -362,5 +362,10 @@
   "backupReplace": "Il backup sostituisce tutto nell'app su questo telefono.",
   "backupPick": "Scegli un file",
   "backupBad": "Questo non è un file di backup di Saldovero.",
-  "backupDone": "Il tuo backup è stato ripristinato."
+  "backupDone": "Il tuo backup è stato ripristinato.",
+  "perYear": "all'anno",
+  "paywallTermsYear": "Oggi paghi {price}. Non c'è una prova gratuita. Si rinnova ogni anno finché non annulli nelle impostazioni di {store}.",
+  "subscribeForYear": "Abbonati a {price} all'anno",
+  "planMonthly": "Mensile {price}",
+  "planYearly": "Annuale {price}"
 }

@@ -338,7 +338,7 @@
   "listedTitle": "카드 지출로 월 {listed}을 적었는데 청구 금액 합계는 {total}이에요.",
   "listedBody": "계획은 청구 금액을 써요. 일부를 현금으로 내고 있거나 다음 청구 금액이 더 커질 거예요.",
   "repeatFourWeekly": "4주마다",
-  "weekendLabel": "급여일이 주말이면",
+  "weekendLabel": "급여일이 주말이나 공휴일이면",
   "weekendSame": "날짜가 바뀌지 않아요",
   "weekendBefore": "이전 평일에 들어와요",
   "weekendAfter": "다음 평일에 들어와요",
@@ -362,5 +362,10 @@
   "backupReplace": "이 휴대폰의 앱 데이터가 모두 백업 내용으로 바뀌어요.",
   "backupPick": "파일 선택",
   "backupBad": "Saldovero 백업 파일이 아니에요.",
-  "backupDone": "백업을 복원했어요."
+  "backupDone": "백업을 복원했어요.",
+  "perYear": "/년",
+  "paywallTermsYear": "오늘 {price}을 결제해요. 무료 체험은 없어요. {store} 설정에서 해지할 때까지 매년 갱신돼요.",
+  "subscribeForYear": "연 {price}으로 구독하기",
+  "planMonthly": "월간 {price}",
+  "planYearly": "연간 {price}"
 }
