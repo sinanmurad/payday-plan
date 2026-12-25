@@ -9,6 +9,7 @@ import '../engine/day.dart';
 import '../engine/planner.dart';
 import '../engine/flow.dart';
 import '../widgets/horizon.dart';
+import '../widgets/income_sheet.dart';
 import 'plan_screen.dart';
 import '../theme.dart';
 import '../widgets/card_forms.dart';
@@ -271,6 +272,24 @@ class HomeScreen extends StatelessWidget {
                             fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: AppColors.gold,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.ink,
+                          minimumSize: const Size(48, 44),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+                        ),
+                        onPressed: () => showFormSheet<void>(
+                            context, IncomeSheet(host: context)),
+                        icon: const Icon(Icons.add_rounded, size: 22),
+                        label: Text(l.incomeRow),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     IconButton(
                       tooltip: l.settingsTitle,
                       style: IconButton.styleFrom(

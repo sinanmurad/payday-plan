@@ -971,6 +971,17 @@ class PlanStore extends ChangeNotifier {
     ));
   }
 
+  Future<void> saveBill(Bill bill) {
+    final d = _settlePassed(_data!);
+    return _set(d.copyWith(bills: _upsert(d.bills, bill, (x) => x.id)));
+  }
+
+  Future<void> saveIncome(Bill income) => _set(_data!.copyWith(
+      incomes: _upsert(_data!.incomes, income, (x) => x.id)));
+
+  Future<void> removeIncome(String id) => _set(_data!
+      .copyWith(incomes: _data!.incomes.where((x) => x.id != id).toList()));
+
   Future<void> saveLiving(Living item) {
     final d = _data!;
     return _set(

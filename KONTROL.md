@@ -131,3 +131,10 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Yazılan limitin içinde olan geçmiş fatura ikinci kez düşmez; elle de işaretlenir
 - [x] Limit tek rakamla düzeltilir; eksiye düşmüş kart Bugün ekranında sorulur
 - [x] "Yolum" kalktı, yerine "Kartlar": maaş, karta giden, kalan; kart kart limit
+
+## Tek kapı (26 Aralık 2026, smd'nin tarifi)
+- [x] + : bütün giderlerin kapısı (harcama, ödeme, kart, borç, günlük gider, birikim, bakiye)
+- [x] Üstte tek "Gelir" düğmesi: bugün geldi, maaşım artık bu, düzenli gelir
+- [x] Yazarak ekle, sil, değiştir, ödendi, maaş, bakiye, limit; dokunmadan hiçbir şey yapılmaz, geri alınır
+- [x] 15 dilin kelimeleri; market, ulaşım, yemek, eczane sözlükleri genişledi
+- [ ] Serbest cümle ve yorum için yapay zeka (Groq), smd kararı bekleniyor

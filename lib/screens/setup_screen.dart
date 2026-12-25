@@ -260,9 +260,9 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _editIncome({Bill? item, String? name, Repeat? repeat}) async {
-    final result = await showFormSheet<_BillResult>(
+    final result = await showFormSheet<BillResult>(
       context,
-      _BillSheet(
+      BillSheet(
         bill: item,
         initialName: name,
         money: _money,
@@ -287,9 +287,9 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _editBill([Bill? bill, String? name]) async {
-    final result = await showFormSheet<_BillResult>(
+    final result = await showFormSheet<BillResult>(
       context,
-      _BillSheet(
+      BillSheet(
         bill: bill,
         initialName: name,
         money: _money,
@@ -913,16 +913,17 @@ class _Progress extends StatelessWidget {
 /// Bugünden itibaren ilk ödeme günü; tek seferlik ve geçmişse null.
 Day? nextDue(Bill bill, Day today) => bill.due.firstAfter(today.addDays(-1));
 
-class _BillResult {
-  const _BillResult(this.bill, {this.toCard = false});
+class BillResult {
+  const BillResult(this.bill, {this.toCard = false});
   final bool toCard;
 
   /// null: silindi.
   final Bill? bill;
 }
 
-class _BillSheet extends StatefulWidget {
-  const _BillSheet({
+class BillSheet extends StatefulWidget {
+  const BillSheet({
+    super.key,
     required this.bill,
     required this.initialName,
     required this.money,
@@ -930,7 +931,12 @@ class _BillSheet extends StatefulWidget {
     required this.cards,
     this.income = false,
     this.initialRepeat,
+    this.initialAmount,
+    this.initialDate,
   });
+
+  final int? initialAmount;
+  final Day? initialDate;
 
   /// Ödeme değil, maaş dışı gelir.
   final bool income;
@@ -942,21 +948,26 @@ class _BillSheet extends StatefulWidget {
   final Day today;
 
   @override
-  State<_BillSheet> createState() => _BillSheetState();
+  State<BillSheet> createState() => _BillSheetState();
 }
 
-class _BillSheetState extends State<_BillSheet> {
+class _BillSheetState extends State<BillSheet> {
   late final _name = TextEditingController(
     text: widget.bill?.name ?? widget.initialName ?? '',
   );
   late final _amount = TextEditingController(
-    text: widget.bill == null ? '' : widget.money.toField(widget.bill!.amount),
+    text: switch (widget.bill?.amount ?? widget.initialAmount) {
+      null => '',
+      final int v => widget.money.toField(v),
+    },
   );
   late Repeat _repeat = widget.bill?.due.repeat ??
       widget.initialRepeat ??
       Repeat.monthly;
   late Day? _date =
-      widget.bill == null ? null : nextDue(widget.bill!, widget.today);
+      widget.bill == null
+          ? widget.initialDate
+          : nextDue(widget.bill!, widget.today);
   late final Day? _originalDate = _date;
   late String? _pay = widget.bill?.pay;
   bool _tried = false;
@@ -986,7 +997,7 @@ class _BillSheetState extends State<_BillSheet> {
             ? old.due
             : Recurrence(_repeat, date);
     Navigator.of(context).pop(
-      _BillResult(
+      BillResult(
         Bill(
           id: old?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
           name: name,
@@ -1042,7 +1053,7 @@ class _BillSheetState extends State<_BillSheet> {
           label: l.billAmount,
           controller: _amount,
           money: widget.money,
-          autofocus: widget.initialName != null,
+          autofocus: widget.initialName != null && widget.initialAmount == null,
           error: _tried && _value == null ? l.errAmount : null,
           onChanged: (_) => setState(() {}),
         ),
@@ -1114,7 +1125,7 @@ class _BillSheetState extends State<_BillSheet> {
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.warnText),
             onPressed: () =>
-                Navigator.of(context).pop(const _BillResult(null)),
+                Navigator.of(context).pop(const BillResult(null)),
             child: Text(l.delete),
           ),
       ],

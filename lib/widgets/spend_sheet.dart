@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../app_scope.dart';
+import '../engine/command.dart';
 import '../engine/ledger.dart';
 import '../engine/quick.dart';
 import '../services/plan_store.dart';
 import '../theme.dart';
 import 'card_forms.dart';
+import 'command_rows.dart';
 import 'common.dart';
 import 'forms.dart';
 import 'labels.dart';
 
 /// Harcama yazma: yazıyla, sesle (klavye mikrofonu) ya da tuşlarla.
 class SpendSheet extends StatefulWidget {
-  const SpendSheet({super.key});
+  const SpendSheet({super.key, required this.host});
+
+  /// Bu sayfa kapandıktan sonra açılacak formların bağlamı.
+  final BuildContext host;
 
   @override
   State<SpendSheet> createState() => _SpendSheetState();
@@ -28,6 +33,17 @@ class _SpendSheetState extends State<SpendSheet> {
   /// null: bu türün planda yazan ödeme biçimi.
   String? _picked;
   bool _tried = false;
+
+  /// Öneriler çıktı ama kullanıcı harcama olarak yazmak istedi.
+  bool _asSpend = false;
+
+  List<Command> get _commands => _asSpend
+      ? const []
+      : commandsFor(context, _amount.text);
+
+  void _changed() => setState(() {
+        if (_amount.text.trim().isEmpty) _asSpend = false;
+      });
 
   @override
   void dispose() {
@@ -69,6 +85,7 @@ class _SpendSheetState extends State<SpendSheet> {
   }
 
   void _save() {
+    if (_commands.isNotEmpty) return;
     setState(() => _tried = true);
     final read = _read;
     final value = read.amount;
@@ -98,25 +115,19 @@ class _SpendSheetState extends State<SpendSheet> {
     Navigator.of(context).pop();
   }
 
-  /// Tuş takımı aynı satıra yazar; yazıyla karışık kullanılabilir.
   void _key(String k) {
-    final t = _amount.text;
-    final next = k == '<'
-        ? (t.isEmpty ? t : t.characters.skipLast(1).toString())
-        : t.length < 60
-            ? t + (_join(t) ? k : ' $k')
-            : t;
-    setState(() => _amount.value = TextEditingValue(
-        text: next, selection: TextSelection.collapsed(offset: next.length)));
+    typeKey(_amount, k);
+    _changed();
   }
 
-  /// Son karakter harfse rakam yeni kelime olur.
-  static bool _join(String t) =>
-      t.isEmpty || RegExp(r'[\d\s.,]$').hasMatch(t);
-
   void _beforeTyping() {
-    final t = _amount.text;
-    if (RegExp(r'\d$').hasMatch(t)) _key(' ');
+    if (RegExp(r'\d$').hasMatch(_amount.text)) _key(' ');
+  }
+
+  /// Bu sayfayı kapatıp başka bir formu açar.
+  void _go(Future<void> Function(BuildContext) open) {
+    Navigator.of(context).pop();
+    open(widget.host);
   }
 
   @override
@@ -127,6 +138,8 @@ class _SpendSheetState extends State<SpendSheet> {
     final data = store.data!;
     final value = _value;
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final commands = _commands;
+    final empty = _amount.text.trim().isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -137,7 +150,7 @@ class _SpendSheetState extends State<SpendSheet> {
             controller: _amount,
             maxLength: 60,
             onTap: _beforeTyping,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => _changed(),
             onSubmitted: (_) => _save(),
             textInputAction: TextInputAction.done,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
@@ -150,6 +163,29 @@ class _SpendSheetState extends State<SpendSheet> {
             ),
           ),
         ),
+        if (empty) ...[
+          Text(
+            l.spendTalk,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontSize: 15, height: 1.35, color: AppColors.muted),
+          ),
+          _Doors([
+            (Icons.receipt_long_rounded, Look.violet, l.addBill, addBill),
+            (Icons.credit_card_rounded, Look.blue, l.addCard, editCard),
+            (Icons.account_balance_rounded, Look.pink, l.addDebt, editDebt),
+            (Icons.shopping_basket_rounded, Look.green, l.addCost, addLiving),
+            (Icons.savings_rounded, Look.yellow, l.addGoal, editGoal),
+            (Icons.sync_rounded, Look.grey, l.checkBalance, checkBalance),
+          ], _go),
+        ] else if (commands.isNotEmpty) ...[
+          CommandRows(commands, onDone: _go),
+          if (value != null)
+            OutlinedButton(
+              onPressed: () => setState(() => _asSpend = true),
+              child: Text(l.cmdSpend, textAlign: TextAlign.center),
+            ),
+        ] else ...[
         Column(
           children: [
             Tile(catLook(_cat), size: 52),
@@ -165,7 +201,7 @@ class _SpendSheetState extends State<SpendSheet> {
             ),
             Text(
               value == null
-                  ? l.spendTalk
+                  ? l.errAmount
                   : _planned(data)
                       ? l.fromLiving
                       : context.pair(
@@ -183,7 +219,7 @@ class _SpendSheetState extends State<SpendSheet> {
             for (final c in spendCats)
               if (c != _read.cat) c,
           ])
-            _Pick(
+            PickPill(
               icon: catIcon(c),
               label: catLabel(l, c),
               on: c == _cat,
@@ -193,7 +229,7 @@ class _SpendSheetState extends State<SpendSheet> {
         if (data.cards.isNotEmpty)
           _Strip(children: [
             for (final p in [Living.cash, for (final c in data.cards) c.id])
-              _Pick(
+              PickPill(
                 icon: payIcon(p),
                 label: payLabel(l, data.cards, p),
                 on: p == _pay(data),
@@ -202,8 +238,9 @@ class _SpendSheetState extends State<SpendSheet> {
           ]),
         if (_short)
           LimitBlock(data.cards.firstWhere((c) => c.id == _pay(data))),
-        if (!typing) _Keys(m.digits > 0, _key),
-        DecoratedBox(
+        ],
+        if (!typing) NumberKeys(m.digits > 0, _key),
+        if (!empty && commands.isEmpty) DecoratedBox(
           decoration: BoxDecoration(
             gradient: AppColors.gold,
             borderRadius: BorderRadius.circular(32),
@@ -224,6 +261,76 @@ class _SpendSheetState extends State<SpendSheet> {
   }
 }
 
+/// Tuş takımı yazı satırına yazar; yazıyla karışık kullanılabilir.
+void typeKey(TextEditingController c, String k) {
+  final t = c.text;
+  // Son karakter harfse rakam yeni kelime olur.
+  final join = t.isEmpty || RegExp(r'[\d\s.,]$').hasMatch(t);
+  final next = k == '<'
+      ? (t.isEmpty ? t : t.characters.skipLast(1).toString())
+      : t.length < 60
+          ? t + (join ? k : ' $k')
+          : t;
+  c.value = TextEditingValue(
+      text: next, selection: TextSelection.collapsed(offset: next.length));
+}
+
+/// Gider kapıları: her biri kendi formunu açar.
+class _Doors extends StatelessWidget {
+  const _Doors(this.doors, this.go);
+  final List<
+      (IconData, (Color, Color), String, Future<void> Function(BuildContext))>
+      doors;
+  final void Function(Future<void> Function(BuildContext)) go;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        spacing: 8,
+        children: [
+          for (var i = 0; i < doors.length; i += 3)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  for (final (icon, tone, label, open) in doors.sublist(i, i + 3))
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        child: Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => go(open),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+                              child: Column(
+                                spacing: 5,
+                                children: [
+                                  Tile(Look.of(icon, tone), size: 34),
+                                  Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 14,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+}
+
 /// Yana kayan seçenek satırı.
 class _Strip extends StatelessWidget {
   const _Strip({required this.children});
@@ -237,8 +344,9 @@ class _Strip extends StatelessWidget {
       );
 }
 
-class _Pick extends StatelessWidget {
-  const _Pick({
+class PickPill extends StatelessWidget {
+  const PickPill({
+    super.key,
     required this.icon,
     required this.label,
     required this.on,
@@ -282,8 +390,8 @@ class _Pick extends StatelessWidget {
   }
 }
 
-class _Keys extends StatelessWidget {
-  const _Keys(this.decimals, this.onKey);
+class NumberKeys extends StatelessWidget {
+  const NumberKeys(this.decimals, this.onKey, {super.key});
   final bool decimals;
   final ValueChanged<String> onKey;
 

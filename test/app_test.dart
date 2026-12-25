@@ -495,6 +495,31 @@ void main() {
       await t.tap(find.text(loc.tabCards));
       await t.pumpAndSettle();
     },
+    '49_gelir': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.widgetWithIcon(TextButton, Icons.add_rounded).first);
+      await t.pumpAndSettle();
+      expect(find.text(loc.incomeHintTalk), findsWidgets);
+      if (_shots.contains(l)) await _shot(t, '${l}_50_gelir_bos');
+      await t.enterText(find.byType(TextField), '5000');
+      await t.pumpAndSettle();
+    },
+    '51_gider': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.byTooltip(loc.spentSomething));
+      await t.pumpAndSettle();
+    },
+    '52_komut': (t, l) async {
+      await _smd(t, l, pay: 'k1');
+      final loc = await AppLocalizations.delegate.load(Locale(l));
+      await t.tap(find.byTooltip(loc.spentSomething));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'telefon 600');
+      await t.pumpAndSettle();
+      expect(find.text(loc.cmdPaid('Telefon')), findsOneWidget);
+    },
     '43_analiz': (t, l) async {
       await _smd(t, l, pay: 'k1');
       final loc = await AppLocalizations.delegate.load(Locale(l));
@@ -909,6 +934,60 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(app.store.data!.spends, isEmpty);
+  });
+
+  testWidgets('tek kapı: yazarak sil, ekle, maaş; üstten gelir', (tester) async {
+    _size(tester, const Size(390, 1600));
+    final app = await _smd(tester, 'en', pay: 'k1');
+    Future<void> write(String text) async {
+      await tester.tap(find.byTooltip('I spent something'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    await write('delete telefon');
+    await tap('Delete Telefon');
+    expect(app.store.data!.bills.any((b) => b.name == 'Telefon'), isFalse);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(app.store.data!.bills.any((b) => b.name == 'Telefon'), isTrue);
+
+    await write('gym 40 on the 20th');
+    await tap('Add bill: Gym');
+    final gym = app.store.data!.bills.firstWhere((b) => b.name == 'Gym');
+    expect((gym.amount, gym.due.anchor), (4000, Day(2027, 1, 20)));
+
+    await write('salary 90000');
+    await tap('My salary is now this');
+    expect(app.store.data!.paycheck, 9000000);
+
+    // Öneri çıksa da harcama olarak yazılabilir.
+    await write('internet 25');
+    await tap('Save as spending');
+    await tap('Save');
+    expect(app.store.data!.spends.last.amount, 2500);
+
+    final account = app.store.plan!.accountNow;
+    await tester.tap(find.widgetWithIcon(TextButton, Icons.add_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '500');
+    await tester.pumpAndSettle();
+    await tap('It reached my account today');
+    expect(app.store.plan!.accountNow, account + 50000);
+
+    // Kapıdan form açılır, kaydedince listede görünür.
+    await tester.tap(find.byTooltip('I spent something'));
+    await tester.pumpAndSettle();
+    await tap('Add a bill');
+    expect(find.byType(BillSheet), findsOneWidget);
   });
 
   testWidgets('limiti yetmeyen kartla kaydedilmez, limit düzeltilince olur',

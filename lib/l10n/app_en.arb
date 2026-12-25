@@ -1079,8 +1079,8 @@
   },
   "calendarTitle": "Your calendar",
   "payLabel": "Payday",
-  "spendHint": "groceries 45",
-  "spendTalk": "Type it or say it: what, how much, which card.",
+  "spendHint": "coffee 90, rent 900 on 20, delete phone",
+  "spendTalk": "Type or say it. Spend, add, delete, change.",
   "tabCalendar": "Calendar",
   "last7": "Last 7 days",
   "daysToPay": "{days, plural, =1{1 day to payday} other{{days} days to payday}}",
@@ -1114,5 +1114,83 @@
     }
   },
   "limitOffBody": "Enter the number your bank shows; we’ll continue from there.",
-  "notEnough": "Not enough"
+  "notEnough": "Not enough",
+  "incomeNow": "It reached my account today",
+  "incomeNowBody": "Added to your balance",
+  "salaryNow": "My salary is now this",
+  "salaryNowBody": "For every payday from now on",
+  "incomeRegular": "Add as regular income",
+  "incomeRegularBody": "Comes every month or year",
+  "incomeHintTalk": "How much came in?",
+  "cmdRemove": "Delete {name}",
+  "@cmdRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cmdPaid": "{name} is paid",
+  "@cmdPaid": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cmdChange": "Make {name} {amount}",
+  "@cmdChange": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cmdAdd": "Add bill: {name}",
+  "@cmdAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cmdBalance": "I have {amount} in my account now",
+  "@cmdBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cmdLimit": "{name}: {amount} limit left",
+  "@cmdLimit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cmdOpen": "Open {name} and change it",
+  "@cmdOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cmdSpend": "Save as spending",
+  "cmdDay": "Day {day} of every month",
+  "@cmdDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  }
 }

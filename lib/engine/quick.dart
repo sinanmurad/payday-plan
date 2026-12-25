@@ -1,4 +1,5 @@
 import 'cards.dart';
+import 'command.dart';
 import 'ledger.dart';
 import 'money.dart';
 
@@ -36,21 +37,33 @@ const Map<Cat, String> _known = {
       'costco kroger safeway publix wholefoods trader groceries grocery '
       'supermarket mercadona dia eroski auchan leclerc intermarche monoprix '
       'coop conad esselunga jumbo ica willys hemkop konzum plodine '
-      'supermercado oxxo soriana chedraui supermarkt',
+      'supermercado oxxo soriana chedraui supermarkt mercado feira spesa '
+      'boodschappen matvaror namirnice supermarche courses '
+      'σουπερμαρκετ σκλαβενιτης μασουτης супермаркет магазин храна билла '
+      'кауфланд スーパー イオン 食料品 コンビニ セブン ローソン 마트 이마트 '
+      '편의점 장보기 بقالة سوبرماركت كارفور بنده لولو',
   Cat.transport: 'benzin mazot yakit taksi otobus metrobus dolmus otopark '
       'akbil istanbulkart uber bolt lyft taxi gas fuel petrol parking bus '
       'train tren shell bp opet petrol_ofisi po total esso texaco chevron '
-      'aral db sncf renfe gasolina tankstelle bilet',
+      'aral db sncf renfe gasolina tankstelle bilet gasolinera essence '
+      'carburant metro_bileti benzina tren autobus treno benzine trein bensin '
+      'gorivo gorivo_ina ina βενζινη ταξι λεωφορειο μετρο бензин такси автобус '
+      '電車 バス タクシー ガソリン 버스 지하철 택시 주유 بنزين تاكسي كريم اوبر',
   Cat.eatingOut: 'kahve kahvalti lokanta restoran restaurant doner kebap '
       'pizza burger starbucks mcdonalds kfc subway dominos popeyes yemeksepeti '
       'getir trendyolyemek deliveroo doordash ubereats grubhub coffee cafe '
-      'kafe lunch dinner breakfast bar pub costa greggs nero dunkin',
+      'kafe lunch dinner breakfast bar pub costa greggs nero dunkin kaffee '
+      'kavarna kava caffe ristorante restaurante koffie kaffe lunch_ut '
+      'ristorante pranzo cena almuerzo comida dejeuner mittagessen '
+      'καφες εστιατοριο φαγητο кафе кафене ресторант обяд コーヒー カフェ '
+      'ランチ 外食 ラーメン 커피 카페 점심 저녁 배달 قهوة مطعم غداء عشاء',
   Cat.smoking: 'sigara tutun tekel cigarettes tobacco vape marlboro parliament '
       'winston zigaretten tabac tabaco sigarette',
   Cat.kids: 'okul kres bez mama harclik oyuncak school nursery diapers nappies '
       'toys kita',
   Cat.health: 'eczane ilac doktor hastane disci pharmacy doctor dentist '
-      'apotheke farmacia pharmacie apotek gym spor',
+      'apotheke farmacia pharmacie apotek gym spor ljekarna apotheek arzt '
+      'φαρμακειο γιατρος аптека лекар 薬局 病院 약국 병원 صيدلية طبيب',
   Cat.home: 'ikea koctas bauhaus mobilya tamir deterjan furniture homedepot '
       'lowes leroy',
   Cat.clothes: 'zara lcw lcwaikiki koton defacto mavi hm primark nike adidas '
@@ -63,7 +76,7 @@ const Map<Cat, String> _known = {
 
 final Map<String, Cat> _words = {
   for (final e in _known.entries)
-    for (final w in e.value.split(' ')) w: e.key,
+    for (final w in e.value.split(' ')) foldText(w): e.key,
 };
 
 /// Kart adında ayırt edici olmayan kelimeler.
@@ -142,7 +155,15 @@ Quick readSpend(
   if (cat == null) {
     for (final w in words) {
       if (used.contains(w)) continue;
-      cat = _words[w.replaceAll("'", '')] ??
+      final key = foldText(w.replaceAll("'", ''));
+      cat = _words[key] ??
+          // Bitişik yazılan dillerde kelime cümlenin içindedir.
+          (_glued.hasMatch(key)
+              ? _words.entries
+                  .where((e) => _glued.hasMatch(e.key) && key.contains(e.key))
+                  .firstOrNull
+                  ?.value
+              : null) ??
           names.entries
               .where((e) => _plain(e.value)
                   .split(RegExp(r'[\s,]+'))

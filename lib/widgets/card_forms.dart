@@ -239,7 +239,7 @@ Future<void> fixLimit(BuildContext context, CreditCard card) async {
 }
 
 /// Fatura ödendi: ne kadar ve neyle?
-Future<void> payBill(BuildContext context, DueBill due) async {
+Future<void> payBill(BuildContext context, DueBill due, {int? amount}) async {
   final l = context.l10n;
   final store = AppScope.read(context).store;
   final before = store.data!;
@@ -249,6 +249,7 @@ Future<void> payBill(BuildContext context, DueBill due) async {
     context,
     _PaySheet(
       bill: real,
+      amount: amount,
       day: due.date,
       money: context.money(before.currency),
       today: store.today,
@@ -263,14 +264,14 @@ Future<void> payBill(BuildContext context, DueBill due) async {
     ),
   );
   if (result == null || !context.mounted) return;
-  final (amount, pay, counted) = result;
+  final (paid, pay, counted) = result;
   final card = before.cards.where((c) => c.id == pay).firstOrNull;
   await store.markPaid(due,
-      amount: amount == real.amount && card == null ? null : amount,
+      amount: paid == real.amount && card == null ? null : paid,
       card: card?.id,
       counted: counted);
   if (!context.mounted) return;
-  final text = context.money(before.currency).format(amount);
+  final text = context.money(before.currency).format(paid);
   showNote(
     context,
     card == null
@@ -291,8 +292,11 @@ class _PaySheet extends StatefulWidget {
     required this.cards,
     required this.selected,
     required this.today,
+    this.amount,
   });
 
+  /// Yazılan gerçek tutar.
+  final int? amount;
   final Day today;
   final Bill bill;
   final Day day;
@@ -306,7 +310,8 @@ class _PaySheet extends StatefulWidget {
 
 class _PaySheetState extends State<_PaySheet> {
   late final _amount =
-      TextEditingController(text: widget.money.toField(widget.bill.amount));
+      TextEditingController(
+          text: widget.money.toField(widget.amount ?? widget.bill.amount));
   late String? _pay = widget.selected;
   bool _tried = false;
 

@@ -184,7 +184,7 @@ class LookRow extends StatelessWidget {
                               fontSize: 17,
                               height: 1.25,
                               fontWeight: FontWeight.w700)),
-                      Text(below,
+                      if (below.isNotEmpty) Text(below,
                           style: const TextStyle(
                               fontSize: 14.5,
                               height: 1.3,

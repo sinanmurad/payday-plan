@@ -143,7 +143,7 @@ class _ShellScreenState extends State<ShellScreen> {
                 iconSize: 32,
                 color: AppColors.ink,
                 onPressed: () =>
-                    showFormSheet<void>(context, const SpendSheet()),
+                    showFormSheet<void>(context, SpendSheet(host: context)),
                 icon: const Icon(Icons.add_rounded),
               ),
             ),
