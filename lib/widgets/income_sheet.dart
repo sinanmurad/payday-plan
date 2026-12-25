@@ -6,7 +6,6 @@ import '../theme.dart';
 import 'command_rows.dart';
 import 'common.dart';
 import 'forms.dart';
-import 'labels.dart';
 import 'spend_sheet.dart';
 
 /// Bütün gelirlerin kapısı: tutarı yaz, ne olduğuna dokun.

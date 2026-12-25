@@ -37,7 +37,7 @@ void main() {
     expect(read('Sigara 90 lira'), (9000, Cat.smoking, null, 'Sigara lira'));
     expect(read("Göknur'un kartıyla 300 zara"),
         (30000, Cat.clothes, 'g', "Göknur'un kartıyla zara"));
-    expect(read('İLAÇ 120').$2, null);
+    expect(read('İLAÇ 120').$2, Cat.health);
     expect(read('eczane 120').$2, Cat.health);
   });
 

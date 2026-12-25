@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
-import '../engine/advisor.dart';
 import '../engine/cards.dart';
 import '../engine/command.dart';
 import '../engine/day.dart';
@@ -10,7 +9,6 @@ import '../engine/planner.dart';
 import '../engine/recurrence.dart';
 import '../screens/setup_screen.dart';
 import '../services/plan_store.dart';
-import '../theme.dart';
 import 'card_forms.dart';
 import 'common.dart';
 import 'forms.dart';
@@ -86,6 +84,7 @@ Future<void> addIncome(BuildContext context, {Bill? income, int? amount}) async 
     context,
     BillSheet(
       bill: income,
+      initialName: null,
       initialAmount: amount,
       money: context.money(before.currency),
       today: store.today,
