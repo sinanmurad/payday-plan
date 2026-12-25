@@ -19,22 +19,22 @@ import 'analysis_screen.dart';
 
 /// Her kalemin rengi her ekranda ve her dönemde aynıdır.
 Color flowColor(FlowItem x) => switch (x.kind) {
-      FlowKind.bills => AppColors.green,
-      FlowKind.cards => const Color(0xFF7A58A8),
-      FlowKind.debts => const Color(0xFF8C2F39),
+      FlowKind.bills => AppColors.teal,
+      FlowKind.cards => AppColors.deep,
+      FlowKind.debts => AppColors.warnBar,
       FlowKind.spending => switch (x.cat!) {
-          Cat.food => const Color(0xFFD98A1F),
-          Cat.transport => const Color(0xFF2F6DB5),
-          Cat.eatingOut => const Color(0xFFB4472A),
-          Cat.smoking => const Color(0xFF5B6770),
-          Cat.kids => const Color(0xFFD0608A),
-          Cat.health => const Color(0xFF2A9D8F),
-          Cat.home => const Color(0xFF8A6B3D),
-          Cat.clothes => const Color(0xFFA33B8F),
-          Cat.fun => const Color(0xFF5E9732),
-          Cat.subs => const Color(0xFF4B4E9E),
-          Cat.other => const Color(0xFF4F8296),
-          Cat.auto => const Color(0xFF8FA99B),
+          Cat.food => AppColors.sky,
+          Cat.transport => const Color(0xFF6FB3C4),
+          Cat.eatingOut => const Color(0xFFE0603F),
+          Cat.smoking => const Color(0xFF8FA3AD),
+          Cat.kids => const Color(0xFFF7C3D0),
+          Cat.health => const Color(0xFF9FD8C8),
+          Cat.home => const Color(0xFFC9A66B),
+          Cat.clothes => const Color(0xFF7A3E6E),
+          Cat.fun => const Color(0xFFF2A93B),
+          Cat.subs => const Color(0xFF3F4E8C),
+          Cat.other => const Color(0xFFB9D3D8),
+          Cat.auto => const Color(0xFFCBD5D8),
         },
     };
 
@@ -130,8 +130,8 @@ class _FlowScreenState extends State<FlowScreen> {
         });
 
     return PageFrame(
+      top: const BackRow(),
       children: [
-        const SizedBox(height: 4),
         Heading(l.historyTitle),
         _Segments(
           labels: [l.segDay, l.segWeek, l.segMonth],
@@ -168,6 +168,13 @@ class _FlowScreenState extends State<FlowScreen> {
         if (total == 0)
           Text(l.historyEmpty, style: _muted)
         else ...[
+          _Layers(
+            flow: flow,
+            names: {for (final x in flow.items) x: flowName(l, data, x)},
+            left: _unit == FlowUnit.month && flow.income > total
+                ? flow.income - total
+                : 0,
+          ),
           Panel(
             children: [
               Padding(
@@ -195,7 +202,6 @@ class _FlowScreenState extends State<FlowScreen> {
                         ],
                       ),
                     ),
-                    _Strip(flow.items),
                     if (flow.guess > 0)
                       Text(
                         flow.sure == 0
@@ -358,34 +364,88 @@ class _Segments extends StatelessWidget {
       );
 }
 
-/// Toplamın dilimleri.
-class _Strip extends StatelessWidget {
-  const _Strip(this.items);
-  final List<FlowItem> items;
+/// Paranın katmanları: yükseklik tutarla orantılı, kenardan kenara.
+class _Layers extends StatelessWidget {
+  const _Layers({required this.flow, required this.names, required this.left});
+  final MoneyFlow flow;
+  final Map<FlowItem, String> names;
+
+  /// Elde kalan; 0 ise gösterilmez.
+  final int left;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            height: 18,
-            child: Row(
-              spacing: 2,
-              children: [
-                for (final x in items)
-                  Expanded(
-                    flex: max(
-                        1, x.total * 1000 ~/ items.fold(1, (a, y) => a + y.total)),
-                    child: ColoredBox(
-                      color: flowColor(x),
-                      child: const SizedBox.expand(),
-                    ),
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = context.planMoney;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final whole = flow.total + left;
+    final bands = <(String, int, Color)>[];
+    var rest = 0;
+    for (final x in flow.items) {
+      if (bands.length < 5 && x.total * 100 >= whole * 5) {
+        bands.add((names[x]!, x.total, flowColor(x)));
+      } else {
+        rest += x.total;
+      }
+    }
+    if (rest > 0) bands.add((l.catOther, rest, const Color(0xFFB9D3D8)));
+    if (left > 0) bands.add((l.leftOver, left, AppColors.sun));
+    final least = 46 * scale;
+    // En küçük bant da okunsun; kalan yükseklik orantılı bölünür.
+    final spare = max(0.0, 400 - least * bands.length);
+    final heights = [for (final b in bands) least + spare * b.$2 / whole];
+    final height = heights.fold(0.0, (a, b) => a + b);
+    final width = MediaQuery.sizeOf(context).width;
+    return SizedBox(
+      height: height,
+      child: OverflowBox(
+        maxWidth: width,
+        minWidth: width,
+        child: Column(
+          children: [
+            for (final (i, (name, amount, color)) in bands.indexed)
+              Container(
+                height: heights[i],
+                color: color,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(
+                    color: color.computeLuminance() < .3
+                        ? Colors.white
+                        : AppColors.ink,
                   ),
-              ],
-            ),
-          ),
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: width * .55),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _whole(m, amount),
+                            textScaler: TextScaler.noScaling,
+                            style: display(min(heights[i] * .68, 68)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -433,7 +493,7 @@ class _Row extends StatelessWidget {
                   Row(
                     spacing: 10,
                     children: [
-                      Icon(flowIcon(item), size: 22, color: color),
+                      Icon(flowIcon(item), size: 22),
                       Expanded(
                         child: Text(
                           name,
@@ -589,71 +649,6 @@ class _Bars extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Bugün ekranında: bu haftanın en büyük üç kalemi.
-class WeekGlance extends StatelessWidget {
-  const WeekGlance({super.key, required this.onOpen});
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final m = context.planMoney;
-    final store = AppScope.of(context).store;
-    final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-    final (from, to) = flowRange(FlowUnit.week, store.today, 0, first);
-    final flow = flowOf(store.flowSource!, from, to);
-    if (flow.total == 0) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Heading(l.flowThisWeek, size: 19)),
-            TextButton(onPressed: onOpen, child: Text(l.seeAll)),
-          ],
-        ),
-        Panel(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
-              child: _Strip(flow.items),
-            ),
-            for (final x in flow.items.take(3))
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    Icon(flowIcon(x), size: 20, color: flowColor(x)),
-                    Expanded(
-                      child: Text(
-                        flowName(l, store.data!, x),
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    Text(
-                      _whole(m, x.total),
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-            AmountRow(
-              total: true,
-              label: l.flowOut,
-              amount: _whole(m, flow.total),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

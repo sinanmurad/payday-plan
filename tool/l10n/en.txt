@@ -366,3 +366,7 @@ paywallTermsYear=You pay {price} today. There's no free trial. It renews every y
 subscribeForYear=Subscribe for {price} a year
 planMonthly=Monthly {price}
 planYearly=Yearly {price}
+calendarTitle=Your calendar
+payLabel=Payday
+spendHint=groceries 45
+spendTalk=Type it or say it: what, how much, which card.

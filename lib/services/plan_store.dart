@@ -45,7 +45,11 @@ class PlanData {
     this.lowPay = 0,
     this.incomes = const [],
     this.got = const {},
+    this.words = const {},
   });
+
+  /// Harcama yazarken öğrenilen: kelime → tür.
+  final Map<String, String> words;
 
   /// Maaş dışındaki gelirler; geldiği onaylananlar: anahtar → tutar.
   final List<Bill> incomes;
@@ -221,6 +225,7 @@ class PlanData {
     int? lowPay,
     List<Bill>? incomes,
     Map<String, int>? got,
+    Map<String, String>? words,
   }) =>
       PlanData(
         currency: currency ?? this.currency,
@@ -252,6 +257,7 @@ class PlanData {
         lowPay: lowPay ?? this.lowPay,
         incomes: incomes ?? this.incomes,
         got: got ?? this.got,
+        words: words ?? this.words,
       );
 
   /// Para biriminin kuruş sayısı değişti: aynı rakam, yeni birim.
@@ -319,6 +325,7 @@ class PlanData {
         'lowPay': lowPay,
         'incomes': [for (final x in incomes) x.toJson()],
         'got': got,
+        'words': words,
         'log': {for (final e in log.entries) e.key: e.value.toJson()},
       };
 
@@ -401,6 +408,12 @@ class PlanData {
       received: _readDays(json['received']),
       lowPay: nonNegative(json['lowPay']),
       incomes: list('incomes', Bill.tryParse) ?? const [],
+      words: {
+        if (json['words'] case final Map w)
+          for (final e in w.entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+      },
       got: {
         if (json['got'] case final Map got)
           for (final e in got.entries)
@@ -1196,9 +1209,11 @@ class PlanStore extends ChangeNotifier {
       {required bool essentials,
       Cat cat = Cat.other,
       String? card,
-      int parts = 1}) {
+      int parts = 1,
+      String? note,
+      String? word}) {
     if (amount <= 0) return Future.value();
-    final d = _data!;
+    final d = word == null ? _data! : _learn(_data!, word, cat);
     if (card != null) {
       final id = _nextId();
       return _set(_use(d, card, amount).copyWith(spends: [
@@ -1212,7 +1227,8 @@ class PlanStore extends ChangeNotifier {
               amount: (amount + parts - 1) ~/ parts,
               cat: cat,
               living: essentials,
-              card: card),
+              card: card,
+              note: note),
       ]));
     }
     final spends = [
@@ -1222,13 +1238,23 @@ class PlanStore extends ChangeNotifier {
           day: today,
           amount: amount,
           cat: cat,
-          living: essentials),
+          living: essentials,
+          note: note),
     ];
     return _set(d.copyWith(
       spends: spends,
       spentEssentials: essentials ? d.spentEssentials + amount : null,
       spentOther: essentials ? null : d.spentOther + amount,
     ));
+  }
+
+  static PlanData _learn(PlanData d, String word, Cat cat) {
+    if (cat == Cat.other || d.words[word] == cat.name) return d;
+    final words = {...d.words}..remove(word);
+    while (words.length >= 300) {
+      words.remove(words.keys.first);
+    }
+    return d.copyWith(words: {...words, word: cat.name});
   }
 
   /// Karttan [amount] kadar limit kullanır.

@@ -366,3 +366,7 @@ paywallTermsYear=Днес плащаш {price}. Няма безплатен пр
 subscribeForYear=Абонирай се за {price} на година
 planMonthly=Месечно {price}
 planYearly=Годишно {price}
+calendarTitle=Твоят календар
+payLabel=Ден за заплата
+spendHint=магазин 45
+spendTalk=Напиши или кажи: какво, колко, с коя карта.

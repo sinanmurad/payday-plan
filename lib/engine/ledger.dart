@@ -297,7 +297,11 @@ class Spend {
     this.card,
     this.from,
     this.bill,
+    this.note,
   });
+
+  /// Kullanıcının yazdığı: "migros".
+  final String? note;
 
   final int id;
   final Day day;
@@ -321,7 +325,7 @@ class Spend {
 
   Spend scaled(int mul, int div) => Spend(
       id: id, day: day, amount: amount * mul ~/ div, cat: cat, //
-      living: living, auto: auto, card: card, from: from, bill: bill);
+      living: living, auto: auto, card: card, from: from, bill: bill, note: note);
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -333,6 +337,7 @@ class Spend {
         if (card != null) 'card': card,
         if (from != null) 'from': '$from',
         if (bill != null) 'bill': bill,
+        if (note != null) 'note': note,
       };
 
   static Spend? tryParse(Object? j) {
@@ -349,6 +354,7 @@ class Spend {
       card: j['card'] is String ? j['card'] as String : null,
       from: Day.tryParse(j['from']),
       bill: j['bill'] is String ? j['bill'] as String : null,
+      note: j['note'] is String ? j['note'] as String : null,
     );
   }
 }

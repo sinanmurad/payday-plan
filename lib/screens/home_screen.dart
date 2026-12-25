@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
 import '../engine/advisor.dart';
@@ -7,6 +8,12 @@ import '../engine/ledger.dart';
 import '../engine/day.dart';
 import '../engine/planner.dart';
 import '../services/plan_store.dart';
+import '../engine/quick.dart';
+import '../engine/flow.dart';
+import '../widgets/horizon.dart';
+import 'calendar_screen.dart';
+import 'path_screen.dart';
+import 'plan_screen.dart';
 import '../theme.dart';
 import '../widgets/card_forms.dart';
 import '../widgets/common.dart';
@@ -16,7 +23,6 @@ import '../widgets/tip_card.dart';
 import 'buy_screen.dart';
 import 'flow_screen.dart';
 import 'settings_screen.dart';
-import 'shell_screen.dart';
 
 /// Açık olan dönemin kısa anlatımı ("Kira: 280 $ eksik, 1 Şubat").
 String gapTitle(BuildContext context, Plan plan, Period p) {
@@ -72,142 +78,73 @@ class HomeScreen extends StatelessWidget {
     void push(Widget s) =>
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => s));
 
-    return PageFrame(
-      top: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: IconButton(
-          tooltip: l.settingsTitle,
-          iconSize: 26,
-          onPressed: () => push(const SettingsScreen()),
-          icon: const Icon(Icons.settings_outlined),
-        ),
+    final sky = short ? AppColors.storm : AppColors.sky;
+    final next = plan.upcomingBills.firstOrNull;
+    final big = short
+        ? m.format((now.openGap + m.unit - 1) ~/ m.unit * m.unit)
+        : m.formatFloor(left);
+
+    final below = <Widget>[
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          Heading(l.nextStep, size: 22),
+          if (tip != null)
+            TipCard(tip)
+          else if (start)
+            NoteCard(
+              title: l.stepCushion,
+              body: l.stepCushionBody,
+              action: l.startSaving(m.format(cushion.suggest)),
+              onAction: () => addToCushion(context, perPay: cushion.suggest),
+            )
+          else
+            NoteCard(title: l.allGoodTitle, body: l.allGoodBody),
+        ],
       ),
-      children: [
-        MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l.todayLabel,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.muted,
-                ),
-              ),
-              SizedBox(
-                height: 100,
-                width: double.infinity,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    m.formatFloor(left),
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontSize: 92,
-                      height: 1.05,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -3,
-                      color: some ? AppColors.green : AppColors.warnText,
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                !some
-                    ? l.nothingSafe
-                    : left < m.unit && plan.daysLeft > 1
-                        ? l.fromTomorrow(m.formatFloor(
-                            plan.safeToSpend ~/ (plan.daysLeft - 1)))
-                        : l.totalUntil(
-                            m.formatFloor(plan.safeToSpend), payday),
-                style: const TextStyle(
-                  fontSize: 18,
-                  height: 1.35,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: [
-              _Action(
-                icon: Icons.remove_rounded,
-                label: l.spentSomething,
-                strong: true,
-                onTap: () =>
-                    showFormSheet<void>(context, const _SpendSheet()),
-              ),
-              _Action(
-                icon: Icons.help_outline_rounded,
-                label: l.canIBuy,
-                onTap: () => push(const BuyScreen()),
-              ),
-              _Action(
-                icon: Icons.account_balance_wallet_outlined,
-                label: l.checkBalance,
-                onTap: () => checkBalance(context),
-              ),
-            ],
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Heading(l.nextStep, size: 19),
-            if (tip != null)
-              TipCard(tip)
-            else if (start)
-              NoteCard(
-                title: l.stepCushion,
-                body: l.stepCushionBody,
-                action: l.startSaving(m.format(cushion.suggest)),
-                onAction: () => addToCushion(context, perPay: cushion.suggest),
-              )
-            else
-              NoteCard(title: l.allGoodTitle, body: l.allGoodBody),
-          ],
-        ),
-        if (ahead.isNotEmpty)
-          _Fold(
-            title: '${l.yourBills} · ${ahead.length}',
-            open: ahead.first.date <= plan.today.addDays(3),
-            children: [
-              Panel(
-                children: [
-                  for (final (i, b) in ahead.indexed)
-                    AmountRow(
-                      first: i == 0,
-                      label: '${b.bill.name} · ${dates.short(b.date)}'
-                          '${facts.cardPaid(b.bill) ? ' · ${l.payCard}' : ''}',
-                      amount: m.format(b.bill.amount),
-                      actionIcon: Icons.check_circle_outline_rounded,
-                      onTap: () => payBill(context, b),
-                    ),
-                ],
-              ),
-              Text(
-                l.tapWhenPaid,
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.4,
-                  color: AppColors.muted,
-                ),
-              ),
-            ],
-          ),
-        WeekGlance(onOpen: () => ShellScreen.go(context, 1)),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Go(l.canIBuy, () => push(const BuyScreen()), first: true),
+          _Go(l.checkBalance, () => checkBalance(context)),
+          _Go(l.tabHistory, () => push(const FlowScreen())),
+          _Go(l.tabPlan, () => push(const PlanScreen())),
+          _Go(l.tabPath, () => push(const PathScreen())),
+        ],
+      ),
+      if (ahead.isNotEmpty)
         _Fold(
-          title: l.howWorked,
-          open: short || plan.upcomingBills.isNotEmpty,
+          title: '${l.yourBills} · ${ahead.length}',
+          open: false,
           children: [
             Panel(
+              children: [
+                for (final (i, b) in ahead.indexed)
+                  AmountRow(
+                    first: i == 0,
+                    label: '${b.bill.name} · ${dates.short(b.date)}'
+                        '${facts.cardPaid(b.bill) ? ' · ${l.payCard}' : ''}',
+                    amount: m.format(b.bill.amount),
+                    actionIcon: Icons.check_circle_outline_rounded,
+                    onTap: () => payBill(context, b),
+                  ),
+              ],
+            ),
+            Text(
+              l.tapWhenPaid,
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.4,
+                color: AppColors.muted,
+              ),
+            ),
+          ],
+        ),
+      _Fold(
+        title: l.howWorked,
+        open: false,
+        children: [            Panel(
               children: [
                 AmountRow(
                   first: true,
@@ -273,10 +210,234 @@ class HomeScreen extends StatelessWidget {
               ),
           ],
         ),
-        if (store.remindersOn == null) const _RemindersCard(),
-      ],
+      if (store.remindersOn == null) const _RemindersCard(),
+    ];
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: sky,
+        body: Column(
+          children: [
+            Expanded(
+              child: LayoutBuilder(builder: (context, box) {
+                final inset = MediaQuery.paddingOf(context).top;
+                final width = box.maxWidth;
+                final number = (width * .4).clamp(100.0, 190.0);
+                // Sıradaki adımın başlığı ekranın altından görünsün.
+                final land = (box.maxHeight - inset - number - 262)
+                    .clamp(250.0, 420.0);
+                return SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: inset + 8),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                            start: 24, end: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                short ? l.shortRow : l.todayLabel,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: l.settingsTitle,
+                              iconSize: 26,
+                              onPressed: () => push(const SettingsScreen()),
+                              icon: const Icon(Icons.settings_outlined),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        child: SizedBox(
+                          height: number,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              big,
+                              textScaler: TextScaler.noScaling,
+                              style: display(number * 1.12,
+                                  color: AppColors.ink),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 18),
+                        child: Text(
+                          (short
+                                  ? gapTitle(context, plan, now)
+                                  : !some
+                                      ? l.nothingSafe
+                                      : left < m.unit && plan.daysLeft > 1
+                                          ? l.fromTomorrow(m.formatFloor(
+                                              plan.safeToSpend ~/
+                                                  (plan.daysLeft - 1)))
+                                          : l.totalUntil(
+                                              m.formatFloor(plan.safeToSpend),
+                                              payday))
+                              .tidy,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            height: 1.35,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Horizon(plan: plan, height: land),
+                      if (next != null)
+                        Material(
+                          color: AppColors.deep,
+                          child: InkWell(
+                            onTap: () => payBill(context, next),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(24, 10, 24, 16),
+                              child: DefaultTextStyle.merge(
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                                child: Row(
+                                  spacing: 12,
+                                  children: [
+                                    Expanded(
+                                      child: Text(context.pair(next.bill.name,
+                                          dates.near(next.date, plan.today))),
+                                    ),
+                                    Text(m.formatMinus(next.bill.amount)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ColoredBox(
+                        color: AppColors.ground,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 24,
+                            children: below,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+            ColoredBox(
+              color: AppColors.deep,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(64),
+                            backgroundColor: AppColors.sun,
+                            foregroundColor: AppColors.ink,
+                          ),
+                          onPressed: () => showFormSheet<void>(
+                              context, const _SpendSheet()),
+                          child: Text(l.spentSomething,
+                              textAlign: TextAlign.center),
+                        ),
+                      ),
+                      _Round(
+                        icon: Icons.calendar_month_rounded,
+                        label: l.calendarTitle,
+                        onTap: () => push(const CalendarScreen()),
+                      ),
+                      _Round(
+                        icon: Icons.layers_rounded,
+                        label: l.historyTitle,
+                        onTap: () =>
+                            push(const FlowScreen(unit: FlowUnit.month)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
+}
+
+class _Round extends StatelessWidget {
+  const _Round({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: label,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(64),
+          backgroundColor: AppColors.teal,
+          foregroundColor: Colors.white,
+        ),
+        iconSize: 28,
+        onPressed: onTap,
+        icon: Icon(icon),
+      );
+}
+
+/// Başka ekrana giden satır.
+class _Go extends StatelessWidget {
+  const _Go(this.label, this.onTap, {this.first = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 58),
+            decoration: BoxDecoration(
+              border: first
+                  ? null
+                  : const Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                        fontSize: 19, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 /// Dokununca açılan bölüm.
@@ -332,57 +493,6 @@ class _FoldState extends State<_Fold> {
   }
 }
 
-class _Action extends StatelessWidget {
-  const _Action({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.strong = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = strong ? Colors.white : AppColors.green;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        child: Material(
-          color: strong ? AppColors.green : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
-              child: Column(
-                spacing: 6,
-                children: [
-                  Icon(icon, color: color, size: 26),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.2,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RemindersCard extends StatelessWidget {
   const _RemindersCard();
 
@@ -432,7 +542,9 @@ class _SpendSheet extends StatefulWidget {
 
 class _SpendSheetState extends State<_SpendSheet> {
   final _amount = TextEditingController();
-  Cat _cat = Cat.other;
+
+  /// null: yazıdan anlaşılan.
+  Cat? _pickedCat;
 
   /// null: bu türün planda yazan ödeme biçimi.
   String? _picked;
@@ -444,10 +556,20 @@ class _SpendSheetState extends State<_SpendSheet> {
     super.dispose();
   }
 
-  int? get _value {
-    final v = context.planMoney.parse(_amount.text);
-    return v != null && v > 0 ? v : null;
+  Quick get _read {
+    final l = context.l10n;
+    final data = AppScope.read(context).store.data!;
+    return readSpend(
+      _amount.text,
+      money: context.planMoney,
+      cards: data.cards,
+      learned: data.words,
+      names: {for (final c in spendCats) c: catLabel(l, c)},
+    );
   }
+
+  int? get _value => _read.amount;
+  Cat get _cat => _pickedCat ?? _read.cat ?? Cat.other;
 
   /// Bu tür zaten günlük giderlerdeyse para oradan düşer.
   bool _planned(PlanData d) => d.living.any((x) =>
@@ -455,6 +577,7 @@ class _SpendSheetState extends State<_SpendSheet> {
 
   String _pay(PlanData d) {
     final p = _picked ??
+        _read.card ??
         d.living.where((x) => x.cat == _cat).firstOrNull?.pay ??
         Living.cash;
     return d.onCard(p) ? p : Living.cash;
@@ -462,7 +585,8 @@ class _SpendSheetState extends State<_SpendSheet> {
 
   void _save() {
     setState(() => _tried = true);
-    final value = _value;
+    final read = _read;
+    final value = read.amount;
     if (value == null) return;
     final l = context.l10n;
     final m = context.planMoney;
@@ -472,7 +596,11 @@ class _SpendSheetState extends State<_SpendSheet> {
     final card = before.cards.where((c) => c.id == pay).firstOrNull;
     final day = card?.dueFor(store.today);
     store.spend(value,
-        essentials: _planned(before), cat: _cat, card: card?.id);
+        essentials: _planned(before),
+        cat: _cat,
+        card: card?.id,
+        note: read.note,
+        word: read.word);
     // Alt sayfa kapandıktan sonra mesaj ana ekranda görünür.
     showNote(
       context,
@@ -494,20 +622,38 @@ class _SpendSheetState extends State<_SpendSheet> {
       spacing: 16,
       children: [
         Heading(l.spendTitle, size: 24),
-        MoneyField(
-          label: l.billAmount,
-          controller: _amount,
-          money: context.planMoney,
-          autofocus: true,
-          error: _tried && _value == null ? l.errAmount : null,
-          onChanged: (_) => setState(() {}),
+        Semantics(
+          label: l.spendTitle,
+          child: TextField(
+            controller: _amount,
+            autofocus: true,
+            maxLength: 60,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _save(),
+            textInputAction: TextInputAction.done,
+            style: Heading.narrow(context)
+                ? display(40, color: AppColors.ink)
+                : const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l.spendHint,
+              errorText: _tried && _value == null ? l.errAmount : null,
+            ),
+          ),
+        ),
+        Text(
+          _value == null ? l.spendTalk : context.planMoney.format(_value!),
+          style: _value == null
+              ? const TextStyle(
+                  fontSize: 15, height: 1.4, color: AppColors.muted)
+              : display(34, color: AppColors.green),
         ),
         Choices<Cat>(
           options: spendCats,
           selected: _cat,
           label: (c) => catLabel(l, c),
           icon: catIcon,
-          onPick: (c) => setState(() => _cat = c),
+          onPick: (c) => setState(() => _pickedCat = c),
         ),
         if (data.cards.isNotEmpty)
           PayChoice(

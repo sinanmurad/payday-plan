@@ -366,3 +366,7 @@ paywallTermsYear=오늘 {price}을 결제해요. 무료 체험은 없어요. {st
 subscribeForYear=연 {price}으로 구독하기
 planMonthly=월간 {price}
 planYearly=연간 {price}
+calendarTitle=달력
+payLabel=급여일
+spendHint=마트 12000
+spendTalk=쓰거나 말하세요: 무엇에, 얼마, 어떤 카드.

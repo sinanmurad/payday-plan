@@ -108,7 +108,7 @@ class FoundScreen extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF7A3410),
+              color: AppColors.warnInk,
             ),
           ),
           Heading(

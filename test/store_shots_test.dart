@@ -226,7 +226,7 @@ class _Frame extends StatelessWidget {
                         title,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'Hanken',
+                          fontFamily: 'Sofia',
                           fontFamilyFallback: _fallback,
                           fontSize: 34,
                           height: 1.15,

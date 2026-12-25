@@ -366,3 +366,7 @@ paywallTermsYear=Danas plaćaš {price}. Nema besplatnog probnog razdoblja. Obna
 subscribeForYear=Pretplati se za {price} godišnje
 planMonthly=Mjesečno {price}
 planYearly=Godišnje {price}
+calendarTitle=Tvoj kalendar
+payLabel=Dan plaće
+spendHint=konzum 45
+spendTalk=Napiši ili reci: što, koliko i kojom karticom.

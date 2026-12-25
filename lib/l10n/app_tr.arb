@@ -367,5 +367,9 @@
   "paywallTermsYear": "Bugün {price} ödersin. Ücretsiz deneme yoktur. {store} ayarlarından iptal edene kadar her yıl yenilenir.",
   "subscribeForYear": "Yılda {price} ile abone ol",
   "planMonthly": "Aylık {price}",
-  "planYearly": "Yıllık {price}"
+  "planYearly": "Yıllık {price}",
+  "calendarTitle": "Takvimin",
+  "payLabel": "Maaş günü",
+  "spendHint": "migros 450",
+  "spendTalk": "Yaz ya da söyle: ne, ne kadar, hangi kart."
 }

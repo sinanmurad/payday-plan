@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_scope.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/found_screen.dart';
-import 'screens/shell_screen.dart';
+import 'screens/home_screen.dart';
 import 'screens/payday_screen.dart';
 import 'screens/setup_screen.dart';
 import 'services/plan_store.dart';
@@ -174,7 +174,7 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
         null => const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           ),
-        true => const ShellScreen(),
+        true => const HomeScreen(),
         false => const FoundScreen(),
       },
     );

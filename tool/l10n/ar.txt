@@ -366,3 +366,7 @@ paywallTermsYear=تدفع {price} اليوم. لا توجد فترة تجريب�
 subscribeForYear=اشترك مقابل {price} في السنة
 planMonthly=شهري {price}
 planYearly=سنوي {price}
+calendarTitle=تقويمك
+payLabel=يوم الراتب
+spendHint=سوبرماركت 45
+spendTalk=اكتب أو قل: ماذا، وكم، وبأي بطاقة.

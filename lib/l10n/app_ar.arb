@@ -367,5 +367,9 @@
   "paywallTermsYear": "تدفع {price} اليوم. لا توجد فترة تجريبية مجانية. يتجدد كل سنة حتى تلغيه من إعدادات {store}.",
   "subscribeForYear": "اشترك مقابل {price} في السنة",
   "planMonthly": "شهري {price}",
-  "planYearly": "سنوي {price}"
+  "planYearly": "سنوي {price}",
+  "calendarTitle": "تقويمك",
+  "payLabel": "يوم الراتب",
+  "spendHint": "سوبرماركت 45",
+  "spendTalk": "اكتب أو قل: ماذا، وكم، وبأي بطاقة."
 }

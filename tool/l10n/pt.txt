@@ -366,3 +366,7 @@ paywallTermsYear=Você paga {price} hoje. Não há teste grátis. Renova todo an
 subscribeForYear=Assinar por {price} por ano
 planMonthly=Mensal {price}
 planYearly=Anual {price}
+calendarTitle=Seu calendário
+payLabel=Dia do pagamento
+spendHint=mercado 45
+spendTalk=Digite ou fale: o quê, quanto e qual cartão.

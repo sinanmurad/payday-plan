@@ -367,5 +367,9 @@
   "paywallTermsYear": "Hoy pagas {price}. No hay prueba gratuita. Se renueva cada año hasta que canceles en los ajustes de {store}.",
   "subscribeForYear": "Suscribirme por {price} al año",
   "planMonthly": "Mensual {price}",
-  "planYearly": "Anual {price}"
+  "planYearly": "Anual {price}",
+  "calendarTitle": "Tu calendario",
+  "payLabel": "Día de cobro",
+  "spendHint": "supermercado 45",
+  "spendTalk": "Escríbelo o dilo: qué, cuánto y con qué tarjeta."
 }

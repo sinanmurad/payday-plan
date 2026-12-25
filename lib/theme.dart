@@ -2,50 +2,73 @@ import 'package:flutter/material.dart';
 
 /// Tasarım tuvalinden alınan renkler.
 abstract final class AppColors {
-  static const ground = Color(0xFFEEF3F0);
-  static const ink = Color(0xFF10241C);
-  static const muted = Color(0xFF40574D);
-  static const line = Color(0xFFE3EAE6);
-  static const border = Color(0xFFB9C8C0);
-  static const green = Color(0xFF0B5D3B);
-  static const deep = Color(0xFF0A3D28);
-  static const onDeepMuted = Color(0xFFCFE6DA);
-  static const barMuted = Color(0xFF8FA99B);
-  static const warnGround = Color(0xFFFFF3EA);
-  static const warnCard = Color(0xFFFFE3CF);
-  static const warnLine = Color(0xFFF0BF9F);
-  static const warnInk = Color(0xFF4A1D06);
-  static const warnBar = Color(0xFFC2410C);
-  static const warnText = Color(0xFFA8350A);
+  static const ground = Color(0xFFE8EFEF);
+  static const ink = Color(0xFF0D3640);
+  static const muted = Color(0xFF45626A);
+  static const line = Color(0xFFDDE7E8);
+  static const border = Color(0xFFA9BDC1);
+
+  /// Eylem ve olumlu rakam.
+  static const green = Color(0xFF17616E);
+  static const deep = Color(0xFF0D3640);
+  static const teal = Color(0xFF1F6572);
+  static const onDeepMuted = Color(0xFFD3E6E9);
+  static const barMuted = Color(0xFF8FA3AD);
+
+  /// Ufkun gökyüzü, güneşi ve para yetmediğindeki gri hali.
+  static const sky = Color(0xFFFFA48F);
+  static const sun = Color(0xFFFFE27A);
+  static const storm = Color(0xFF9DB0B9);
+  static const warnGround = Color(0xFFFFEDEF);
+  static const warnCard = Color(0xFFFFD5DC);
+  static const warnLine = Color(0xFFF0AEBA);
+  static const warnInk = Color(0xFF5A0B20);
+  static const warnBar = Color(0xFFC2224A);
+  static const warnText = Color(0xFFAD1A40);
 }
+
+/// Dar ve kalın başlık yazısı. Harfleri olmayan dillerde sistem yazısına
+/// düşer; o yüzden orada büyütülmez (bkz. [Heading]).
+TextStyle display(double size, {Color? color}) => TextStyle(
+      fontFamily: 'SofiaDar',
+      fontFamilyFallback: displayFallback,
+      fontSize: size,
+      height: 1,
+      fontWeight: FontWeight.w800,
+      color: color,
+    );
+
+/// Ekran görüntüsü testinde doldurulur.
+List<String>? displayFallback;
 
 /// [fallback]: yalnızca ekran görüntüsü testinde; telefonda eksik harfler
 /// sistem yazı tipinden gelir.
 ThemeData buildTheme({List<String>? fallback}) {
+  displayFallback = fallback;
   final scheme = ColorScheme.fromSeed(seedColor: AppColors.green).copyWith(
-    primary: AppColors.green,
+    primary: AppColors.deep,
     onPrimary: Colors.white,
     surface: Colors.white,
     onSurface: AppColors.ink,
     error: AppColors.warnText,
   );
   final label = TextStyle(
-    fontFamily: 'Hanken',
+    fontFamily: 'Sofia',
     fontFamilyFallback: fallback,
     fontSize: 18,
     fontWeight: FontWeight.w700,
   );
   OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: c, width: w),
       );
   return ThemeData(
     colorScheme: scheme,
-    fontFamily: 'Hanken',
+    fontFamily: 'Sofia',
     fontFamilyFallback: fallback,
     scaffoldBackgroundColor: AppColors.ground,
     textTheme: ThemeData.light().textTheme.apply(
-          fontFamily: 'Hanken',
+          fontFamily: 'Sofia',
           fontFamilyFallback: fallback,
           bodyColor: AppColors.ink,
           displayColor: AppColors.ink,
@@ -55,16 +78,16 @@ ThemeData buildTheme({List<String>? fallback}) {
         minimumSize: const Size.fromHeight(56),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         textStyle: label,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(56),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        side: const BorderSide(color: AppColors.green, width: 2),
+        side: const BorderSide(color: AppColors.deep, width: 2),
         textStyle: label,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(

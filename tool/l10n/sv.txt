@@ -366,3 +366,7 @@ paywallTermsYear=Du betalar {price} i dag. Det finns ingen gratis provperiod. F�
 subscribeForYear=Prenumerera för {price} per år
 planMonthly=Månadsvis {price}
 planYearly=Årsvis {price}
+calendarTitle=Din kalender
+payLabel=Lönedag
+spendHint=ica 450
+spendTalk=Skriv eller säg: vad, hur mycket, vilket kort.

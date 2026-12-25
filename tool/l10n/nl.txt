@@ -366,3 +366,7 @@ paywallTermsYear=Je betaalt vandaag {price}. Er is geen gratis proefperiode. Wor
 subscribeForYear=Abonneer voor {price} per jaar
 planMonthly=Maandelijks {price}
 planYearly=Jaarlijks {price}
+calendarTitle=Je kalender
+payLabel=Betaaldag
+spendHint=supermarkt 45
+spendTalk=Typ of zeg het: wat, hoeveel, welke kaart.

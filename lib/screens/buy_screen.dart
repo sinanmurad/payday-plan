@@ -169,53 +169,64 @@ class _Answer extends StatelessWidget {
             ? l.buyNever
             : l.buyEarliest(d.short(a.earliest!)),
     ];
-    final color = no ? AppColors.warnInk : AppColors.ink;
-    return Panel(
-      color: no
-          ? AppColors.warnCard
-          : a.verdict == Verdict.tight
-              ? AppColors.warnGround
-              : Colors.white,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: [
-              Row(
-                spacing: 10,
-                children: [
-                  Icon(
-                    no
-                        ? Icons.pan_tool_outlined
-                        : a.verdict == Verdict.tight
-                            ? Icons.error_outline_rounded
-                            : Icons.check_circle_rounded,
-                    color: no ? AppColors.warnText : AppColors.green,
-                  ),
-                  Expanded(
-                    child: Heading(
-                      switch (a.verdict) {
-                        Verdict.yes => l.buyYes,
-                        Verdict.tight => l.buyTight,
-                        Verdict.no => l.buyNo,
-                      },
-                      size: 24,
-                      color: no ? AppColors.warnText : AppColors.green,
-                    ),
-                  ),
-                ],
-              ),
-              for (final t in lines)
-                Text(
-                  t.tidy,
-                  style: TextStyle(fontSize: 17, height: 1.4, color: color),
-                ),
-            ],
+    return Container(
+      color: no ? AppColors.warnBar : AppColors.teal,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          Heading(
+            switch (a.verdict) {
+              Verdict.yes => l.buyYes,
+              Verdict.tight => l.buyTight,
+              Verdict.no => l.buyNo,
+            },
+            size: 46,
+            color: no ? Colors.white : AppColors.sun,
           ),
-        ),
-      ],
+          if (!no && a.before > 0)
+            ExcludeSemantics(
+              child: SizedBox(
+                height: 150,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 12,
+                  children: [
+                    _bar(m.formatFloor(a.before), 1, AppColors.deep,
+                        Colors.white),
+                    _bar(m.formatFloor(a.after),
+                        (a.after / a.before).clamp(.3, 1.0), AppColors.sky,
+                        AppColors.ink),
+                  ],
+                ),
+              ),
+            ),
+          for (final t in lines)
+            Text(
+              t.tidy,
+              style: const TextStyle(
+                  fontSize: 18, height: 1.4, color: Colors.white),
+            ),
+        ],
+      ),
     );
   }
+
+  /// Günlük rakamın önceki ve sonraki hali.
+  Widget _bar(String text, double part, Color color, Color ink) => Expanded(
+        child: FractionallySizedBox(
+          heightFactor: part,
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            color: color,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            alignment: AlignmentDirectional.topStart,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(text, style: display(44, color: ink)),
+            ),
+          ),
+        ),
+      );
 }

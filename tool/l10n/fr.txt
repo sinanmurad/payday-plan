@@ -366,3 +366,7 @@ paywallTermsYear=Vous payez {price} aujourd'hui. Il n'y a pas d'essai gratuit. R
 subscribeForYear=S'abonner pour {price} par an
 planMonthly=Mensuel {price}
 planYearly=Annuel {price}
+calendarTitle=Votre calendrier
+payLabel=Jour de paie
+spendHint=courses 45
+spendTalk=Écrivez ou dites : quoi, combien, quelle carte.

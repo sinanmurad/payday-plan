@@ -367,5 +367,9 @@
   "paywallTermsYear": "Du betalar {price} i dag. Det finns ingen gratis provperiod. Förnyas varje år tills du säger upp i inställningarna för {store}.",
   "subscribeForYear": "Prenumerera för {price} per år",
   "planMonthly": "Månadsvis {price}",
-  "planYearly": "Årsvis {price}"
+  "planYearly": "Årsvis {price}",
+  "calendarTitle": "Din kalender",
+  "payLabel": "Lönedag",
+  "spendHint": "ica 450",
+  "spendTalk": "Skriv eller säg: vad, hur mycket, vilket kort."
 }

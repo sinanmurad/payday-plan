@@ -367,5 +367,9 @@
   "paywallTermsYear": "本日{price}のお支払いです。無料トライアルはありません。{store}の設定で解約するまで毎年更新されます。",
   "subscribeForYear": "年額{price}で登録する",
   "planMonthly": "月額 {price}",
-  "planYearly": "年額 {price}"
+  "planYearly": "年額 {price}",
+  "calendarTitle": "カレンダー",
+  "payLabel": "給料日",
+  "spendHint": "スーパー 1200",
+  "spendTalk": "入力するか話してください。何に、いくら、どのカードで。"
 }

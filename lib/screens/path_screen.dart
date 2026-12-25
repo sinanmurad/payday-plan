@@ -34,6 +34,7 @@ class PathScreen extends StatelessWidget {
     const gap8 = 8.0;
 
     return PageFrame(
+      top: const BackRow(),
       gap: 26,
       children: [
         Column(

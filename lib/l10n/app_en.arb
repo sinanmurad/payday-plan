@@ -1076,5 +1076,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "calendarTitle": "Your calendar",
+  "payLabel": "Payday",
+  "spendHint": "groceries 45",
+  "spendTalk": "Type it or say it: what, how much, which card."
 }

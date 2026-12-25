@@ -1,0 +1,62 @@
+# TestFlight: GitHub'ın Mac'inde derler, Apple imzalar ve yükler.
+# Mac dakikası 10 kat sayılır. Yalnızca smd onaylayınca `testflight` dalına
+# gönderilerek çalıştırılır.
+#
+# Bir kez: Settings > Secrets and variables > Actions
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API, rol: Admin)
+name: TestFlight
+on:
+  push:
+    branches: [testflight]
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Secrets are set
+        env:
+          A: ${{ secrets.ASC_KEY_ID }}
+          B: ${{ secrets.ASC_ISSUER_ID }}
+          C: ${{ secrets.ASC_KEY_P8 }}
+        run: '[ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ] || { echo "Anahtar eksik"; exit 1; }'
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: dart run tool/preflight.dart --strict
+      - name: Build
+        run: |
+          flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/symbols --build-number=$(($(date +%s) / 60))
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Saldovero.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive | tail -5
+      - name: Sign and upload
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+          trap 'rm -f "$RUNNER_TEMP/key.p8"' EXIT
+          cat > "$RUNNER_TEMP/export.plist" <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>teamID</key><string>TEAM</string>
+          <key>testFlightInternalTestingOnly</key><false/>
+          </dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath build/Saldovero.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"

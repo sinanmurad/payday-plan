@@ -14,7 +14,11 @@ class PageFrame extends StatelessWidget {
     this.background = AppColors.ground,
     this.gap = 20,
     this.top,
+    this.bleed,
   });
+
+  /// Kenar boşluksuz, içeriğin altında.
+  final Widget? bleed;
 
   final List<Widget> children;
   final List<Widget> bottom;
@@ -53,14 +57,22 @@ class PageFrame extends StatelessWidget {
                 child: SingleChildScrollView(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding:
-                      EdgeInsets.fromLTRB(24, top == null ? 20 : 4, 24, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: gap,
                     children: [
-                      ...children,
-                      if (inline && bottom.isNotEmpty) footer,
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                            24, top == null ? 20 : 4, 24, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: gap,
+                          children: [
+                            ...children,
+                            if (inline && bottom.isNotEmpty) footer,
+                          ],
+                        ),
+                      ),
+                      ?bleed,
                     ],
                   ),
                 ),
@@ -104,20 +116,28 @@ class Heading extends StatelessWidget {
   final double size;
   final Color? color;
 
+  /// Dar yazı aynı boyda küçük görünür; harfleri olan dillerde büyütülür.
+  static bool narrow(BuildContext context) =>
+      !const {'ar', 'ja', 'ko'}.contains(context.lang.split('-').first);
+
   @override
-  Widget build(BuildContext context) => Semantics(
-        header: true,
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: size,
-            height: 1.12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -size * 0.02,
-            color: color,
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final dar = narrow(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: dar
+            ? display(size * 1.3, color: color)
+            : TextStyle(
+                fontSize: size,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+      ),
+    );
+  }
 }
 
 class Panel extends StatelessWidget {
@@ -128,7 +148,7 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: color,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(8),
         clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),

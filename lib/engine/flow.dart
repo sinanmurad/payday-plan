@@ -195,7 +195,8 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
       add(x.cat, x.day, x.amount, certain);
       at(FlowKind.spending, x.cat)
           .lines
-          .add(FlowLine(x.day, x.amount, spend: x, sure: certain));
+          .add(FlowLine(x.day, x.amount,
+              name: x.note, spend: x, sure: certain));
       continue;
     }
     // Bakiye kontrolünde bulunan: iki kontrol arasındaki günlere yayılır.

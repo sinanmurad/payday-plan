@@ -366,3 +366,7 @@ paywallTermsYear=Oggi paghi {price}. Non c'è una prova gratuita. Si rinnova ogn
 subscribeForYear=Abbonati a {price} all'anno
 planMonthly=Mensile {price}
 planYearly=Annuale {price}
+calendarTitle=Il tuo calendario
+payLabel=Giorno di paga
+spendHint=spesa 45
+spendTalk=Scrivilo o dillo: cosa, quanto, con quale carta.

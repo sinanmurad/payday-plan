@@ -367,5 +367,9 @@
   "paywallTermsYear": "Πληρώνεις {price} σήμερα. Δεν υπάρχει δωρεάν δοκιμή. Ανανεώνεται κάθε χρόνο μέχρι να ακυρώσεις στις ρυθμίσεις του {store}.",
   "subscribeForYear": "Συνδρομή με {price} τον χρόνο",
   "planMonthly": "Μηνιαία {price}",
-  "planYearly": "Ετήσια {price}"
+  "planYearly": "Ετήσια {price}",
+  "calendarTitle": "Το ημερολόγιό σου",
+  "payLabel": "Ημέρα πληρωμής",
+  "spendHint": "σούπερ μάρκετ 45",
+  "spendTalk": "Γράψε το ή πες το: τι, πόσο, με ποια κάρτα."
 }

@@ -367,5 +367,9 @@
   "paywallTermsYear": "Du zahlst heute {price}. Es gibt keine kostenlose Testphase. Das Abo verlängert sich jedes Jahr, bis du es in den {store}-Einstellungen kündigst.",
   "subscribeForYear": "Für {price} pro Jahr abonnieren",
   "planMonthly": "Monatlich {price}",
-  "planYearly": "Jährlich {price}"
+  "planYearly": "Jährlich {price}",
+  "calendarTitle": "Dein Kalender",
+  "payLabel": "Zahltag",
+  "spendHint": "supermarkt 45",
+  "spendTalk": "Schreib oder sag es: was, wie viel, welche Karte."
 }
