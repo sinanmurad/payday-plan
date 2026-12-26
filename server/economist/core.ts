@@ -16,7 +16,7 @@ export const LANGS: Record<string, string> = {
 };
 
 const VOICE: Record<string, string> = {
-  tr: 'Turkish: always "sen" (hesabında, öde, yapabilirsin), never "siz". Money that is left: "elinde ₺100 kalıyor", never "artıyorsun". Unlisted spending: "yazmadığın harcamalar", never "listelenmemiş".',
+  tr: 'Turkish: always "sen" (hesabında, öde, yapabilirsin), never "siz". Money that is left: "elinde ₺100 kalıyor", never "artıyorsun". Unlisted spending: "yazmadığın harcamalar", never "listelenmemiş". Salary is "maaş", never "ücret".',
   de: 'German: always "du", never "Sie".',
   es: 'Spanish: always "tú", never "usted".',
   it: 'Italian: always "tu", never "Lei".',
@@ -113,6 +113,9 @@ const STATE: Record<string, string> = {
 
 /** Her ay tekrarlayan yeni gider mi soruluyor? */
 const MONTHLY = /taksit|ayl[ıi]k|her ay|ayda |per month|a month|monthly|instal|monatlich|im monat|ratenz|al mes|mensual|cuota|por mês|mensal|parcela|par mois|mensuel|al mese|mensile|a rate|per maand|månad|mjesečn|na rate|το μήνα|δόσ|на месец|месечн|вноск|毎月|月々|分割|매달|매월|할부|شهري|قسط/i;
+
+/** Tutar "günlük" diye mi konuşuluyor? */
+const A_DAY = /günde|günlük|her gün|a day|per day|daily|am tag|pro tag|täglich|al día|por día|diari|por dia|par jour|al giorno|per dag|om dagen|dagligen|na dan|dnevno|την ημέρα|на ден|毎日|1日|一日|하루|يومي|في اليوم/i;
 
 /** Telefonun özetine kodla hesaplanan bulguları ekler. */
 export function enrich(raw: any, lang: string, question = "") {
@@ -639,7 +642,7 @@ export async function advise(o: {
   const past = [...o.past.map((m) => m.content), ...(o.linked ?? [])].join(" ");
   const earlier = [...(o.linked ?? []).slice(-6), ...o.past.slice(-6).map((m) => `${m.role === "user" ? "person" : "you"}: ${m.content}`)];
 
-  const wanted = (await helper(PLANNER, "medium", PLAN_PROMPT, {
+  let wanted = (await helper(PLANNER, "medium", PLAN_PROMPT, {
     today: o.raw.today,
     salary: o.raw.nextSalary,
     bills: list(o.raw.bills).map((x) => ({ id: x.id, amount: x.amount, repeats: x.repeats })),
@@ -649,6 +652,13 @@ export async function advise(o: {
     earlier,
     question: o.question,
   }, PLAN))?.calc;
+  // Planlayıcı kaçırırsa: "günlük 760" bir kerelik alışveriş gibi hesaplanmasın.
+  const amount = num(o.raw.check?.ifSpentTodayFromAccount);
+  if (!list(wanted).length && amount > 0 && facts.check && !MONTHLY.test(o.question) &&
+    (A_DAY.test(o.question) || o.past.slice(-6).some((m) =>
+      A_DAY.test(m.content) && (latin(m.content).match(DIGITS) ?? []).some((t) => readings(t).includes(amount))))) {
+    wanted = [{ kind: "daily", amount }];
+  }
   const results = compute(wanted, o.raw, left, money);
   trace.calc = [wanted, results];
   if (results.length) {
