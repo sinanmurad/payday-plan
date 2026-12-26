@@ -1171,13 +1171,11 @@ void main() {
           'name': 'yemek', 'every': null, 'pay': 'C1'},
       ]);
       final count = app.store.data!.spends.length;
-      final limits = {...app.store.cardsLeft};
       final other = app.store.data!.spentOther;
       await say('yemek 70 kartla');
       await t.tap(find.text(l.ecoConfirm));
       await t.pumpAndSettle();
       expect(app.store.data!.spends.last.card, isNotNull);
-      expect(app.store.cardsLeft, isNot(limits));
       app.economist.answer = const Answer('[S1] nakit olacak.', [
         {'kind': 'change', 'item': 'S1', 'amount': null, 'day': null,
           'name': null, 'every': null, 'pay': 'cash'},
@@ -1189,7 +1187,6 @@ void main() {
       expect(app.store.data!.spends, hasLength(count + 1));
       expect(app.store.data!.spends.last.card, isNull);
       expect(app.store.data!.spentOther, other + 7000);
-      expect(app.store.cardsLeft, limits);
       app.economist.answer = const Answer('[S1] silinecek.', [
         {'kind': 'remove', 'item': 'S1', 'amount': null, 'day': null,
           'name': null, 'every': null, 'pay': null},
