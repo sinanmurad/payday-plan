@@ -194,3 +194,13 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Yan menü: yeni, arama, gün grupları, ad, sil; mesajı ve sohbeti kopyala / paylaş
 - [x] Türkiye 99,99 TL (mağazada 399,99 idi), canlıda günde 10 soru; TestFlight 40
 - [ ] Diğer ülkeler: Duet araştırması bekleniyor
+
+## Yayın (26 Aralık 2026 18:12)
+- [x] 10 ülke: ABD, İngiltere, Kanada, Avustralya, Türkiye, İsviçre, S. Arabistan, BAE, Brezilya, Meksika; fiyatlar mağazadan okunarak doğrulandı
+- [x] Soru hakkı: TR 10/gün 100/ay, BR-MX 20/200, diğer 30/300, herkes toplam 1000/gün; sınır ödeme ekranında yazar
+- [x] Gizlilik: uygulama içi (15 dil), web sayfası, App Privacy (finans, sohbet: kimliğe bağlı değil; satın alma: bağlı; takip yok)
+- [x] Mağaza: 16 yerelleştirme, 6'şar yeni görsel, inceleme notu; Meksika tutar biçimi "$1,296"
+- [x] Saldırı denemesi: kanıtsız, sahte imza, deneme kapısı, büyük gövde, doğrudan tablo: hepsi reddedildi
+- [x] Build 29971620 + abonelik incelemeye gönderildi; yayın elle
+- [ ] YAYINA BASMADAN: Groq ücretli plan (ücretsizde bütün kullanıcılara günde ~30-40 soru), depo private
+- [ ] 31 Mart 2027: ödeyen < 50 ise yeni ülke yok, ödeme ekranı ve fiyat değişir
