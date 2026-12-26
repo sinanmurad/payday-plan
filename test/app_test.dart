@@ -332,6 +332,17 @@ void main() {
     '30_ay': (t, l) async {
       await _smd(t, l, pay: 'k1');
       await _open(t, const FlowScreen(unit: FlowUnit.month));
+      // İlk satır günlük gider: tahminin neyden oluştuğu yazmalı.
+      final more = find.byIcon(Icons.expand_more_rounded).first;
+      await t.ensureVisible(more);
+      await t.pumpAndSettle();
+      await t.tap(more);
+      await t.pumpAndSettle();
+    },
+    '29b_hafta_acik': (t, l) async {
+      final app = await _rich(t, l);
+      await app.store.setBalance(26000);
+      await _open(t, const FlowScreen());
       final more = find.byIcon(Icons.expand_more_rounded).first;
       await t.ensureVisible(more);
       await t.pumpAndSettle();

@@ -576,7 +576,6 @@ class _Row extends StatelessWidget {
     final l = context.l10n;
     final m = context.planMoney;
     final dates = context.dates;
-    final typed = item.lines.fold(0, (a, x) => a + (x.sure ? 0 : x.amount));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -660,10 +659,17 @@ class _Row extends StatelessWidget {
               actionIcon: Icons.delete_outline_rounded,
               onTap: x.spend == null ? null : () => onRemove(x.spend!),
             ),
-          if (item.guess - typed >= m.unit)
+          if (item.found >= m.unit)
+            AmountRow(label: l.catAuto, amount: _whole(m, item.found)),
+          for (final (x, amount) in item.plans)
             AmountRow(
-              label: l.flowGuessRow,
-              amount: _whole(m, item.guess - typed),
+              label: livingName(l, x),
+              below: '${switch (x.every) {
+                Every.day => l.repeatDaily,
+                Every.week => l.repeatWeekly,
+                Every.month => l.repeatMonthly,
+              }} ${m.format(x.amount)} · ${l.flowGuessRow}',
+              amount: _whole(m, amount),
             ),
           if (item.cat == Cat.auto || item.kind == FlowKind.cards)
             Padding(

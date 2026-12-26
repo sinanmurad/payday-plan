@@ -82,6 +82,13 @@ class FlowItem {
   int guess = 0;
   final List<FlowLine> lines = [];
 
+  /// Tahminin neyden oluştuğu: günlük gider → bu dönemdeki payı.
+  final List<(Living, int)> plans = [];
+
+  /// Bakiye kontrolünde bulunan, tek tek yazılmamış kısım.
+  int get found =>
+      sure - lines.fold(0, (sum, x) => sum + (x.sure ? x.amount : 0));
+
   /// Dönemin kaçıncı günü → o gün giden.
   final Map<int, int> byDay = {};
   int get total => sure + guess;
@@ -255,6 +262,22 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
           .fold(0, (a, x) => a + x.amount);
       final left = all - typed;
       if (left <= 0) continue;
+      final parts = [
+        for (final x in list)
+          (
+            x,
+            [for (var i = 0; i < days; i++) _livingOn(x, since.addDays(i))]
+                .fold(0, (a, b) => a + b),
+          ),
+      ];
+      var upto = 0;
+      var share = 0;
+      for (final (x, whole) in parts) {
+        upto += whole;
+        final to = left * upto ~/ all;
+        if (to > share) at(FlowKind.spending, cat).plans.add((x, to - share));
+        share = to;
+      }
       var sum = 0;
       var given = 0;
       for (var i = 0; i < days; i++) {

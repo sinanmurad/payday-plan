@@ -20,7 +20,19 @@ void main() {
     today = Day(2026, 12, 25);
   });
   PlanStore open() => PlanStore(prefs, today: () => today);
-  MoneyFlow flow(PlanStore s, Day a, Day b) => flowOf(s.flowSource!, a, b);
+  // Her satırın içi, satırın tutarını eksiksiz açıklamalı.
+  MoneyFlow flow(PlanStore s, Day a, Day b) {
+    final f = flowOf(s.flowSource!, a, b);
+    for (final x in f.items) {
+      final inside = x.found +
+          x.lines.fold(0, (sum, y) => sum + y.amount) +
+          x.plans.fold(0, (sum, y) => sum + y.$2);
+      expect(inside, x.total, reason: '${x.kind} ${x.cat}');
+      expect(x.found, greaterThanOrEqualTo(0));
+    }
+    return f;
+  }
+
   int of(MoneyFlow f, FlowKind k, [Cat? c]) => f.items
       .where((x) => x.kind == k && (c == null || x.cat == c))
       .fold(0, (a, x) => a + x.total);
