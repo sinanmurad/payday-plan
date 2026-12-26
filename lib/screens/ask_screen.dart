@@ -45,6 +45,7 @@ class _Turn {
   List<Command> commands = const [];
   bool failed = false;
   bool limit = false;
+  bool month = false;
   bool get waiting => text == null && !failed && !limit;
 }
 
@@ -345,8 +346,9 @@ class _AskScreenState extends State<AskScreen> {
           if (t != turn && t.commands.isNotEmpty) await _waiting(t, const []);
         }
       }
-    } on AskLimit {
+    } on AskLimit catch (e) {
       turn.limit = true;
+      turn.month = e.month;
     } on AskFailed {
       turn.failed = true;
     }
@@ -587,7 +589,7 @@ class _AskScreenState extends State<AskScreen> {
                       t.waiting
                           ? l.ecoThinking
                           : t.limit
-                              ? l.ecoLimit
+                              ? (t.month ? l.ecoLimitMonth : l.ecoLimit)
                               : l.ecoFail,
                       style: const TextStyle(
                           fontSize: 17, height: 1.45, color: AppColors.muted),

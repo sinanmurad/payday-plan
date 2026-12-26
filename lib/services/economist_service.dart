@@ -21,8 +21,11 @@ class Answer {
   final Object? actions;
 }
 
-/// Günlük soru hakkı doldu.
-class AskLimit implements Exception {}
+/// Soru hakkı doldu: günlük ya da aylık.
+class AskLimit implements Exception {
+  AskLimit({this.month = false});
+  final bool month;
+}
 
 /// Cevap alınamadı: internet, sunucu ya da abonelik kanıtı.
 class AskFailed implements Exception {
@@ -94,7 +97,7 @@ class ServerEconomist implements EconomistService {
     final text = await utf8.decodeStream(response);
     final json = jsonDecode(text);
     if (response.statusCode == 429 && json is Map && json['error'] == 'limit') {
-      throw AskLimit();
+      throw AskLimit(month: json['month'] == true);
     }
     if (response.statusCode != 200 ||
         json is! Map ||

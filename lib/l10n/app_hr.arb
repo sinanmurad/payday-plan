@@ -422,7 +422,7 @@
   "ecoLimit": "Dosta je pitanja za danas. Sutra možeš opet pitati.",
   "ecoCaution": "AI može pogriješiti. Iznosi dolaze iz tvog plana.",
   "ecoSetting": "AI ekonomist",
-  "privacy5": "Ako dopustiš AI ekonomista, tvoje pitanje te iznosi i datumi iz plana idu preko našeg poslužitelja do usluge Groq, koja piše odgovor. Našem poslužitelju stiže i Appleov potpisani dokaz o pretplati. Čuvamo samo broj pitanja postavljenih tog dana, najviše 3 dana. Šalju se i ranije poruke iz ovog razgovora i iz povezanih razgovora.",
+  "privacy5": "Ako dopustiš AI ekonomista, tvoje pitanje te iznosi i datumi iz plana idu preko našeg poslužitelja do usluge Groq, koja piše odgovor. Našem poslužitelju stiže i Appleov potpisani dokaz o pretplati. Čuvamo samo broj pitanja postavljenih po danu, najviše 31 dan. Šalju se i ranije poruke iz ovog razgovora i iz povezanih razgovora.",
   "willRemain": "ostat će",
   "ecoDaily": "Što je danas najvažnije da znam?",
   "ecoQ4": "Kakve su moje navike trošenja?",
@@ -448,5 +448,8 @@
   "ecoCancelled": "U redu, ništa nije promijenjeno.",
   "ecoUndone": "Poništeno. Tvoj plan je kao prije.",
   "ecoMissed": "Nije jasno na koju stavku misliš, pa ništa nije promijenjeno. Napiši naziv i iznos.",
-  "ecoByCard": "Plaća se karticom, pa današnji iznos ostaje isti; iznos se dodaje plaćanju kartice."
+  "ecoByCard": "Plaća se karticom, pa današnji iznos ostaje isti; iznos se dodaje plaćanju kartice.",
+  "benefit6Body": "Napiši i plan se mijenja. Pitaj i dobit ćeš odgovor.",
+  "aiLimits": "Pitanja za AI imaju dnevno i mjesečno ograničenje.",
+  "ecoLimitMonth": "Pitanja za ovaj mjesec su potrošena. Plan i dalje radi, a pitanja se oslobađaju iz dana u dan."
 }

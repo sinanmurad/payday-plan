@@ -422,7 +422,7 @@
   "ecoLimit": "Ya son bastantes preguntas por hoy. Mañana puedes volver a preguntar.",
   "ecoCaution": "La IA puede equivocarse. Los importes salen de tu propio plan.",
   "ecoSetting": "Economista con IA",
-  "privacy5": "Si permites el economista con IA, tu pregunta y los importes y fechas de tu plan pasan por nuestro servidor hasta Groq, que escribe la respuesta. También llega a nuestro servidor la prueba de tu suscripción firmada por Apple. Solo guardamos cuántas preguntas se hicieron ese día, 3 días como máximo. También se envían los mensajes anteriores del chat y de los chats que vincules.",
+  "privacy5": "Si permites el economista con IA, tu pregunta y los importes y fechas de tu plan pasan por nuestro servidor hasta Groq, que escribe la respuesta. También llega a nuestro servidor la prueba de tu suscripción firmada por Apple. Solo guardamos cuántas preguntas se hicieron cada día, 31 días como máximo. También se envían los mensajes anteriores del chat y de los chats que vincules.",
   "willRemain": "te quedará",
   "ecoDaily": "¿Qué es lo más importante que debo saber hoy?",
   "ecoQ4": "¿Cómo son mis hábitos de gasto?",
@@ -448,5 +448,8 @@
   "ecoCancelled": "Vale, no se ha cambiado nada.",
   "ecoUndone": "Deshecho. Tu plan está como antes.",
   "ecoMissed": "No he entendido qué registro quieres, así que no se ha cambiado nada. Escribe su nombre y el importe.",
-  "ecoByCard": "Se paga con tarjeta, así que tu cifra de hoy no cambia; el importe se suma al pago de la tarjeta."
+  "ecoByCard": "Se paga con tarjeta, así que tu cifra de hoy no cambia; el importe se suma al pago de la tarjeta.",
+  "benefit6Body": "Escríbelo y tu plan cambia. Pregunta y te responde.",
+  "aiLimits": "Las preguntas a la IA tienen un límite diario y otro mensual.",
+  "ecoLimitMonth": "Has usado las preguntas de este mes. Tu plan sigue funcionando y las preguntas se irán liberando día a día."
 }

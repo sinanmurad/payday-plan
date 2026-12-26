@@ -56,8 +56,8 @@ def build():
     for loc, lang in LOCALES.items():
         a = json.loads((ROOT / f'lib/l10n/app_{lang}.arb').read_text(encoding='utf-8'))
         name, sub, kw, intro, subs, terms, priv, pname, pdesc = T[lang]
-        desc = '\n\n'.join([intro, '\n'.join(f"• {a[f'benefit{i}']}: {a[f'benefit{i}Body']}" for i in (1, 4, 5, 2, 3)) + f"\n• {a['notifCheckTitle']}: {a['checkHint']}",
-            a['privacyLine'] + ' ' + a['privacy1'], a['notAdvice'], subs,
+        desc = '\n\n'.join([intro, '\n'.join([f"• {a['ecoSetting']}: {a['benefit6Body']} {a['aiLimits']}"] + [f"• {a[f'benefit{i}']}: {a[f'benefit{i}Body']}" for i in (1, 4, 5, 2, 3)]) + f"\n• {a['notifCheckTitle']}: {a['checkHint']}",
+            a['privacyLine'] + ' ' + a['privacy1'] + '\n\n' + a['privacy5'], a['notAdvice'], subs,
             f"{terms}: {EULA}\n{priv}: {SITE}/privacy.html"])
         out[loc] = dict(name=name, subtitle=sub, keywords=kw, description=desc, promo=a['paywallTitle'], productName=pname, productDescription=pdesc)
     return out

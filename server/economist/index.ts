@@ -5,10 +5,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { advise, LANGS, type Said } from "./core.ts";
 import { verifyPaid } from "./verify.ts";
 
-const PER_DAY = 40; // bir abone, bir gün
-// Fiyatı düşük ülkede hak da az: maliyet geliri aşmasın.
-const COUNTRY: Record<string, number> = { TUR: 10 };
-const ALL_DAY = 4000; // herkes, bir gün: maliyet tavanı
+// Bir abonenin günlük ve 30 günlük hakkı. Fiyatı düşük ülkede hak da az:
+// maliyet geliri aşmasın. TestFlight denemesinde ülke boştur.
+const LIMITS: Record<string, [number, number]> = {
+  "": [40, 1000], TUR: [10, 100], BRA: [20, 200], MEX: [20, 200],
+};
+const USUAL: [number, number] = [30, 300];
+const ALL_DAY = 1000; // herkes, bir gün: maliyet tavanı
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -82,16 +85,19 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     { auth: { persistSession: false } },
   );
-  const { data: allowed, error } = await db.rpc("take_turn", {
+  const [day, month] = LIMITS[paid.country] ?? USUAL;
+  const { data: turn, error } = await db.rpc("take_turn", {
     p_who: await hash(`saldovero:${paid.id}`),
-    p_mine: COUNTRY[paid.country] ?? PER_DAY,
+    p_mine: day,
+    p_month: month,
     p_all: ALL_DAY,
   });
   if (error) {
     console.error("take_turn", error.code);
     return json(503, { error: "busy" });
   }
-  if (!allowed) return json(429, { error: "limit" });
+  if (turn === "all") return json(503, { error: "busy" });
+  if (turn !== "ok") return json(429, { error: "limit", month: turn === "month" });
 
   try {
     const r = await advise({ key, lang, question, raw, past, linked });

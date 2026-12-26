@@ -13,13 +13,16 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:payday_plan/app_scope.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/ledger.dart';
+import 'package:payday_plan/engine/money.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
 import 'package:payday_plan/main.dart';
+import 'package:payday_plan/screens/ask_screen.dart';
 import 'package:payday_plan/screens/buy_screen.dart';
 import 'package:payday_plan/screens/cards_screen.dart';
 import 'package:payday_plan/screens/plan_screen.dart';
 import 'package:payday_plan/screens/subscribe_screen.dart';
+import 'package:payday_plan/services/economist_service.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/theme.dart';
 import 'package:payday_plan/widgets/scene.dart';
@@ -33,6 +36,24 @@ const _money = {
   'de': ('CHF', 3), 'it': ('EUR', 1), 'nl': ('EUR', 1), 'sv': ('SEK', 12),
   'hr': ('EUR', 1), 'el': ('EUR', 1), 'tr': ('TRY', 30), 'ja': ('JPY', 1),
   'ko': ('KRW', 10), 'ar': ('SAR', 4),
+};
+
+// Sohbet görseli: ekonomistin cevabı ve onay kelimesi.
+const _talk = {
+  'en': ('Once you confirm, this is added as a daily cost.', 'confirm'),
+  'es': ('Si lo confirmas, se añade como gasto diario.', 'confirmo'),
+  'pt': ('Se você confirmar, isso entra como gasto diário.', 'confirmo'),
+  'fr': ("Si vous confirmez, c'est ajouté aux dépenses du jour.", 'je confirme'),
+  'de': ('Wenn du bestätigst, wird das als tägliche Ausgabe eingetragen.', 'bestätigen'),
+  'it': ('Se confermi, lo aggiungo come spesa giornaliera.', 'confermo'),
+  'nl': ('Als je bevestigt, komt dit erbij als dagelijkse uitgave.', 'bevestig'),
+  'sv': ('Om du bekräftar läggs det till som en daglig utgift.', 'bekräfta'),
+  'hr': ('Ako potvrdiš, dodaje se kao dnevni trošak.', 'potvrđujem'),
+  'el': ('Αν επιβεβαιώσεις, προστίθεται ως καθημερινό έξοδο.', 'επιβεβαιώνω'),
+  'tr': ('Onaylarsan günlük gider olarak eklenir.', 'onaylıyorum'),
+  'ja': ('確定すると、毎日の支出として追加されます。', '確定'),
+  'ko': ('확인하면 매일 지출로 추가돼요.', '확인'),
+  'ar': ('إذا أكدت، يُضاف كمصروف يومي.', 'أوافق'),
 };
 
 final _fallback = <String>[];
@@ -80,9 +101,12 @@ void main() {
       debugDisableShadows = false;
       final l = await AppLocalizations.delegate.load(Locale(lang));
       final (currency, k) = _money[lang]!;
+      late PlanStore plans;
 
+      late FakeEconomist economist;
       Future<void> app(Widget? screen,
           {bool pro = true, bool rich = false}) async {
+        economist = FakeEconomist();
         t.view.devicePixelRatio = 3;
         t.view.physicalSize = const Size(390, 844) * 3;
         t.view.padding = const FakeViewPadding(top: 141);
@@ -134,13 +158,14 @@ void main() {
           ));
         }
         await store.setReminders(true);
+        plans = store;
         await t.pumpWidget(RepaintBoundary(
           key: _key,
           child: PaydayApp(
             store: store,
             subscription: FakeSubscription(pro: pro),
             reminders: FakeReminders(),
-            economist: FakeEconomist(),
+            economist: economist,
             locale: Locale(lang),
             fontFallback: _fallback,
           ),
@@ -156,6 +181,7 @@ void main() {
 
       final shots = <(String, Widget?, bool, bool)>[
         (l.paywallTitle, null, true, true),
+        (l.benefit6Body, const AskScreen(), true, true),
         (l.benefit4, BuyScreen(initial: 9900 * k), true, true),
         (l.benefit5, const CardsScreen(), true, true),
         ('${l.benefit2}. ${l.benefit2Body}', null, false, false),
@@ -164,6 +190,29 @@ void main() {
       for (final (i, (title, screen, pro, rich)) in shots.indexed) {
         Dates.setUp();
         await app(screen, pro: pro, rich: rich);
+        if (screen is AskScreen) {
+          final (answer, yes) = _talk[lang]!;
+          final money = Money(currency, lang);
+          economist.answer = Answer(answer, [
+            {
+              'kind': 'addLiving', 'item': null, 'amount': 1500 * k / money.unit,
+              'day': null, 'name': l.catEatingOut.split(RegExp('[,،、]')).first,
+              'every': 'day',
+            },
+          ]);
+          await plans.setEconomist(true);
+          await t.pumpAndSettle();
+          for (final q in [
+            '${l.catEatingOut.split(RegExp('[,،、]')).first} + ${money.format(1500 * k)}',
+            yes,
+          ]) {
+            await t.enterText(find.byType(TextField), q);
+            await t.testTextInput.receiveAction(TextInputAction.send);
+            await t.pumpAndSettle();
+          }
+          expect(find.textContaining(l.ecoSaved), findsOneWidget);
+          expect(find.textContaining(l.todayLabel), findsOneWidget);
+        }
         expect(t.takeException(), isNull);
         final image = await _capture(t, 3);
         await t.pumpWidget(const SizedBox());

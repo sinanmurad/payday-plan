@@ -232,6 +232,7 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
       children: [
         Heading(l.paywallTitle, size: 36, color: Colors.white),
         for (final (title, body) in [
+          (l.ecoSetting, '${l.benefit6Body} ${l.aiLimits}'),
           (l.benefit1, l.benefit1Body),
           (l.benefit2, l.benefit2Body),
           (l.benefit3, l.benefit3Body),

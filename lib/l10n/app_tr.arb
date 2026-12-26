@@ -422,7 +422,7 @@
   "ecoLimit": "Bugünlük soru hakkın doldu. Yarın yeniden sorabilirsin.",
   "ecoCaution": "Yapay zeka yanılabilir. Tutarlar senin planından gelir.",
   "ecoSetting": "Yapay zeka ekonomist",
-  "privacy5": "Yapay zeka ekonomiste izin verirsen, sorun ile planındaki tutarlar ve tarihler sunucumuz üzerinden Groq'a gider, cevabı Groq yazar. Aboneliğinin Apple imzalı belgesi de sunucumuza gelir. Biz yalnızca o gün kaç soru sorulduğunu, en çok 3 gün tutarız. Sohbetteki ve ona bağladığın sohbetlerdeki önceki mesajlar da gider.",
+  "privacy5": "Yapay zeka ekonomiste izin verirsen, sorun ile planındaki tutarlar ve tarihler sunucumuz üzerinden Groq'a gider, cevabı Groq yazar. Aboneliğinin Apple imzalı belgesi de sunucumuza gelir. Biz yalnızca hangi gün kaç soru sorulduğunu, en çok 31 gün tutarız. Sohbetteki ve ona bağladığın sohbetlerdeki önceki mesajlar da gider.",
   "willRemain": "hesapta kalır",
   "ecoDaily": "Bugün bilmem gereken en önemli şey ne?",
   "ecoQ4": "Harcama alışkanlığım nasıl?",
@@ -448,5 +448,8 @@
   "ecoCancelled": "Tamam, hiçbir şey değişmedi.",
   "ecoUndone": "Geri alındı. Planın eski haline döndü.",
   "ecoMissed": "Hangi kaydı istediğini anlayamadım, o yüzden hiçbir şey değişmedi. Adını ve tutarını yaz.",
-  "ecoByCard": "Kartla ödendiği için bugünkü rakamın aynı kalır; tutar kart ödemene eklenir."
+  "ecoByCard": "Kartla ödendiği için bugünkü rakamın aynı kalır; tutar kart ödemene eklenir.",
+  "benefit6Body": "Yaz, planın değişsin. Sor, cevabını al.",
+  "aiLimits": "Yapay zeka sorularının günlük ve aylık sınırı vardır.",
+  "ecoLimitMonth": "Bu ayki soru hakkın doldu. Planın çalışmaya devam eder; hakkın gün gün yeniden açılır."
 }
