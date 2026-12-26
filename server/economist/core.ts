@@ -12,7 +12,7 @@ export const LANGS: Record<string, string> = {
 };
 
 const VOICE: Record<string, string> = {
-  tr: 'Turkish: always "sen" (hesabında, öde, yapabilirsin), never "siz".',
+  tr: 'Turkish: always "sen" (hesabında, öde, yapabilirsin), never "siz". Money that is left: "elinde ₺100 kalıyor", never "artıyorsun".',
   de: 'German: always "du", never "Sie".',
   es: 'Spanish: always "tú", never "usted".',
   it: 'Italian: always "tu", never "Lei".',
@@ -88,8 +88,11 @@ const STATE: Record<string, string> = {
   deficit: "more goes out than comes in every month",
 };
 
+/** Her ay tekrarlayan yeni gider mi soruluyor? */
+const MONTHLY = /taksit|ayl[ıi]k|her ay|ayda |per month|a month|monthly|instal|monatlich|im monat|ratenz|al mes|mensual|cuota|por mês|mensal|parcela|par mois|mensuel|al mese|mensile|a rate|per maand|månad|mjesečn|na rate|το μήνα|δόσ|на месец|месечн|вноск|毎月|月々|分割|매달|매월|할부|شهري|قسط/i;
+
 /** Telefonun özetine kodla hesaplanan bulguları ekler. */
-export function enrich(raw: any, lang: string) {
+export function enrich(raw: any, lang: string, question = "") {
   const f = JSON.parse(JSON.stringify(raw));
   const today = String(f.today ?? "");
   const salary = f.nextSalary ?? {};
@@ -181,7 +184,19 @@ export function enrich(raw: any, lang: string) {
   }
   const week = Object.values(f.spentLast7Days ?? {}).reduce((a: number, b) => a + num(b), 0);
   if (week > 0) out.push(`Recorded spending in the last 7 days: ${money(week)}.`);
-  const urgent = (x: string) => /^(URGENT|Way out)/.test(x);
+  const asked = num(f.check?.ifSpentTodayFromAccount);
+  if (asked > 0) {
+    if (MONTHLY.test(question)) {
+      const rest = left - asked;
+      const verdict = f.shortage || rest < 0 ? "no" : asked * 2 <= left ? "yes" : "tight";
+      f.check = { newCostEveryMonth: asked, verdict };
+      out.push(`ASKED: a new cost of ${money(asked)} every month. Verdict: ${verdict.toUpperCase()}. ` +
+        (rest >= 0 ? `The monthly leftover goes from ${money(left)} to ${money(rest)}.` : `The month would end ${money(-rest)} short.`));
+    } else {
+      out.push(`ASKED: spending ${money(asked)} now. Verdict: ${String(f.check.verdict).toUpperCase()}. The daily amount goes from ${money(num(f.check.dailyBefore))} to ${money(num(f.check.dailyAfter))} until the salary on ${say(salary.date)}.`);
+    }
+  }
+  const urgent = (x: string) => /^(ASKED|URGENT|Way out)/.test(x);
   f.findings = [...out.filter(urgent), ...out.filter((x) => !urgent(x))];
 
   const human = (v: any): any =>
@@ -231,6 +246,11 @@ export function check(answer: string, facts: any, question: string, lang: string
   if (acts && /(ayarlandı|eklendi|silindi|değiştirildi|güncellendi|kaydedildi|has been|wurde)(?!\p{L})/iu.test(answer)) {
     out.push({ text: "The change has not happened yet; say what will change once the person confirms.", hard: true });
   }
+  const verdict = acts ? "" : facts.check?.verdict;
+  if (verdict === "yes" && /^(hayır|no\b|nein|non\b|nee|nej|ne,|όχι|не,|いいえ|아니|لا)/i.test(answer) ||
+    verdict === "no" && /^(evet|yes|ja\b|sí|sim|oui|sì|da,|ναι|да,|はい|네|نعم)/i.test(answer)) {
+    out.push({ text: `The app's verdict is ${verdict.toUpperCase()}; your answer says the opposite. Follow the ASKED finding.`, hard: true });
+  }
   if (acts && answer.length > 150) out.push({ text: "For a change, one short sentence is enough.", hard: false });
   if (/borç al|ödünç|kredi çek|nakit avans|borrow|take a loan|leihen/i.test(answer)) {
     out.push({ text: "Never suggest borrowing.", hard: true });
@@ -270,6 +290,7 @@ export function check(answer: string, facts: any, question: string, lang: string
     out.push({ text: "Wrong: every planned payment is covered. Do not say a payment cannot be made.", hard: true });
   }
   if (lang === "tr") {
+    if (/artıyorsun/i.test(answer)) out.push({ text: 'Say "elinde ... kalıyor", not "artıyorsun".', hard: false });
     if (/(^|[^\p{L}])(siz|sizin|size)(?=$|[^\p{L}])|(sınız|siniz|sunuz|sünüz|ınız|iniz|unuz|ünüz)(?=$|[^\p{L}]|da|de|ı|i|a|e|ın|in)/iu.test(answer)) {
       out.push({ text: 'Use "sen", never "siz": no -siniz, -ınız endings.', hard: false });
     }
@@ -317,7 +338,7 @@ By kind of question:
 - How am I doing / how is my month: judge by the Overall finding, leftOver and shortage. Say what the leftover can do (finish a debt sooner, build a cushion).
 - Which payment first: nextPayments[0], with its amount, date and days left, and that its money is ready or comes with the salary. If moneyIsReady is false anywhere, say which one and how much is missing.
 - Where to cut back: name the item with the largest real saving in possibleCuts or savingIdeas and the saving per month and per year. Do not suggest cutting rent, food basics, health, school or transport to work first.
-- Can I buy X / can I spend X: follow FACTS.check. yes: yes. tight: possible, but say how thin the daily amount gets and that it is easier after the salary date. no: no, and why. Never mention a safe-to-spend amount of 0. Say what is left per day afterwards, or from which date it is affordable. For a new monthly cost or instalments, compare the monthly amount with typicalMonth.leftOver.
+- Can I buy X / can I spend X: follow the ASKED finding. yes: say yes and what is left. tight: possible, but say how thin the daily amount gets and that it is easier after the salary date. no: no, and why. Never mention a safe-to-spend amount of 0. Without an ASKED finding, say which amount you need to know.
 - When there is a shortage, it comes first in any answer: say which payment is at risk, how much is missing and by when, then give the "Way out" finding as the step. A cut is only for the months after.
 - What if: work with the numbers in FACTS and say what changes.
 - Something FACTS does not contain: say plainly what is missing and where to add it: the + button for costs, the income button for income.
@@ -368,7 +389,7 @@ export type Result =
 export async function advise(o: {
   key: string; lang: string; question: string; raw: any; past: Said[]; deadline?: number;
 }): Promise<Result> {
-  const { facts, ready } = enrich(o.raw, o.lang);
+  const { facts, ready } = enrich(o.raw, o.lang, o.question);
   const base = [
     { role: "system", content: prompt(o.lang) },
     { role: "system", content: `FACTS: ${JSON.stringify(facts)}` },
