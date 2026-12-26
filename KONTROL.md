@@ -149,3 +149,10 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [ ] GROQ_API_KEY girilecek (smd), Groq'ta Zero Data Retention açılacak
 - [ ] Gerçek telefonda uçtan uca deneme, cevap kalitesi
 - [ ] Mağaza: gizlilik sayfası, App Privacy cevapları, görseller ve metinler
+
+## Ekonomist ikinci tur (26 Aralık 2026)
+- [x] Bulgular ve alım kararı kodda; model yalnızca anlatır; denetim uydurma rakamı, ters kararı, borç önerisini durdurur
+- [x] Asıl model Qwen 3.8 27B (Groq preview), yedek GPT-OSS 120B
+- [x] Gerçek modelle 17 uydurma soru, 5 dil; hatalar koda kural olarak girdi
+- [x] Klavye, ufuk tarihi: kodda ve testte hazır, build bekliyor (GitHub hakkı 1 Ocak)
+- [ ] Yayından önce Groq ücretli plan; kullanıcının telefonunda gerçek deneme
