@@ -16,6 +16,11 @@ def holders(v):
 en = load(here / 'en.txt'); bad = 0
 for p in sorted(here.glob('*.txt')):
     d = load(p); lang = p.stem
+    # Bölge dosyası (en_GB) yalnızca farkları tutar; gerisi ana dilden gelir.
+    if '_' in lang:
+        same = [k for k in d if d[k] == en.get(k)]
+        if same: print(lang, 'aynı', same); bad = 1
+        d = {**load(here / f"{lang.split('_')[0]}.txt"), **d}
     for k in en:
         if k not in d: print(lang, 'eksik', k); bad = 1
         elif set(holders(d[k])) - set(holders(en[k])) or set(holders(en[k])) - set(holders(d[k])):

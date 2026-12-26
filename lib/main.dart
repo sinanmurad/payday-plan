@@ -69,18 +69,31 @@ class PaydayApp extends StatelessWidget {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         // Telefonun dil sırasında desteklenen ilk dil; hiçbiri yoksa İngilizce.
-        localeListResolutionCallback: (wanted, supported) {
-          for (final w in wanted ?? const <Locale>[]) {
-            for (final s in supported) {
-              if (s.languageCode == w.languageCode) return s;
-            }
-          }
-          return const Locale('en');
-        },
+        localeListResolutionCallback: pickLocale,
         home: const Root(),
       ),
     );
   }
+}
+
+/// İngiltere İngilizcesi ("payday", "15 Jan") konuşulan ülkeler.
+const _british = {
+  'GB', 'IE', 'AU', 'NZ', 'ZA', 'AE', 'SA', 'IN', 'SG', 'HK', 'MY', //
+};
+
+/// Telefonun dil sırasında desteklenen ilk dil; hiçbiri yoksa İngilizce.
+Locale pickLocale(List<Locale>? wanted, Iterable<Locale> supported) {
+  for (final w in wanted ?? const <Locale>[]) {
+    if (w.languageCode == 'en') {
+      return _british.contains(w.countryCode?.toUpperCase())
+          ? const Locale('en', 'GB')
+          : const Locale('en');
+    }
+    for (final s in supported) {
+      if (s.languageCode == w.languageCode) return s;
+    }
+  }
+  return const Locale('en');
 }
 
 /// Hangi ekranın açılacağına karar verir ve hatırlatmaları güncel tutar.

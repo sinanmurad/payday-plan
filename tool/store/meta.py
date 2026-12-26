@@ -5,10 +5,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = 'https://sinanmurad.github.io/saldovero'
 EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 # mağaza dili -> uygulama dili (Bulgarca App Store Connect'te yok)
-LOCALES = {'en-US':'en','es-MX':'es','es-ES':'es','pt-BR':'pt','fr-CA':'fr','fr-FR':'fr','de-DE':'de','it':'it','nl-NL':'nl','sv':'sv','hr':'hr','el':'el','tr':'tr','ja':'ja','ko':'ko','ar-SA':'ar'}
+LOCALES = {'en-US':'en','en-GB':'en_GB','es-MX':'es','es-ES':'es','pt-BR':'pt','fr-CA':'fr','fr-FR':'fr','de-DE':'de','it':'it','nl-NL':'nl','sv':'sv','hr':'hr','el':'el','tr':'tr','ja':'ja','ko':'ko','ar-SA':'ar'}
 # ad(30), alt başlık(30), anahtar kelimeler(100), giriş, abonelik cümlesi, koşullar, gizlilik, abonelik adı(30), açıklaması(45)
 T = {
-'en':("Saldovero: Safe to Spend","Bills & budget until payday","paycheck,planner,money,tracker,due,rent,calendar,cash,flow,spending,biweekly,expense,reminder,left",
+'en':("Saldovero: Safe to Spend","Bills & budget until payday","paycheck,planner,daily,monthly,tracker,calendar,reminder,organizer,cash,flow,spending,biweekly,debt",
  "Will your money last until payday? Type in your balance, your next payday and your bills. Saldovero shows how much you can safely spend each day, and warns you weeks before a bill comes up short.",
  "Saldovero is a monthly subscription. There is no free trial. It renews every month until you cancel in your App Store settings.","Terms of use","Privacy policy","Saldovero Monthly","Your safe-to-spend plan, renewed monthly"),
 'es':("Saldovero: cuánto gastar","Pagos y gastos hasta cobrar","presupuesto,nomina,sueldo,quincena,dinero,ahorro,facturas,control,finanzas,recordatorio,renta",
@@ -51,6 +51,8 @@ T = {
  "هل يكفي مالك حتى الراتب؟ أدخل رصيدك وموعد راتبك القادم وفواتيرك. يعرض Saldovero كم يمكنك أن تنفق كل يوم، وينبهك قبل أسابيع إذا كانت فاتورة ستنقص.",
  "Saldovero اشتراك شهري. لا توجد فترة تجريبية مجانية. يتجدد كل شهر حتى تلغيه من إعدادات App Store.","شروط الاستخدام","سياسة الخصوصية","Saldovero شهري","خطة إنفاقك، تتجدد كل شهر"),
 }
+# İngiltere sayfası: metin aynı, aranan kelimeler İngiltere'de kullanılanlar.
+T['en_GB'] = (*T['en'][:2], "wages,salary,planner,daily,monthly,tracker,calendar,reminder,organiser,spending,debt,money,cash", *T['en'][3:])
 def build():
     out = {}
     for loc, lang in LOCALES.items():
@@ -66,4 +68,7 @@ if __name__ == '__main__':
     for loc, m in build().items():
         for k, n in (('name',30),('subtitle',30),('keywords',100),('description',4000),('promo',170),('productName',30),('productDescription',45)):
             if len(m[k]) > n: print('UZUN', loc, k, len(m[k]), n, m[k]); bad = 1
+        words = m['keywords'].split(','); taken = set((m['name'] + ' ' + m['subtitle']).lower().replace(':', '').split())
+        twice = [w for w in words if words.count(w) > 1 or w.lower() in taken]
+        if twice: print('TEKRAR', loc, twice)
     print('tamam' if not bad else 'hata'); sys.exit(bad)

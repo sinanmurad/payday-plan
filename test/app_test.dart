@@ -39,7 +39,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
+/// 'en_GB' gibi bölgeli diller de sınanır.
+Locale _locale(String lang) => switch (lang.split('_')) {
+      [final l, final c] => Locale(l, c),
+      _ => Locale(lang),
+    };
+
 const _currency = {
+  'en_GB': 'GBP',
   'en': 'USD', 'es': 'MXN', 'pt': 'BRL', 'fr': 'CAD', 'de': 'CHF', //
   'it': 'EUR', 'nl': 'EUR', 'sv': 'SEK', 'hr': 'EUR', 'el': 'EUR',
   'bg': 'EUR', 'tr': 'TRY', 'ja': 'JPY', 'ko': 'KRW', 'ar': 'SAR',
@@ -117,7 +124,7 @@ Future<_App> _pump(
   final currency = _currency[lang]!;
   // JPY/KRW'de kuruş yok; gerçekçi görünsün diye yüzle çarpılı kalır.
   if (withPlan) {
-    final l = await AppLocalizations.delegate.load(Locale(lang));
+    final l = await AppLocalizations.delegate.load(_locale(lang));
     await store.saveSetup(
       currency: currency,
       balance: balance * 100,
@@ -149,7 +156,7 @@ Future<_App> _pump(
         subscription: app.subscription,
         reminders: app.reminders,
         economist: app.economist,
-        locale: Locale(lang),
+        locale: _locale(lang),
         fontFallback: _fallback,
       ),
     ),
@@ -180,7 +187,7 @@ Future<_App> _rich(WidgetTester t, String lang,
     {bool pro = true, int paycheck = 2600}) async {
   final app = await _pump(t, lang: lang, pro: pro, paycheck: paycheck);
   final s = app.store;
-  final l = await AppLocalizations.delegate.load(Locale(lang));
+  final l = await AppLocalizations.delegate.load(_locale(lang));
   await s.saveDebt(Debt(
     id: 'card',
     name: l.debtCard,
@@ -205,7 +212,7 @@ Future<_App> _rich(WidgetTester t, String lang,
 Future<_App> _smd(WidgetTester t, String lang, {String? pay}) async {
   final app = await _pump(t, lang: lang);
   final s = app.store;
-  final l = await AppLocalizations.delegate.load(Locale(lang));
+  final l = await AppLocalizations.delegate.load(_locale(lang));
   await saveSmd(s, currency: _currency[lang]!, card: l.debtCard, pay: pay);
   await t.pumpAndSettle();
   return app;
@@ -233,7 +240,7 @@ void main() {
     '1_setup_bos': (t, l) => _pump(t, lang: l, pro: false, withPlan: false),
     '46_soru2': (t, l) async {
       await _pump(t, lang: l, pro: false, withPlan: false);
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       Future<void> tap(Finder f) async {
         await t.ensureVisible(f);
         await t.pumpAndSettle();
@@ -368,7 +375,7 @@ void main() {
     },
     '27_harcama_kart': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.byTooltip(loc.spentSomething));
       await t.pumpAndSettle();
     },
@@ -380,7 +387,7 @@ void main() {
           statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
           limit: 5000000, free: 3000000));
       await t.pumpAndSettle();
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       final all = find.text(loc.seeAll);
       if (all.evaluate().isNotEmpty) {
         await t.ensureVisible(all);
@@ -408,7 +415,7 @@ void main() {
     '34_gelirler': (t, l) async {
       final app = await _smd(t, l, pay: 'k1');
       final s = app.store;
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       final d = s.data!;
       await s.saveSetup(
         currency: d.currency,
@@ -431,7 +438,7 @@ void main() {
     '35_gelir_geldi': (t, l) async {
       final app = await _smd(t, l, pay: 'k1');
       final s = app.store;
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       final d = s.data!;
       await s.saveSetup(
         currency: d.currency,
@@ -451,7 +458,7 @@ void main() {
     '36_plan_gelirli': (t, l) async {
       final app = await _pump(t, lang: l, paycheck: 2600);
       final s = app.store;
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       final d = s.data!;
       await s.saveSetup(
         currency: d.currency,
@@ -480,7 +487,7 @@ void main() {
     },
     '42_kartlar': (t, l) async {
       await _rich(t, l);
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.text(loc.tabCards));
       await t.pumpAndSettle();
     },
@@ -503,13 +510,13 @@ void main() {
             statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
             limit: 5000000, free: i == 0 ? 3000000 : 900000));
       }
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.text(loc.tabCards));
       await t.pumpAndSettle();
     },
     '49_gelir': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.widgetWithIcon(TextButton, Icons.add_rounded).first);
       await t.pumpAndSettle();
       expect(find.text(loc.incomeHintTalk), findsWidgets);
@@ -519,13 +526,13 @@ void main() {
     },
     '51_gider': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.byTooltip(loc.spentSomething));
       await t.pumpAndSettle();
     },
     '52_komut': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.byTooltip(loc.spentSomething));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'telefon 600');
@@ -534,19 +541,19 @@ void main() {
     },
     '43_analiz': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.text(loc.tabHistory));
       await t.pumpAndSettle();
     },
     '44_takvim': (t, l) async {
       await _rich(t, l);
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.text(loc.tabCalendar));
       await t.pumpAndSettle();
     },
     '45_tuslar': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.byTooltip(loc.spentSomething));
       await t.pumpAndSettle();
       for (final k in ['4', '5', '0']) {
@@ -565,7 +572,7 @@ void main() {
     },
     '40_yaz': (t, l) async {
       await _smd(t, l, pay: 'k1');
-      final loc = await AppLocalizations.delegate.load(Locale(l));
+      final loc = await AppLocalizations.delegate.load(_locale(l));
       await t.tap(find.byTooltip(loc.spentSomething));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'migros 450');
@@ -600,6 +607,36 @@ void main() {
       }
     });
   }
+
+  test('telefonun dili: İngiltere İngilizcesi, ABD İngilizcesi ve diğerleri', () {
+    Locale pick(List<Locale> wanted) =>
+        pickLocale(wanted, AppLocalizations.supportedLocales);
+    expect(pick(const [Locale('en', 'GB')]), const Locale('en', 'GB'));
+    expect(pick(const [Locale('en', 'AU')]), const Locale('en', 'GB'));
+    expect(pick(const [Locale('en', 'US')]), const Locale('en'));
+    expect(pick(const [Locale('en', 'CA')]), const Locale('en'));
+    expect(pick(const [Locale('en')]), const Locale('en'));
+    expect(pick(const [Locale('tr', 'TR'), Locale('en', 'GB')]),
+        const Locale('tr'));
+    expect(pick(const [Locale('fi'), Locale('en', 'GB')]),
+        const Locale('en', 'GB'));
+    expect(pick(const []), const Locale('en'));
+  });
+
+  test('İngiltere: paund, gün-ay sırası ve Amerikan kelimesi yok', () async {
+    final l =
+        await AppLocalizations.delegate.load(const Locale('en', 'GB'));
+    await initializeDateFormatting();
+    expect(l.tabPlan, 'Paydays');
+    expect(l.cancel, 'Cancel');
+    expect(Money('GBP', 'en-GB').format(129650), '£1,296.50');
+    expect(Dates('en-GB').short(Day(2027, 1, 15)), '15 Jan');
+    final texts = File('lib/l10n/app_en_GB.arb').readAsStringSync();
+    for (final e in (jsonDecode(texts) as Map<String, dynamic>).entries) {
+      expect('${e.value}'.toLowerCase(), isNot(contains('paycheck')),
+          reason: e.key);
+    }
+  });
 
   testWidgets('baştan sona: kurulum → açık → abonelik → plan → ayırma',
       (tester) async {
@@ -1009,7 +1046,7 @@ void main() {
         (t) async {
       _size(t, const Size(390, 1200));
       final app = await _smd(t, lang, pay: 'k1');
-      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final l = await AppLocalizations.delegate.load(_locale(lang));
       final bills = app.store.data!.bills.length;
       final living = app.store.data!.living.length;
       await t.tap(find.byTooltip(l.spentSomething));
@@ -1072,7 +1109,7 @@ void main() {
         (t) async {
       _size(t, const Size(390, 844));
       final app = await _smd(t, lang, pay: 'k1');
-      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final l = await AppLocalizations.delegate.load(_locale(lang));
       app.economist.answer = const Answer('Onaylarsan yemek yazılacak.', [
         {'kind': 'addLiving', 'item': null, 'amount': 500, 'day': null,
           'name': 'yemek', 'every': 'day'},
@@ -1461,7 +1498,7 @@ void main() {
     testWidgets('ekonomist: izin, soru, öneri ($lang)', (t) async {
       _size(t, const Size(390, 844));
       final app = await _smd(t, lang, pay: 'k1');
-      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final l = await AppLocalizations.delegate.load(_locale(lang));
       app.economist.answer = const Answer(
           'Bu ay açık veriyorsun. En büyük ödemen [B1]; önce onu öde.', [
         {'kind': 'paid', 'item': 'B1', 'amount': null, 'day': null, 'name': null},
@@ -1541,7 +1578,7 @@ void main() {
         (t) async {
       _size(t, const Size(390, 844));
       final app = await _smd(t, lang, pay: 'k1');
-      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final l = await AppLocalizations.delegate.load(_locale(lang));
       // İzin yokken kart görünür ama hiçbir şey gitmez.
       expect(find.byType(EconomistCard), findsOneWidget);
       expect(app.economist.asked, isEmpty);
@@ -1569,7 +1606,7 @@ void main() {
         (t) async {
       _size(t, const Size(390, 844));
       final app = await _smd(t, lang, pay: 'k1');
-      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final l = await AppLocalizations.delegate.load(_locale(lang));
       app.economist.answer = const Answer('A [B1].');
       await app.store.setEconomist(true);
       await t.pumpAndSettle();

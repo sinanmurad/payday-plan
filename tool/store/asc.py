@@ -6,8 +6,9 @@ Apple bağlantısı verir, depoda anahtar yoktur). Tekrar çalıştırılabilir.
   python3 tool/store/asc.py profile   dağıtım profilini oluşturur
   python3 tool/store/asc.py setup     abonelik, fiyat, ülkeler, metinler, görseller
   python3 tool/store/asc.py attach    son derlemeyi 1.0 sürümüne bağlar
+  python3 tool/store/asc.py listing   yalnızca sürüm no, metin ve görseller (Apple onayladıktan sonra)
 """
-import hashlib, os, pathlib, sys, time
+import hashlib, os, pathlib, re, sys, time
 import jwt, requests
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from meta import LOCALES, SITE, build
@@ -16,6 +17,7 @@ BUNDLE, PRODUCT = 'com.saldovero.app', 'com.saldovero.app.monthly'
 REFERENCE_BUNDLE = 'com.famira.app'  # yalnızca iletişim bilgisi kopyalanır
 SHOTS = pathlib.Path(__file__).parent / 'shots'
 PRICE = '5.99'
+VERSION = re.search(r'^version: ([\d.]+)', (pathlib.Path(__file__).parents[2] / 'pubspec.yaml').read_text(), re.M)[1]
 # Alım gücüne göre ayrı fiyat (o ülkenin parasıyla). smd onaylamadan eklenmez.
 LOCAL = {'TUR': '99.99', 'GBR': '4.99', 'AUS': '8.99', 'CHE': '6', 'SAU': '19.99', 'ARE': '19.99', 'BRA': '19.90', 'MEX': '79'}
 # İlk satış ülkeleri (26 Aralık 2026, smd onayı)
@@ -192,6 +194,41 @@ def prices():
     time.sleep(5)
     print('durum:', call('GET', f'/v1/subscriptions/{sid}')['data']['attributes']['state'])
 
+# Bu durumlarda sürüm düzenlenebilir; incelemedeyken hiçbir şeye dokunulmaz.
+EDITABLE = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY')
+
+def listing():
+    """Sürüm numarası, mağaza metinleri ve görseller. Fiyata, ülkeye, aboneliğe dokunmaz."""
+    aid, meta = get_app()['id'], build()
+    for loc in LOCALES:
+        for i in range(1, 7):
+            if not (SHOTS / f'{LOCALES[loc]}_{i}.jpg').exists(): sys.exit(f'HATA: görsel yok {loc} {i}')
+    now = call('GET', f'/v1/apps/{aid}/appStoreVersions', params={'filter[platform]': 'IOS'})['data']
+    state = now[0]['attributes'].get('appVersionState') if now else None
+    print('sürüm durumu:', state)
+    if state and state not in EDITABLE: sys.exit('HATA: sürüm düzenlenemez durumda; önce App Store Connect\'ten geri çekilmeli')
+    info = next(i for i in call('GET', f'/v1/apps/{aid}/appInfos')['data'] if i['attributes'].get('state') not in ('READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'))
+    iid = info['id']
+    call('PATCH', f'/v1/appInfos/{iid}', data('appInfos', None, {'primaryCategory': ('appCategories', 'FINANCE'), 'secondaryCategory': ('appCategories', 'PRODUCTIVITY')}, id_=iid), soft='kategori')
+    upsert_locs('appInfoLocalizations', call('GET', f'/v1/appInfos/{iid}/appInfoLocalizations', params={'limit': 50})['data'], {'appInfo': ('appInfos', iid)},
+                {l: {'name': m['name'], 'subtitle': m['subtitle'], 'privacyPolicyUrl': SITE + '/privacy.html'} for l, m in meta.items()})
+
+    # --- sürüm
+    versions = [v for v in call('GET', f'/v1/apps/{aid}/appStoreVersions', params={'filter[platform]': 'IOS'})['data']]
+    vid = versions[0]['id'] if versions else call('POST', '/v1/appStoreVersions', data('appStoreVersions', {'platform': 'IOS', 'versionString': VERSION}, {'app': ('apps', aid)}))['data']['id']
+    call('PATCH', f'/v1/appStoreVersions/{vid}', data('appStoreVersions', {'versionString': VERSION, 'copyright': '2026 Saldovero', 'releaseType': os.environ.get('RELEASE_TYPE', 'MANUAL')}, id_=vid), soft='sürüm')
+    locs = upsert_locs('appStoreVersionLocalizations', call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations', params={'limit': 50})['data'], {'appStoreVersion': ('appStoreVersions', vid)},
+                       {l: {'description': m['description'], 'keywords': m['keywords'], 'promotionalText': m['promo'], 'supportUrl': SITE + '/', 'marketingUrl': SITE + '/'} for l, m in meta.items()})
+    for loc, lid in locs.items():
+        sets = call('GET', f'/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets')['data']
+        s = next((x for x in sets if x['attributes']['screenshotDisplayType'] == 'APP_IPHONE_67'), None)
+        set_id = s['id'] if s else (call('POST', '/v1/appScreenshotSets', data('appScreenshotSets', {'screenshotDisplayType': 'APP_IPHONE_67'}, {'appStoreVersionLocalization': ('appStoreVersionLocalizations', lid)}), soft=f'görsel seti {loc}') or {'data': {'id': None}})['data']['id']
+        if not set_id: continue
+        for old in call('GET', f'/v1/appScreenshotSets/{set_id}/appScreenshots')['data']: call('DELETE', f"/v1/appScreenshots/{old['id']}", soft='eski görsel')
+        for i in range(1, 7): upload('appScreenshots', {'appScreenshotSet': ('appScreenshotSets', set_id)}, SHOTS / f'{LOCALES[loc]}_{i}.jpg')
+        print('görseller', loc)
+    return vid
+
 def setup():
     app = get_app() or sys.exit('HATA: App Store Connect kaydı yok')
     aid, meta = app['id'], build()
@@ -225,28 +262,7 @@ def setup():
     call('POST', '/v1/subscriptionAvailabilities', data('subscriptionAvailabilities', {'availableInNewTerritories': False}, {'subscription': ('subscriptions', sid), 'availableTerritories': [('territories', t) for t in sale]}), soft='abonelik ülkeleri')
     subshot()
 
-    # --- uygulama bilgisi
-    info = next(i for i in call('GET', f'/v1/apps/{aid}/appInfos')['data'] if i['attributes'].get('state') not in ('READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'))
-    iid = info['id']
-    call('PATCH', f'/v1/appInfos/{iid}', data('appInfos', None, {'primaryCategory': ('appCategories', 'FINANCE'), 'secondaryCategory': ('appCategories', 'PRODUCTIVITY')}, id_=iid), soft='kategori')
-    upsert_locs('appInfoLocalizations', call('GET', f'/v1/appInfos/{iid}/appInfoLocalizations', params={'limit': 50})['data'], {'appInfo': ('appInfos', iid)},
-                {l: {'name': m['name'], 'subtitle': m['subtitle'], 'privacyPolicyUrl': SITE + '/privacy.html'} for l, m in meta.items()})
-    age()
-
-    # --- 1.0 sürümü
-    versions = [v for v in call('GET', f'/v1/apps/{aid}/appStoreVersions', params={'filter[platform]': 'IOS'})['data']]
-    vid = versions[0]['id'] if versions else call('POST', '/v1/appStoreVersions', data('appStoreVersions', {'platform': 'IOS', 'versionString': '1.0.0'}, {'app': ('apps', aid)}))['data']['id']
-    call('PATCH', f'/v1/appStoreVersions/{vid}', data('appStoreVersions', {'versionString': '1.0.0', 'copyright': '2026 Saldovero', 'releaseType': os.environ.get('RELEASE_TYPE', 'MANUAL')}, id_=vid), soft='sürüm')
-    locs = upsert_locs('appStoreVersionLocalizations', call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations', params={'limit': 50})['data'], {'appStoreVersion': ('appStoreVersions', vid)},
-                       {l: {'description': m['description'], 'keywords': m['keywords'], 'promotionalText': m['promo'], 'supportUrl': SITE + '/', 'marketingUrl': SITE + '/'} for l, m in meta.items()})
-    for loc, lid in locs.items():
-        sets = call('GET', f'/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets')['data']
-        s = next((x for x in sets if x['attributes']['screenshotDisplayType'] == 'APP_IPHONE_67'), None)
-        set_id = s['id'] if s else (call('POST', '/v1/appScreenshotSets', data('appScreenshotSets', {'screenshotDisplayType': 'APP_IPHONE_67'}, {'appStoreVersionLocalization': ('appStoreVersionLocalizations', lid)}), soft=f'görsel seti {loc}') or {'data': {'id': None}})['data']['id']
-        if not set_id: continue
-        for old in call('GET', f'/v1/appScreenshotSets/{set_id}/appScreenshots')['data']: call('DELETE', f"/v1/appScreenshots/{old['id']}", soft='eski görsel')
-        for i in range(1, 7): upload('appScreenshots', {'appScreenshotSet': ('appScreenshotSets', set_id)}, SHOTS / f'{LOCALES[loc]}_{i}.jpg')
-        print('görseller', loc)
+    vid = listing()
 
     # --- inceleme notu; iletişim bilgisi mevcut uygulamadan kopyalanır, yazdırılmaz
     contact = {}
@@ -256,6 +272,7 @@ def setup():
             d = call('GET', f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail", soft='-')
             if d and d.get('data') and d['data']['attributes'].get('contactPhone'):
                 contact = {k: d['data']['attributes'][k] for k in ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail')}; break
+    age()
     print('iletişim bilgisi bulundu:', bool(contact))
     notes = ('No account or login is needed. The plan is stored only on the device.\n\nHow to test: enter any balance (e.g. 412), a paycheck (e.g. 1140), pick a next payday within two weeks, add a bill such as Rent 1420, then tap "Check my next paydays". The result screen leads to the subscription screen. '
              'After subscribing (sandbox) the home screen shows the safe-to-spend number.\n\nThe app requires a monthly auto-renewable subscription (com.saldovero.app.monthly) with no free trial. Price, renewal and cancellation terms, Restore, Terms of Use (EULA) and Privacy are on the subscription screen. '
@@ -302,5 +319,5 @@ def attach():
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
 if __name__ == '__main__':
-    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'prices': prices, 'local': local, 'setup': setup, 'attach': attach, 'countries': countries}[sys.argv[1]]()
+    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'prices': prices, 'local': local, 'setup': setup, 'listing': listing, 'attach': attach, 'countries': countries}[sys.argv[1]]()
     print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]

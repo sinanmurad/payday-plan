@@ -30,9 +30,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
+Locale _locale(String lang) => switch (lang.split('_')) {
+      [final l, final c] => Locale(l, c),
+      _ => Locale(lang),
+    };
+
 // dil: (para birimi, örnek rakam çarpanı)
 const _money = {
-  'en': ('USD', 1), 'es': ('MXN', 10), 'pt': ('BRL', 4), 'fr': ('CAD', 1), //
+  'en': ('USD', 1), 'en_GB': ('GBP', 1), 'es': ('MXN', 10), 'pt': ('BRL', 4), 'fr': ('CAD', 1), //
   'de': ('CHF', 3), 'it': ('EUR', 1), 'nl': ('EUR', 1), 'sv': ('SEK', 12),
   'hr': ('EUR', 1), 'el': ('EUR', 1), 'tr': ('TRY', 30), 'ja': ('JPY', 1),
   'ko': ('KRW', 10), 'ar': ('SAR', 4),
@@ -99,7 +104,7 @@ void main() {
     testWidgets('mağaza görselleri $lang', skip: !on, (t) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       debugDisableShadows = false;
-      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final l = await AppLocalizations.delegate.load(_locale(lang));
       final (currency, k) = _money[lang]!;
       late PlanStore plans;
 
@@ -166,7 +171,7 @@ void main() {
             subscription: FakeSubscription(pro: pro),
             reminders: FakeReminders(),
             economist: economist,
-            locale: Locale(lang),
+            locale: _locale(lang),
             fontFallback: _fallback,
           ),
         ));
@@ -191,8 +196,8 @@ void main() {
         Dates.setUp();
         await app(screen, pro: pro, rich: rich);
         if (screen is AskScreen) {
-          final (answer, yes) = _talk[lang]!;
-          final money = Money(currency, lang);
+          final (answer, yes) = _talk[lang.split('_').first]!;
+          final money = Money(currency, lang.replaceAll('_', '-'));
           economist.answer = Answer(answer, [
             {
               'kind': 'addLiving', 'item': null, 'amount': 1500 * k / money.unit,
