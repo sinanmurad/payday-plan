@@ -433,3 +433,4 @@ chatRename=Cambiar nombre
 chatDeleteAsk=Este chat se borrará de este teléfono.
 chatLink=Vincular otros chats
 chatLinkHint=Al responder también miro los chats que vincules. Hasta 3.
+repeatDaily=Cada día

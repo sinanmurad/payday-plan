@@ -434,5 +434,6 @@
   "chatRename": "Byt namn",
   "chatDeleteAsk": "Chatten raderas från den här telefonen.",
   "chatLink": "Koppla andra chattar",
-  "chatLinkHint": "När jag svarar tittar jag också på chattar du kopplar. Högst 3."
+  "chatLinkHint": "När jag svarar tittar jag också på chattar du kopplar. Högst 3.",
+  "repeatDaily": "Varje dag"
 }

@@ -433,3 +433,4 @@ chatRename=Naam wijzigen
 chatDeleteAsk=Deze chat wordt van deze telefoon verwijderd.
 chatLink=Andere chats koppelen
 chatLinkHint=Bij het antwoorden kijk ik ook naar gekoppelde chats. Maximaal 3.
+repeatDaily=Elke dag

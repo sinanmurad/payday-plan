@@ -433,3 +433,4 @@ chatRename=Preimenuj
 chatDeleteAsk=Ovaj razgovor bit će izbrisan s telefona.
 chatLink=Poveži druge razgovore
 chatLinkHint=Kad odgovaram, gledam i razgovore koje povežeš. Najviše 3.
+repeatDaily=Svaki dan

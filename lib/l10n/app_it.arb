@@ -434,5 +434,6 @@
   "chatRename": "Rinomina",
   "chatDeleteAsk": "Questa chat verrà eliminata da questo telefono.",
   "chatLink": "Collega altre chat",
-  "chatLinkHint": "Quando rispondo guardo anche le chat che colleghi. Al massimo 3."
+  "chatLinkHint": "Quando rispondo guardo anche le chat che colleghi. Al massimo 3.",
+  "repeatDaily": "Ogni giorno"
 }

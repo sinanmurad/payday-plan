@@ -433,3 +433,4 @@ chatRename=Rename
 chatDeleteAsk=This chat will be deleted from this phone.
 chatLink=Link other chats
 chatLinkHint=I also look at the chats you link when I answer. Up to 3.
+repeatDaily=Every day

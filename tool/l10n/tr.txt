@@ -433,3 +433,4 @@ chatRename=Adını değiştir
 chatDeleteAsk=Bu sohbet telefondan silinecek.
 chatLink=Başka sohbet bağla
 chatLinkHint=Bağladığın sohbetlere de bakarak cevap veririm. En çok 3 tane.
+repeatDaily=Her gün

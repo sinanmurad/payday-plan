@@ -433,3 +433,4 @@ chatRename=Renommer
 chatDeleteAsk=Cette discussion sera supprimée de ce téléphone.
 chatLink=Lier d'autres discussions
 chatLinkHint=Pour répondre, je regarde aussi les discussions liées. 3 au maximum.
+repeatDaily=Chaque jour

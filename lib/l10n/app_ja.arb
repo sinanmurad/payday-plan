@@ -434,5 +434,6 @@
   "chatRename": "名前を変更",
   "chatDeleteAsk": "このチャットをスマホから削除します。",
   "chatLink": "ほかのチャットをつなぐ",
-  "chatLinkHint": "つないだチャットも見て答えます。3件まで。"
+  "chatLinkHint": "つないだチャットも見て答えます。3件まで。",
+  "repeatDaily": "毎日"
 }

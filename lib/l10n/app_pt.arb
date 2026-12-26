@@ -434,5 +434,6 @@
   "chatRename": "Mudar o nome",
   "chatDeleteAsk": "Esta conversa será apagada deste celular.",
   "chatLink": "Vincular outras conversas",
-  "chatLinkHint": "Ao responder, também olho as conversas que você vincular. Até 3."
+  "chatLinkHint": "Ao responder, também olho as conversas que você vincular. Até 3.",
+  "repeatDaily": "Todo dia"
 }

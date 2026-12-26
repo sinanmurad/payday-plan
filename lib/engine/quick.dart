@@ -41,7 +41,9 @@ const Map<Cat, String> _known = {
       'boodschappen matvaror namirnice supermarche courses '
       'σουπερμαρκετ σκλαβενιτης μασουτης супермаркет магазин храна билла '
       'кауфланд スーパー イオン 食料品 コンビニ セブン ローソン 마트 이마트 '
-      '편의점 장보기 بقالة سوبرماركت كارفور بنده لولو',
+      '편의점 장보기 بقالة سوبرماركت كارفور بنده لولو '
+      'food meal meals essen lebensmittel eten hrana nourriture cibo '
+      '食費 식비 طعام',
   Cat.transport: 'benzin mazot yakit taksi otobus metrobus dolmus otopark '
       'akbil istanbulkart uber bolt lyft taxi gas fuel petrol parking bus '
       'train tren shell bp opet petrol_ofisi po total esso texaco chevron '
@@ -49,7 +51,7 @@ const Map<Cat, String> _known = {
       'carburant metro_bileti benzina tren autobus treno benzine trein bensin '
       'gorivo gorivo_ina ina βενζινη ταξι λεωφορειο μετρο бензин такси автобус '
       '電車 バス タクシー ガソリン 버스 지하철 택시 주유 بنزين تاكسي كريم اوبر',
-  Cat.eatingOut: 'kahve kahvalti lokanta restoran restaurant doner kebap '
+  Cat.eatingOut: 'yemek kahve kahvalti lokanta restoran restaurant doner kebap '
       'pizza burger starbucks mcdonalds kfc subway dominos popeyes yemeksepeti '
       'getir trendyolyemek deliveroo doordash ubereats grubhub coffee cafe '
       'kafe lunch dinner breakfast bar pub costa greggs nero dunkin kaffee '

@@ -7,6 +7,7 @@ import '../engine/day.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
 import '../engine/planner.dart';
+import '../engine/quick.dart';
 import '../engine/recurrence.dart';
 import '../screens/setup_screen.dart' show pickDay;
 import '../theme.dart';
@@ -102,6 +103,20 @@ const spendCats = [
 ];
 
 // ---------------------------------------------------------- Günlük gider
+
+/// Adından her gün para verilen bir şey olduğu anlaşılıyorsa türü.
+Cat? dailyCat(BuildContext context, String name) {
+  final l = context.l10n;
+  final cat = readSpend(
+    name,
+    money: Money('USD', context.lang),
+    names: {for (final c in spendCats) c: catLabel(l, c)},
+  ).cat;
+  return const {Cat.food, Cat.transport, Cat.eatingOut, Cat.smoking}
+          .contains(cat)
+      ? cat
+      : null;
+}
 
 /// Diğer gelir geldi: tutarı sorup bakiyeye ekler.
 Future<void> receiveIncome(BuildContext context, DueBill x) async {
@@ -274,8 +289,15 @@ class LivingSheet extends StatefulWidget {
     this.cat = Cat.other,
     this.cards = const [],
     this.pay,
+    this.name,
+    this.amount,
+    this.every,
   });
 
+  /// Yeni gider için bilinenler.
+  final String? name;
+  final int? amount;
+  final Every? every;
   final List<CreditCard> cards;
 
   /// Yeni gider için öneri: öbür giderlerle aynı.
@@ -289,13 +311,18 @@ class LivingSheet extends StatefulWidget {
 }
 
 class _LivingSheetState extends State<LivingSheet> {
-  late final _name = TextEditingController(text: widget.item?.name ?? '');
+  late final _name =
+      TextEditingController(text: widget.item?.name ?? widget.name ?? '');
   late final _amount = TextEditingController(
-    text: widget.item == null ? '' : widget.money.toField(widget.item!.amount),
+    text: switch (widget.item?.amount ?? widget.amount) {
+      null => '',
+      final int v => widget.money.toField(v),
+    },
   );
   late Cat _cat = widget.item?.cat ?? widget.cat;
   late String? _pay = widget.item == null ? widget.pay : widget.item!.pay;
   late Every _every = widget.item?.every ??
+      widget.every ??
       switch (widget.cat) {
         Cat.food => Every.week,
         Cat.subs => Every.month,
@@ -344,7 +371,7 @@ class _LivingSheetState extends State<LivingSheet> {
           label: l.billAmount,
           controller: _amount,
           money: widget.money,
-          autofocus: widget.item == null,
+          autofocus: widget.item == null && widget.amount == null,
           error: _tried && _value == null ? l.errAmount : null,
           onChanged: (_) => setState(() {}),
         ),

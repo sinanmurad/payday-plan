@@ -433,3 +433,4 @@ chatRename=Umbenennen
 chatDeleteAsk=Dieser Chat wird von diesem Handy gelöscht.
 chatLink=Andere Chats verknüpfen
 chatLinkHint=Beim Antworten sehe ich mir auch verknüpfte Chats an. Höchstens 3.
+repeatDaily=Jeden Tag

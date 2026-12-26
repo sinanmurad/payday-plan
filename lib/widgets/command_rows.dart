@@ -64,6 +64,10 @@ Future<void> addBill(BuildContext context,
     ),
   );
   if (result == null) return;
+  if (result.daily case (final String name, final int? amount)) {
+    if (!context.mounted) return;
+    return addLiving(context, name: name, amount: amount, instead: bill);
+  }
   final saved = result.bill;
   if (result.toCard) {
     if (bill != null) await store.removeBill(bill.id);
@@ -100,7 +104,9 @@ Future<void> addIncome(BuildContext context, {Bill? income, int? amount}) async 
   if (context.mounted) _done(context, before);
 }
 
-Future<void> addLiving(BuildContext context) async {
+/// Sürekli yapılan harcama. [instead]: günlük gidere çevrilen fatura.
+Future<void> addLiving(BuildContext context,
+    {String? name, int? amount, Bill? instead}) async {
   final store = AppScope.read(context).store;
   final before = store.data!;
   final result = await showFormSheet<FormResult<Living>>(
@@ -108,14 +114,20 @@ Future<void> addLiving(BuildContext context) async {
     LivingSheet(
       money: context.money(before.currency),
       item: null,
-      cat: Cat.food,
+      cat: name == null
+          ? Cat.food
+          : dailyCat(context, name) ?? Cat.other,
       cards: before.cards,
       pay: before.living.lastOrNull?.pay,
+      name: name,
+      amount: amount,
+      every: name == null ? null : Every.day,
     ),
   );
   final saved = result?.value;
   if (saved == null) return;
   await store.saveLiving(saved);
+  if (instead != null) await store.removeBill(instead.id);
   if (context.mounted) _done(context, before);
 }
 
@@ -186,6 +198,12 @@ class CommandRows extends StatelessWidget {
         ),
       CommandKind.open =>
         (Icons.edit_rounded, Look.blue, l.cmdOpen(name), null),
+      CommandKind.addBill when _isDaily(context, c) => (
+          Icons.shopping_basket_rounded,
+          Look.green,
+          l.cmdAdd(name),
+          [l.repeatDaily, if (c.amount != null) amount].join(' · '),
+        ),
       CommandKind.addBill => (
           Icons.receipt_long_rounded,
           Look.violet,
@@ -218,6 +236,10 @@ class CommandRows extends StatelessWidget {
     );
   }
 }
+
+/// Yemek, yol, sigara gibi günü olmayan şey fatura değildir.
+bool _isDaily(BuildContext context, Command c) =>
+    c.daily || c.day == null && dailyCat(context, c.name ?? '') != null;
 
 /// Seçilen öneriyi yapar. [context]: sayfa kapandıktan sonra da yaşayan ekran.
 Future<void> runCommand(BuildContext context, Command c) async {
@@ -275,6 +297,8 @@ Future<void> runCommand(BuildContext context, Command c) async {
           return editGoal(context,
               goal: before.goals.firstWhere((x) => x.id == id));
       }
+    case CommandKind.addBill when _isDaily(context, c):
+      return addLiving(context, name: c.name, amount: c.amount);
     case CommandKind.addBill:
       final day = c.day == null ? null : nextDayOf(c.day!, store.today);
       if (c.amount == null || day == null) {

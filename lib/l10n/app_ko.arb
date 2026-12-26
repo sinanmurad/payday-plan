@@ -434,5 +434,6 @@
   "chatRename": "이름 바꾸기",
   "chatDeleteAsk": "이 대화를 휴대폰에서 삭제해요.",
   "chatLink": "다른 대화 연결",
-  "chatLinkHint": "연결한 대화도 함께 보고 답해요. 최대 3개까지예요."
+  "chatLinkHint": "연결한 대화도 함께 보고 답해요. 최대 3개까지예요.",
+  "repeatDaily": "매일"
 }

@@ -16,7 +16,8 @@ class Item {
 }
 
 class Command {
-  const Command(this.kind, {this.item, this.amount, this.day, this.name});
+  const Command(this.kind,
+      {this.item, this.amount, this.day, this.name, this.daily = false});
   final CommandKind kind;
   final Item? item;
   final int? amount;
@@ -26,6 +27,9 @@ class Command {
 
   /// Yeni ödemenin adı.
   final String? name;
+
+  /// "Her gün 300 yemek": fatura değil, günlük gider.
+  final bool daily;
 }
 
 /// Sıra: sil, ödendi, maaş, geldi, bakiye, limit, her ay/ekle.
@@ -45,6 +49,25 @@ const Map<String, List<String>> _words = {
   'ja': ['削除 消して', '支払った 払った 支払い済み', '給料 給与', '入金 もらった', '残高', '利用枠 枠', '毎月 追加 請求'],
   'ko': ['삭제 지워', '냈어 납부', '월급 급여', '받았 입금 들어왔', '잔액', '한도', '매월 매달 추가 청구서'],
   'ar': ['احذف حذف', 'دفعت', 'راتب راتبي', 'استلمت دخل', 'رصيد رصيدي', 'حد', 'كل شهر يوم اضف فاتورة'],
+};
+
+/// "Her gün" demenin yolları; yazı [foldText] ile sadeleşmiş haldedir.
+const Map<String, String> _daily = {
+  'en': 'every day|daily|a day|per day',
+  'tr': 'her gun|hergun|gunluk|gunde',
+  'de': 'jeden tag|taglich|pro tag|am tag',
+  'es': 'cada dia|diario|diaria|al dia|por dia',
+  'pt': 'todo dia|todos os dias|diario|por dia',
+  'fr': 'chaque jour|par jour|tous les jours',
+  'it': 'ogni giorno|al giorno|giornaliero',
+  'nl': 'elke dag|per dag|dagelijks',
+  'sv': 'varje dag|dagligen|om dagen',
+  'hr': 'svaki dan|dnevno|na dan',
+  'el': 'καθε μερα|την ημερα|ημερησιως',
+  'bg': 'всеки ден|на ден|дневно',
+  'ja': '毎日',
+  'ko': '매일|하루에',
+  'ar': 'كل يوم|يوميا',
 };
 
 const _fold = {
@@ -157,6 +180,13 @@ List<Command> readCommands(
               : tokens.any((t) => _hit(t, w))));
 
   final (amount, day) = _numbers(text, money);
+  // Bitişik yazılan dillerde boşluk aranmaz.
+  final spaced = ' ${tokens.join(' ')} ';
+  final everyDay = {_daily['en']!, ?_daily[lang]}
+      .expand((s) => s.split('|'))
+      .where((p) =>
+          _glued.hasMatch(p) ? whole.contains(p) : spaced.contains(' $p '))
+      .firstOrNull;
   final item = _find(tokens, whole, items);
 
   if (has(0)) {
@@ -179,6 +209,26 @@ List<Command> readCommands(
       return [Command(CommandKind.balance, amount: amount)];
     }
     if (has(3)) return [Command(CommandKind.income, amount: amount)];
+  }
+  if (everyDay != null && amount != null) {
+    if (item != null) return [Command(CommandKind.open, item: item)];
+    final phrase = everyDay.split(' ').toSet();
+    final verbs = {for (final l in lists) ...l[6].split(' ')};
+    final name = [
+      for (final t in text.trim().split(RegExp(r'\s+')))
+        if (!_number.hasMatch(t))
+          if (foldText(t).replaceAll(RegExp(r'[^\p{L}]', unicode: true), '')
+              case final w when !phrase.contains(w) && !verbs.contains(w))
+            t.replaceAll(everyDay, ''),
+    ].where((t) => t.isNotEmpty).join(' ');
+    // Uzun yazı büyük olasılıkla soru: "günde 700 harcarsam yeter mi".
+    if (name.isEmpty || name.split(' ').length > 2) return const [];
+    return [
+      Command(CommandKind.addBill,
+          name: name[0].toUpperCase() + name.substring(1),
+          amount: amount,
+          daily: true),
+    ];
   }
   if (item != null) {
     return switch (item.kind) {

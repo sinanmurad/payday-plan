@@ -298,6 +298,18 @@ class _SetupScreenState extends State<SetupScreen> {
       ),
     );
     if (result == null || !mounted) return;
+    if (result.daily case (final String name, final int? amount)) {
+      final added = await _editLiving(
+        cat: dailyCat(context, name) ?? Cat.other,
+        name: name,
+        amount: amount,
+        every: Every.day,
+      );
+      if (added && mounted) {
+        setState(() => _bills.removeWhere((b) => b.id == bill?.id));
+      }
+      return;
+    }
     setState(() {
       if (result.toCard) {
         _bills.removeWhere((b) => b.id == bill?.id);
@@ -399,7 +411,14 @@ class _SetupScreenState extends State<SetupScreen> {
         ]);
   }
 
-  Future<void> _editLiving({Living? item, Cat cat = Cat.other}) async {
+  /// Bir gider kaydedildiyse true.
+  Future<bool> _editLiving({
+    Living? item,
+    Cat cat = Cat.other,
+    String? name,
+    int? amount,
+    Every? every,
+  }) async {
     final result = await showFormSheet<FormResult<Living>>(
       context,
       LivingSheet(
@@ -408,9 +427,12 @@ class _SetupScreenState extends State<SetupScreen> {
         cat: cat,
         cards: _cards,
         pay: _living.lastOrNull?.pay,
+        name: name,
+        amount: amount,
+        every: every,
       ),
     );
-    if (result == null || !mounted) return;
+    if (result == null || !mounted) return false;
     setState(() {
       final saved = result.value;
       final i = item == null ? -1 : _living.indexWhere((x) => x.id == item.id);
@@ -422,6 +444,7 @@ class _SetupScreenState extends State<SetupScreen> {
         _living.add(saved);
       }
     });
+    return result.value != null;
   }
 
   bool get _secondDayMissing =>
@@ -914,8 +937,11 @@ class _Progress extends StatelessWidget {
 Day? nextDue(Bill bill, Day today) => bill.due.firstAfter(today.addDays(-1));
 
 class BillResult {
-  const BillResult(this.bill, {this.toCard = false});
+  const BillResult(this.bill, {this.toCard = false, this.daily});
   final bool toCard;
+
+  /// "Her gün" seçildi: fatura değil, günlük gider olarak sürer.
+  final (String, int?)? daily;
 
   /// null: silindi.
   final Bill? bill;
@@ -1075,20 +1101,31 @@ class _BillSheetState extends State<BillSheet> {
           label: l.howOftenLabel,
           value: repeatLabel(l, _repeat),
           onTap: () async {
-            final r = await pickFrom<Repeat>(
+            // null: her gün. Günü olmayan ödeme günlük giderdir.
+            final r = await pickFrom<(Repeat?,)>(
               context,
-              options: const [
+              options: [
+                if (!widget.income) (null,),
+                for (final r in const [
                 Repeat.monthly,
                 Repeat.weekly,
                 Repeat.biweekly,
                 Repeat.fourweekly,
                 Repeat.yearly,
                 Repeat.once,
+                ])
+                  (r,),
               ],
-              selected: _repeat,
-              label: (r) => repeatLabel(l, r),
+              selected: (_repeat,),
+              label: (r) => r.$1 == null ? l.repeatDaily : repeatLabel(l, r.$1!),
             );
-            if (r != null && mounted) setState(() => _repeat = r);
+            if (r == null || !context.mounted) return;
+            if (r.$1 case final Repeat x) {
+              setState(() => _repeat = x);
+            } else {
+              Navigator.of(context).pop(
+                  BillResult(null, daily: (_name.text.trim(), _value)));
+            }
           },
         ),
         if (widget.cards.isNotEmpty)

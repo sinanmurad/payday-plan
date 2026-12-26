@@ -999,6 +999,56 @@ void main() {
     expect(find.byType(BillSheet), findsOneWidget);
   });
 
+  for (final lang in ['tr', 'ar', 'de']) {
+    testWidgets('ödeme formunda "her gün" günlük gidere geçer ($lang)',
+        (t) async {
+      _size(t, const Size(390, 1200));
+      final app = await _smd(t, lang, pay: 'k1');
+      final l = await AppLocalizations.delegate.load(Locale(lang));
+      final bills = app.store.data!.bills.length;
+      final living = app.store.data!.living.length;
+      await t.tap(find.byTooltip(l.spentSomething));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(l.addBill));
+      await t.tap(find.text(l.addBill));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).at(0), 'Yemek');
+      await t.enterText(find.byType(TextField).at(1), '300');
+      await t.pump();
+      await t.tap(find.text(l.repeatMonthly));
+      await t.pumpAndSettle();
+      await _shot(t, '${lang}_70_her_gun');
+      await t.tap(find.text(l.repeatDaily));
+      await t.pumpAndSettle();
+      expect(find.byType(LivingSheet), findsOneWidget);
+      await _shot(t, '${lang}_71_gunluk');
+      await t.ensureVisible(find.text(l.save));
+      await t.tap(find.text(l.save));
+      await t.pumpAndSettle();
+      final d = app.store.data!;
+      expect(d.bills, hasLength(bills));
+      expect(d.living, hasLength(living + 1));
+      expect((d.living.last.name, d.living.last.every), ('Yemek', Every.day));
+    });
+  }
+
+  testWidgets('ekonomistin yemek önerisi fatura formu açmaz', (t) async {
+    _size(t, const Size(390, 1200));
+    final app = await _smd(t, 'tr', pay: 'k1');
+    app.economist.answer = const Answer('Onaylarsan yemek eklenecek.', [
+      {'kind': 'addBill', 'item': null, 'amount': 300, 'day': null, 'name': 'yemek'},
+    ]);
+    await app.store.setEconomist(true);
+    await t.pumpAndSettle();
+    await _open(t, const AskScreen(initial: 'yemek ekle 300'));
+    await _shot(t, 'tr_72_yemek_onerisi');
+    await t.tap(find.descendant(
+        of: find.byType(CommandRows), matching: find.byType(LookRow)));
+    await t.pumpAndSettle();
+    expect(find.byType(LivingSheet), findsOneWidget);
+    expect(find.byType(BillSheet), findsNothing);
+  });
+
   testWidgets('limiti yetmeyen kartla kaydedilmez, limit düzeltilince olur',
       (tester) async {
     _size(tester, const Size(390, 2400));

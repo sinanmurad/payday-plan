@@ -38,6 +38,24 @@ void main() {
     expect(read('bonus'), 'open c2 - -');
   });
 
+  test('her gün: fatura değil günlük gider', () {
+    List<Command> all(String t, [String lang = 'tr']) => readCommands(t,
+        money: Money(lang == 'tr' ? 'TRY' : 'USD', lang),
+        lang: lang,
+        items: items);
+    for (final (t, lang, name) in [
+      ('her gün yemek 300', 'tr', 'Yemek'), ('günlük 300 yemek', 'tr', 'Yemek'),
+      ('günde 300 kahve ekle', 'tr', 'Kahve'), ('coffee 300 a day', 'en', 'Coffee'),
+      ('jeden Tag Kaffee 300', 'de', 'Kaffee'), ('毎日 コーヒー 300', 'ja', 'コーヒー'),
+      ('كل يوم قهوة 300', 'ar', 'قهوة'), //
+    ]) {
+      final c = all(t, lang).single;
+      expect((c.kind, c.name, c.amount, c.daily),
+          (CommandKind.addBill, name, 30000, true), reason: t);
+    }
+    expect(all('günde 700 harcarsam maaşa kadar yeter mi'), isEmpty);
+  });
+
   test('harcama harcama olarak kalır', () {
     for (final t in ['migros 450', 'kahve 90', 'a101 120 bonus', '450',
         'market 1.250,50 axess', 'benzin 2000', 'dinner on friday 40', '']) {
