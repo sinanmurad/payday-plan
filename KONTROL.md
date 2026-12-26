@@ -204,3 +204,11 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Build 29971620 + abonelik incelemeye gönderildi; yayın elle
 - [ ] YAYINA BASMADAN: Groq ücretli plan (ücretsizde bütün kullanıcılara günde ~30-40 soru), depo private
 - [ ] 31 Mart 2027: ödeyen < 50 ise yeni ülke yok, ödeme ekranı ve fiyat değişir
+
+## 1.0.1 hazırlığı (26 Aralık 2026 21:45, smd onayı: "onay gelince tek seferde")
+- [x] ABD kelimeleri: daily, monthly, organizer, debt girdi; money, due, rent, expense, left çıktı (99/100)
+- [x] İngiltere sayfası (en-GB): wages, salary, organiser…; 6 poundlu görsel
+- [x] Uygulamada İngiliz İngilizcesi: payday/pay, "15 Jan"; GB, IE, AU, NZ, ZA, AE, SA, IN, SG, HK, MY
+- [x] Ekonomist poundlu planda "paycheck" demez (yalnızca sunucu)
+- [x] `asc.py listing`: yalnızca sürüm no, metin, görsel; incelemedeyken kendini durdurur
+- [ ] Apple 1.0.0'ı onaylayınca: smd'nin bulduğu hatalar → main → testflight dalı → smd testi → 1.0.0'ı geri çek → `asc.py listing` + `attach` → incelemeye gönder (en geç 11 Ocak 2027) → 18 Ocak yayın
