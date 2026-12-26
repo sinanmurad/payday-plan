@@ -402,7 +402,7 @@ export function check(answer: string, facts: any, question: string, lang: string
   const until = num(facts.nextSalary?.daysLeft);
   // Düşünen model iki rakamdan üçüncüyü doğru çıkarır: aylık, yıllık, günlük, yarı.
   const derived = (n: number) => all.some((k) =>
-    [12, 30, until, 0.5, 0.25].some((m) => near(k * m, n)) || Math.abs(k * 12 / 365 - n) <= n / 80));
+    [12, 30, until, 0.5, 0.25].some((m) => near(k * m, n)) || Math.abs(k * 12 / 365 - n) <= n / 80);
   const near = (a: number, b: number) => Math.abs(a - b) <= 1;
   for (const t of plain.match(DIGITS) ?? []) {
     const rs = readings(t);
