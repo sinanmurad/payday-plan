@@ -7,9 +7,10 @@ import 'package:flutter/foundation.dart';
 import '../config.dart';
 import 'subscription_service.dart';
 
-/// Önceki soru ya da cevap; yalnızca açık ekranda durur, kaydedilmez.
+/// Önceki soru ya da cevap. [from]: bağlanan başka sohbetten geldiyse onun günü.
 class Said {
-  const Said(this.text, {required this.mine});
+  const Said(this.text, {required this.mine, this.from});
+  final String? from;
   final String text;
   final bool mine;
 }
@@ -64,7 +65,11 @@ class ServerEconomist implements EconomistService {
         'question': question,
         'facts': facts,
         'past': [
-          for (final s in past) {'mine': s.mine, 'text': s.text},
+          for (final s in past) {
+              'mine': s.mine,
+              'text': s.text,
+              if (s.from != null) 'from': s.from,
+            },
         ],
       }).timeout(const Duration(seconds: 30));
     } on AskLimit {

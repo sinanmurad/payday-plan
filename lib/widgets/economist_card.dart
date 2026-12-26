@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/brief.dart';
+import '../engine/chats.dart';
 import '../engine/command.dart';
 import '../engine/money.dart';
 import '../engine/quick.dart';
@@ -14,10 +15,13 @@ import 'labels.dart';
 
 /// Ekonomistin cevabı: [raw] kodlu hali (sonraki soruya bağlam), [text] adlı.
 class Told {
-  const Told(this.raw, this.text, this.commands);
+  const Told(this.raw, this.text, this.commands, this.refs);
   final String raw;
   final String text;
   final List<Command> commands;
+
+  /// Kod → kayıt kimliği.
+  final Map<String, String> refs;
 }
 
 /// Tek kapı: özet telefonda çıkarılır, sunucuya kodlu gider, cevap adlanır.
@@ -27,7 +31,8 @@ Future<Told> askEconomist({
   required Money money,
   required String lang,
   required String question,
-  List<Said> past = const [],
+  List<ChatTurn> past = const [],
+  List<Chat> linked = const [],
 }) async {
   final store = scope.store;
   final data = store.data!;
@@ -39,15 +44,31 @@ Future<Told> askEconomist({
     livingNames: {for (final x in data.living) x.id: livingName(l, x)},
     asked: readSpend(question, money: money, cards: data.cards).amount,
   );
+  final codes = {for (final e in brief.items.entries) e.value.id: e.key};
+  List<Said> said(List<ChatTurn> turns, int last, [String? from]) => [
+        for (final t in turns.skip(turns.length > last ? turns.length - last : 0))
+          ...[
+            Said(t.question, mine: true, from: from),
+            Said(t.recoded(codes), mine: false, from: from),
+          ],
+      ];
   final a = await scope.economist.ask(
     question: question,
     lang: lang.split(RegExp('[-_]')).first,
     facts: brief.facts,
-    past: past.length > 4 ? past.sublist(past.length - 4) : past,
+    past: [
+      for (final c in linked) ...said(c.turns, 4, '${c.day}'),
+      ...said(past, 8),
+    ],
   );
   final text = brief.named(a.text);
   if (text.isEmpty) throw AskFailed('empty');
-  return Told(a.text, text, brief.commands(a.actions, canPay: store.canPay));
+  return Told(
+    a.text,
+    text,
+    brief.commands(a.actions, canPay: store.canPay),
+    {for (final e in brief.items.entries) e.key: e.value.id},
+  );
 }
 
 /// Ana ekrandaki ekonomist. İzin verildiyse günde bir kez plana bakar ve bu
@@ -90,8 +111,8 @@ class _EconomistCardState extends State<EconomistCard> {
         question: l.ecoDaily,
         past: [
           if (before != null && before.lang == lang) ...[
-            Said(l.ecoDaily, mine: true),
-            Said(before.raw, mine: false),
+            // Dünkü kodlar bugün başka kayda ait olabilir; adlar da gitmez.
+            ChatTurn(question: l.ecoDaily, raw: before.raw, text: before.text),
           ],
         ],
       );

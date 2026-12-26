@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../engine/chats.dart';
 import '../engine/command.dart';
 import '../services/economist_service.dart';
 import '../theme.dart';
 import '../widgets/command_rows.dart';
 import '../widgets/common.dart';
 import '../widgets/economist_card.dart';
+import 'chats_screen.dart';
 
 /// Ekonomistine sor: önce açık izin, sonra tek satır. Rakamlar telefonda
 /// hesaplanır; yapay zeka yorumlar, değişiklik ancak dokununca olur.
@@ -24,8 +26,15 @@ class _Turn {
   _Turn(this.question);
   final String question;
 
-  /// Kodlu hali; sonraki soruya bağlam olarak gider.
-  String? raw;
+  _Turn.saved(ChatTurn t)
+      : question = t.question,
+        saved = t,
+        text = t.text;
+
+  final key = GlobalKey();
+
+  /// Sohbete yazılmış hali; sonraki soruya bağlam olarak gider.
+  ChatTurn? saved;
   String? text;
   List<Command> commands = const [];
   bool failed = false;
@@ -37,13 +46,23 @@ class _AskScreenState extends State<AskScreen> {
   final _field = TextEditingController();
   final _turns = <_Turn>[];
 
+  /// Açık sohbet; ilk cevap gelene kadar kayıt yoktur.
+  String? _chat;
+  List<String> _linked = const [];
+
   bool get _busy => _turns.isNotEmpty && _turns.last.waiting;
 
   @override
   void initState() {
     super.initState();
     final q = widget.initial?.trim() ?? '';
-    if (q.isEmpty) return;
+    if (q.isEmpty) {
+      // Bugün konuşulduysa kaldığı yerden, değilse temiz sayfa.
+      final store = AppScope.read(context).store;
+      final last = store.chats.firstOrNull;
+      if (last != null && last.day == store.today) _load(last);
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (AppScope.read(context).store.economistOn == true) {
@@ -60,6 +79,55 @@ class _AskScreenState extends State<AskScreen> {
     super.dispose();
   }
 
+  void _load(Chat? c) {
+    _turns
+      ..clear()
+      ..addAll([for (final t in c?.turns ?? const <ChatTurn>[]) _Turn.saved(t)]);
+    _chat = c?.id;
+    _linked = c?.linked ?? const [];
+    if (_turns.isNotEmpty) _show(_turns.last, slow: false);
+  }
+
+  /// Soruyu ekranın tepesine getirir: cevap baştan okunur.
+  void _show(_Turn t, {bool slow = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = t.key.currentContext;
+      if (!mounted || at == null) return;
+      Scrollable.ensureVisible(
+        at,
+        duration: slow ? const Duration(milliseconds: 250) : Duration.zero,
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  Future<void> _openChats() async {
+    final id = await Navigator.of(context).push(MaterialPageRoute<String>(
+        builder: (_) => ChatsScreen(open: _chat)));
+    if (!mounted) return;
+    final store = AppScope.read(context).store;
+    if (id != null) {
+      setState(() => _load(store.chat(id)));
+    } else if (_chat != null && store.chat(_chat) == null) {
+      // Açık olan sohbet listeden silindi.
+      setState(() => _load(null));
+    } else {
+      setState(() => _linked =
+          _linked.where((x) => store.chat(x) != null).toList());
+    }
+  }
+
+  Future<void> _link() async {
+    final store = AppScope.read(context).store;
+    final chosen = await Navigator.of(context).push(
+        MaterialPageRoute<List<String>>(
+            builder: (_) => LinkChatsScreen(selected: _linked, open: _chat)));
+    if (!mounted || chosen == null) return;
+    setState(() => _linked = chosen);
+    final c = store.chat(_chat);
+    if (c != null) await store.saveChat(c.copyWith(linked: chosen));
+  }
+
   Future<void> _ask(String text) async {
     final q = text.trim();
     if (q.isEmpty || _busy) return;
@@ -69,15 +137,18 @@ class _AskScreenState extends State<AskScreen> {
     final lang = context.lang;
     final past = [
       for (final t in _turns)
-        if (t.raw != null) ...[
-          Said(t.question, mine: true),
-          Said(t.raw!, mine: false),
-        ],
+        if (t.saved case final ChatTurn x) x,
+    ];
+    final store = scope.store;
+    final linked = [
+      for (final id in _linked)
+        if (store.chat(id) case final Chat c) c,
     ];
     final turn = _Turn(q);
     setState(() => _turns.add(turn));
     _field.clear();
     FocusManager.instance.primaryFocus?.unfocus();
+    _show(turn);
     try {
       final told = await askEconomist(
         scope: scope,
@@ -86,8 +157,25 @@ class _AskScreenState extends State<AskScreen> {
         lang: lang,
         question: q,
         past: past,
+        linked: linked,
       );
-      turn.raw = told.raw;
+      final saved = ChatTurn(
+        question: q,
+        raw: told.raw,
+        text: told.text,
+        refs: told.refs,
+      );
+      turn.saved = saved;
+      final id = _chat ??= DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+      // Ekran kapansa da cevap sohbette kalır.
+      final chat = store.chat(id) ??
+          Chat(
+            id: id,
+            title: Chat.titleOf(q),
+            day: store.today,
+            linked: _linked,
+          );
+      await store.saveChat(chat.adding(saved, store.today));
       turn.commands = told.commands;
       turn.text = told.text;
     } on AskLimit {
@@ -95,7 +183,9 @@ class _AskScreenState extends State<AskScreen> {
     } on AskFailed {
       turn.failed = true;
     }
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _show(turn);
   }
 
   @override
@@ -104,20 +194,48 @@ class _AskScreenState extends State<AskScreen> {
     final store = AppScope.of(context).store;
     if (store.data == null) return const SizedBox.shrink();
     if (store.economistOn != true) return _consent(context);
-    final asked = {for (final t in _turns) t.question};
-    final left = [
-      for (final x in [
-        (Icons.calendar_month_rounded, Look.blue, l.ecoQ1),
-        (Icons.insights_rounded, Look.green, l.ecoQ4),
-        (Icons.savings_rounded, Look.yellow, l.ecoQ5),
-        (Icons.content_cut_rounded, Look.pink, l.ecoQ2),
-        (Icons.receipt_long_rounded, Look.violet, l.ecoQ3),
-      ])
-        if (!asked.contains(x.$3)) x,
+    final ready = [
+      (Icons.calendar_month_rounded, Look.blue, l.ecoQ1),
+      (Icons.insights_rounded, Look.green, l.ecoQ4),
+      (Icons.savings_rounded, Look.yellow, l.ecoQ5),
+      (Icons.content_cut_rounded, Look.pink, l.ecoQ2),
+      (Icons.receipt_long_rounded, Look.violet, l.ecoQ3),
     ];
     return PageFrame(
       pinned: true,
-      top: const BackRow(),
+      top: Row(
+        children: [
+          const Expanded(child: BackRow()),
+          IconButton(
+            tooltip: l.chatLink,
+            color: _linked.isEmpty ? AppColors.ink : AppColors.green,
+            iconSize: 26,
+            onPressed: _busy ? null : _link,
+            icon: Badge(
+              isLabelVisible: _linked.isNotEmpty,
+              backgroundColor: AppColors.green,
+              label: Text('${_linked.length}'),
+              child: const Icon(Icons.link_rounded),
+            ),
+          ),
+          IconButton(
+            tooltip: l.chatList,
+            color: AppColors.ink,
+            iconSize: 26,
+            onPressed: _busy ? null : _openChats,
+            icon: const Icon(Icons.forum_outlined),
+          ),
+          IconButton(
+            tooltip: l.chatNew,
+            color: AppColors.ink,
+            iconSize: 26,
+            onPressed: _busy || _turns.isEmpty
+                ? null
+                : () => setState(() => _load(null)),
+            icon: const Icon(Icons.add_comment_outlined),
+          ),
+        ],
+      ),
       bottom: [
         TextField(
           controller: _field,
@@ -146,17 +264,13 @@ class _AskScreenState extends State<AskScreen> {
         ),
       ],
       children: [
-        Heading(l.ecoTitle),
-        if (_turns.isEmpty)
+        if (_turns.isEmpty) ...[
+          Heading(l.ecoTitle),
           Text(l.ecoIntro,
               style: const TextStyle(fontSize: 17, height: 1.45)),
-        // En yenisi üstte: cevap kaydırmadan görünür.
-        for (final t in _turns.reversed) _turn(context, t),
-        // Sorulmamış hazır sorular hep elinin altında.
-        if (left.isNotEmpty)
           Panel(
             children: [
-              for (final (i, (icon, tone, q)) in left.indexed)
+              for (final (i, (icon, tone, q)) in ready.indexed)
                 LookRow(
                   first: i == 0,
                   look: Look.of(icon, tone),
@@ -167,6 +281,9 @@ class _AskScreenState extends State<AskScreen> {
                 ),
             ],
           ),
+        ],
+        // Sohbet sırası: eski yukarıda, yeni altta.
+        for (final t in _turns) _turn(context, t),
       ],
     );
   }
@@ -174,13 +291,34 @@ class _AskScreenState extends State<AskScreen> {
   Widget _turn(BuildContext context, _Turn t) {
     final l = context.l10n;
     return Column(
+      key: t.key,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        Text(
-          t.question,
-          style: const TextStyle(
-              fontSize: 16, height: 1.35, color: AppColors.muted),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 48),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Color(0xFFCFE3E7),
+                borderRadius: BorderRadiusDirectional.only(
+                  topStart: Radius.circular(20),
+                  topEnd: Radius.circular(20),
+                  bottomStart: Radius.circular(20),
+                  bottomEnd: Radius.circular(6),
+                ),
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                child: Text(
+                  t.question,
+                  style: const TextStyle(fontSize: 17, height: 1.35),
+                ),
+              ),
+            ),
+          ),
         ),
         Material(
           color: Colors.white,

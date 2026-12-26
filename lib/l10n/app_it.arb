@@ -414,7 +414,7 @@
   "ecoQ1": "Come sta andando il mese?",
   "ecoQ2": "Dove posso tagliare?",
   "ecoQ3": "Quale pagamento viene prima?",
-  "ecoSees": "Per rispondere, un servizio di IA chiamato Groq riceve la tua domanda e gli importi e le date del tuo piano. I nomi delle tue spese e carte, le tue note e il tuo nome non vengono inviati, a meno che tu non li scriva nella domanda.",
+  "ecoSees": "Per rispondere, un servizio di IA chiamato Groq riceve la tua domanda e gli importi e le date del tuo piano. I nomi delle tue spese e carte, le tue note e il tuo nome non vengono inviati, a meno che tu non li scriva nella domanda. Vengono inviati anche i messaggi precedenti della chat e delle chat collegate.",
   "ecoKeeps": "Il nostro server non conserva la domanda né le tue cifre. Groq non le usa per addestrare modelli, ma può tenerle per poco tempo per controlli di sicurezza. Puoi disattivare tutto nelle Impostazioni quando vuoi.",
   "ecoAllow": "Consenti e continua",
   "ecoThinking": "Guardo il tuo piano…",
@@ -422,9 +422,17 @@
   "ecoLimit": "Per oggi bastano le domande. Domani puoi chiedere di nuovo.",
   "ecoCaution": "L'IA può sbagliare. Gli importi vengono dal tuo piano.",
   "ecoSetting": "Economista IA",
-  "privacy5": "Se consenti l'economista IA, la tua domanda e gli importi e le date del tuo piano passano dal nostro server a Groq, che scrive la risposta. Al nostro server arriva anche la prova dell'abbonamento firmata da Apple. Conserviamo solo quante domande sono state fatte quel giorno, per 3 giorni al massimo.",
+  "privacy5": "Se consenti l'economista IA, la tua domanda e gli importi e le date del tuo piano passano dal nostro server a Groq, che scrive la risposta. Al nostro server arriva anche la prova dell'abbonamento firmata da Apple. Conserviamo solo quante domande sono state fatte quel giorno, per 3 giorni al massimo. Vengono inviati anche i messaggi precedenti della chat e delle chat collegate.",
   "willRemain": "ti resterà",
   "ecoDaily": "Qual è la cosa più importante da sapere oggi?",
   "ecoQ4": "Quali sono le mie abitudini di spesa?",
-  "ecoQ5": "Quanto posso risparmiare?"
+  "ecoQ5": "Quanto posso risparmiare?",
+  "chatNew": "Nuova chat",
+  "chatList": "Chat",
+  "chatNone": "Ancora nessuna chat.",
+  "chatKept": "Le tue chat restano su questo telefono.",
+  "chatRename": "Rinomina",
+  "chatDeleteAsk": "Questa chat verrà eliminata da questo telefono.",
+  "chatLink": "Collega altre chat",
+  "chatLinkHint": "Quando rispondo guardo anche le chat che colleghi. Al massimo 3."
 }

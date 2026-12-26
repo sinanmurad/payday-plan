@@ -1328,6 +1328,78 @@ void main() {
     });
   }
 
+  for (final lang in ['tr', 'ar', 'de']) {
+    testWidgets('sohbetler: sıra, kayıt, yeni, bağlama, silme ($lang)',
+        (t) async {
+      _size(t, const Size(390, 844));
+      final app = await _smd(t, lang, pay: 'k1');
+      final l = await AppLocalizations.delegate.load(Locale(lang));
+      app.economist.answer = const Answer('A [B1].');
+      await app.store.setEconomist(true);
+      await t.pumpAndSettle();
+      Future<void> say(String q) async {
+        await t.enterText(find.byType(TextField), q);
+        await t.testTextInput.receiveAction(TextInputAction.send);
+        await t.pumpAndSettle();
+      }
+
+      await _open(t, const AskScreen());
+      await say('ilk soru');
+      await say('ikinci soru');
+      // Eski yukarıda, yeni altta.
+      expect(t.getTopLeft(find.text('ikinci soru')).dy,
+          greaterThan(t.getTopLeft(find.text('ilk soru')).dy));
+      expect(app.economist.asked.last.$3, hasLength(2));
+      expect(app.store.chats.single.turns, hasLength(2));
+      expect(app.store.chats.single.title, 'ilk soru');
+      await _shot(t, '${lang}_67_sohbet');
+
+      // Yeni sohbet öncekini taşımaz.
+      await t.tap(find.byTooltip(l.chatNew));
+      await t.pumpAndSettle();
+      expect(find.text('ilk soru'), findsNothing);
+      await say('başka konu');
+      expect(app.economist.asked.last.$3, isEmpty);
+      expect(app.store.chats, hasLength(2));
+
+      // Bağlanan sohbet, günüyle birlikte gider.
+      await t.tap(find.byTooltip(l.chatLink));
+      await t.pumpAndSettle();
+      await _shot(t, '${lang}_68_bagla');
+      await t.tap(find.text('ilk soru'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(l.save));
+      await t.pumpAndSettle();
+      await say('ikisini karşılaştır');
+      final past = app.economist.asked.last.$3;
+      expect(past, hasLength(6));
+      expect(past.first.from, isNotNull);
+      expect(past.last.from, isNull);
+      expect(past.any((s) => s.text.contains('[B1]')), isTrue);
+
+      // Kapatıp açınca bugünkü sohbet kaldığı yerden sürer.
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+      await _open(t, const AskScreen());
+      expect(find.text('ikisini karşılaştır'), findsOneWidget);
+
+      // Listeden silinen sohbetin bağı da kalkar.
+      await t.tap(find.byTooltip(l.chatList));
+      await t.pumpAndSettle();
+      await _shot(t, '${lang}_69_sohbetler');
+      await t.tap(find.byIcon(Icons.more_vert_rounded).last);
+      await t.pumpAndSettle();
+      await t.tap(find.text(l.delete));
+      await t.pumpAndSettle();
+      await t.tap(find.text(l.delete).last);
+      await t.pumpAndSettle();
+      expect(app.store.chats.single.title, 'başka konu');
+      expect(app.store.chats.single.linked, isEmpty);
+      await app.store.eraseAll();
+      expect(app.store.chats, isEmpty);
+    });
+  }
+
   testWidgets('ekonomist: boş ekran ve + satırından soru', (t) async {
     _size(t, const Size(390, 844));
     final app = await _smd(t, 'tr', pay: 'k1');

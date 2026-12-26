@@ -168,3 +168,11 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Planlayıcı → kodla hesap (calc.ts) → düşünen model → rakam denetimi → mantık denetçisi
 - [x] Gerçek modelle birikim, kısma, günlük harcama, zam, 6 ay sonrası, erken kredi, asgari ödeme, kayıt komutları denendi
 - [ ] Yayından önce: soru başı ~7.500 token; ücretli Groq planı ve günlük 40 soru sınırı yeniden hesaplanacak
+
+## Sohbetler (26 Aralık 2026, uygulama tarafı 1 Ocak build'inde)
+- [x] Eski yukarıda, yeni altta; soru balonu sağda
+- [x] Kayıtlı ayrı sohbetler: yeni, aç, ad değiştir, sil; en çok 50 sohbet, yalnızca telefonda
+- [x] Sohbet bağlama (en çok 3); bağlam 2 sorudan 8 soruya çıktı; eski kodlar bugünkü kayda çevrilir
+- [x] İzin ve gizlilik metni: önceki mesajların da gittiği yazıldı (15 dil)
+- [ ] DERLENMEDİ/TEST EDİLMEDİ
+- [ ] SITE/privacy.html: sohbetler ve önceki mesajlar eklenecek

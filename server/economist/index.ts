@@ -33,7 +33,7 @@ async function lab(b: any) {
   const end = Date.now() + 110000;
   for (const c of b.cases) {
     const from = Date.now();
-    const r = await advise({ key: Deno.env.get("GROQ_API_KEY")!, lang: c.lang ?? "tr", question: c.q, raw: { ...b.raw, ...c.raw }, past: c.past ?? [] });
+    const r = await advise({ key: Deno.env.get("GROQ_API_KEY")!, lang: c.lang ?? "tr", question: c.q, raw: { ...b.raw, ...c.raw }, past: c.past ?? [], linked: c.linked });
     out.push([c.q, r.ok ? r.answer : r.status, r.ok ? r.actions : [], Date.now() - from, r.trace]);
     if (Date.now() > end) break;
   }
@@ -43,7 +43,7 @@ async function lab(b: any) {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "method" });
   const text = await req.text();
-  if (text.length > 32000) return json(413, { error: "size" });
+  if (text.length > 64000) return json(413, { error: "size" });
   let b: Record<string, unknown>;
   try {
     b = JSON.parse(text);
@@ -65,9 +65,13 @@ Deno.serve(async (req) => {
     return json(400, { error: "input" });
   }
   if (JSON.stringify(raw).length > 14000) return json(413, { error: "size" });
-  const past: Said[] = (Array.isArray(b.past) ? b.past : []).slice(-4)
-    .filter((m) => typeof m?.text === "string" && typeof m?.mine === "boolean")
-    .map((m) => ({ role: m.mine ? "user" : "assistant", content: m.text.slice(0, 500) }));
+  // Önceki mesajlar; "from" taşıyanlar kişinin bağladığı başka sohbetlerdendir.
+  const said = (Array.isArray(b.past) ? b.past : []).slice(-40)
+    .filter((m) => typeof m?.text === "string" && typeof m?.mine === "boolean");
+  const past: Said[] = said.filter((m) => !m.from).slice(-16)
+    .map((m) => ({ role: m.mine ? "user" : "assistant", content: m.text.slice(0, 900) }));
+  const linked = said.filter((m) => typeof m.from === "string").slice(-24)
+    .map((m) => `${m.from.slice(0, 10)} ${m.mine ? "person" : "you"}: ${m.text.slice(0, 600)}`);
 
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) return json(503, { error: "off" });
@@ -88,7 +92,7 @@ Deno.serve(async (req) => {
   if (!allowed) return json(429, { error: "limit" });
 
   try {
-    const r = await advise({ key, lang, question, raw, past });
+    const r = await advise({ key, lang, question, raw, past, linked });
     if (r.ok) return json(200, { answer: r.answer, actions: r.actions });
     return json(r.status, { error: r.status === 429 ? "busy" : "model" });
   } catch (e) {

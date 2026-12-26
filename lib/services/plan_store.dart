@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/advisor.dart';
 import '../engine/cards.dart';
+import '../engine/chats.dart';
 import '../engine/day.dart';
 import '../engine/flow.dart';
 import '../engine/ledger.dart';
@@ -466,6 +467,7 @@ class PlanStore extends ChangeNotifier {
     _remindersOn = _prefs.getBool(_remindersKey);
     _economistOn = _prefs.getBool(_economistKey);
     _insight = Insight.tryParse(_prefs.getString(_insightKey));
+    _chats = Chat.parseAll(_prefs.getString(_chatsKey));
   }
 
   static const _dataKey = 'plan_v1';
@@ -474,6 +476,8 @@ class PlanStore extends ChangeNotifier {
   // "2": günde bir kez bakmayı da söyleyen izin; eskisi geçmez.
   static const _economistKey = 'economist2';
   static const _insightKey = 'insight';
+  static const _chatsKey = 'chats';
+  static const _maxChats = 50;
 
   /// Okunan veriyle plan gerçekten kurulabiliyor mu, onu da dener.
   PlanData? _load(String key) {
@@ -533,6 +537,38 @@ class PlanStore extends ChangeNotifier {
     notifyListeners();
     if (keep) await _prefs.setString(_insightKey, jsonEncode(x.toJson()));
   }
+
+  /// Ekonomistle sohbetler; en son konuşulan başta.
+  List<Chat> _chats = const [];
+  List<Chat> get chats => _chats;
+
+  Chat? chat(String? id) => _chats.where((c) => c.id == id).firstOrNull;
+
+  Future<void> _setChats(List<Chat> all) async {
+    _chats = all.take(_maxChats).toList();
+    notifyListeners();
+    await _prefs.setString(
+        _chatsKey, jsonEncode([for (final c in _chats) c.toJson()]));
+  }
+
+  /// Sohbeti başa alıp kaydeder. Bütün veriler bu arada silindiyse yazmaz.
+  Future<void> saveChat(Chat c) async {
+    if (_data == null || _economistOn != true) return;
+    await _setChats([c, ..._chats.where((x) => x.id != c.id)]);
+  }
+
+  Future<void> renameChat(String id, String title) => _setChats([
+        for (final c in _chats) c.id == id ? c.copyWith(title: title) : c,
+      ]);
+
+  /// Silinen sohbet, bağlandığı sohbetlerden de düşer.
+  Future<void> deleteChat(String id) => _setChats([
+        for (final c in _chats)
+          if (c.id != id)
+            c.linked.contains(id)
+                ? c.copyWith(linked: [...c.linked]..remove(id))
+                : c,
+      ]);
 
   Day get today => _today();
 
@@ -1478,7 +1514,9 @@ class PlanStore extends ChangeNotifier {
     _economistOn = null;
     _insight = null;
     _insightFailed = null;
+    _chats = const [];
     notifyListeners();
+    await _prefs.remove(_chatsKey);
     await _prefs.remove(_dataKey);
     await _prefs.remove(_backupKey);
     await _prefs.remove(_remindersKey);

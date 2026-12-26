@@ -414,7 +414,7 @@
   "ecoQ1": "Hoe gaat mijn maand?",
   "ecoQ2": "Waar kan ik besparen?",
   "ecoQ3": "Welke betaling komt eerst?",
-  "ecoSees": "Voor het antwoord krijgt een AI-dienst, Groq, je vraag en de bedragen en datums uit je plan. De namen van je rekeningen en kaarten, je notities en je naam worden niet verstuurd, tenzij je ze zelf in de vraag typt.",
+  "ecoSees": "Voor het antwoord krijgt een AI-dienst, Groq, je vraag en de bedragen en datums uit je plan. De namen van je rekeningen en kaarten, je notities en je naam worden niet verstuurd, tenzij je ze zelf in de vraag typt. Eerdere berichten in deze chat en in gekoppelde chats worden ook verstuurd.",
   "ecoKeeps": "Onze server bewaart je vraag en je bedragen niet. Groq traint er geen modellen mee, maar kan ze kort bewaren voor veiligheidscontroles. Je kunt dit altijd uitzetten in Instellingen.",
   "ecoAllow": "Toestaan en doorgaan",
   "ecoThinking": "Ik kijk naar je plan…",
@@ -422,9 +422,17 @@
   "ecoLimit": "Dat zijn genoeg vragen voor vandaag. Morgen kun je weer vragen stellen.",
   "ecoCaution": "AI kan fouten maken. De bedragen komen uit je eigen plan.",
   "ecoSetting": "AI-econoom",
-  "privacy5": "Als je de AI-econoom toestaat, gaan je vraag en de bedragen en datums uit je plan via onze server naar Groq, dat het antwoord schrijft. Ook het door Apple ondertekende bewijs van je abonnement gaat naar onze server. We bewaren alleen hoeveel vragen er die dag zijn gesteld, hooguit 3 dagen.",
+  "privacy5": "Als je de AI-econoom toestaat, gaan je vraag en de bedragen en datums uit je plan via onze server naar Groq, dat het antwoord schrijft. Ook het door Apple ondertekende bewijs van je abonnement gaat naar onze server. We bewaren alleen hoeveel vragen er die dag zijn gesteld, hooguit 3 dagen. Eerdere berichten in deze chat en in gekoppelde chats worden ook verstuurd.",
   "willRemain": "blijft over",
   "ecoDaily": "Wat is vandaag het belangrijkste voor mij?",
   "ecoQ4": "Hoe zijn mijn uitgavenpatronen?",
-  "ecoQ5": "Hoeveel kan ik sparen?"
+  "ecoQ5": "Hoeveel kan ik sparen?",
+  "chatNew": "Nieuwe chat",
+  "chatList": "Chats",
+  "chatNone": "Nog geen chats.",
+  "chatKept": "Je chats blijven op deze telefoon.",
+  "chatRename": "Naam wijzigen",
+  "chatDeleteAsk": "Deze chat wordt van deze telefoon verwijderd.",
+  "chatLink": "Andere chats koppelen",
+  "chatLinkHint": "Bij het antwoorden kijk ik ook naar gekoppelde chats. Maximaal 3."
 }
