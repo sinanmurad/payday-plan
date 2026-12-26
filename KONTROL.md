@@ -214,3 +214,7 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [ ] Apple 1.0.0'ı onaylayınca: smd'nin bulduğu hatalar → main → testflight dalı → smd testi → 1.0.0'ı geri çek → `asc.py listing` + `attach` → incelemeye gönder (en geç 11 Ocak 2027) → 18 Ocak yayın
 - [x] 1.0.1 TestFlight'a yüklendi (26 Aralık 22:30). M işlemcili Mac'ler dolu olduğundan Intel Mac kullanılıyor (macos-26-intel, ~15 dk)
 - [ ] Nisan 2027'den sonraki sürümler iOS 27 SDK ile derlenmeli (Apple uyarısı)
+
+## Tek seferlik harcama (26 Aralık 2026 22:43, smd buldu)
+- [x] "yemek 1000 nakit" günlük gideri değiştirmez, bugünkü harcama olur; "her gün" denirse günlük (sunucu 26, gerçek modelle denendi)
+- [x] Nakit / kart söylenince karta ve kayda geçer; + ekranında da "nakit" tanınır (uygulama, 1.0.1 ikinci build)
