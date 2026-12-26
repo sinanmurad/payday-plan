@@ -435,5 +435,18 @@
   "chatDeleteAsk": "Deze chat wordt van deze telefoon verwijderd.",
   "chatLink": "Andere chats koppelen",
   "chatLinkHint": "Bij het antwoorden kijk ik ook naar gekoppelde chats. Maximaal 3.",
-  "repeatDaily": "Elke dag"
+  "repeatDaily": "Elke dag",
+  "chatSearch": "Zoek in chats",
+  "chatYesterday": "Gisteren",
+  "chatWeek": "Laatste 7 dagen",
+  "chatOlder": "Ouder",
+  "copy": "Kopiëren",
+  "copied": "Gekopieerd",
+  "share": "Delen",
+  "ecoConfirm": "Bevestigen",
+  "ecoSaved": "Opgeslagen.",
+  "ecoCancelled": "Oké, er is niets veranderd.",
+  "ecoUndone": "Ongedaan gemaakt. Je plan is weer zoals het was.",
+  "ecoMissed": "Ik begreep niet welke post je bedoelt, dus er is niets veranderd. Schrijf de naam en het bedrag.",
+  "ecoByCard": "Het wordt met de kaart betaald, dus je bedrag van vandaag blijft gelijk; het komt bij je kaartbetaling."
 }

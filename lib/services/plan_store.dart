@@ -518,7 +518,30 @@ class PlanStore extends ChangeNotifier {
       _data != null &&
       !_insightBusy &&
       _insightFailed != today &&
-      (_insight == null || _insight!.day != today || _insight!.lang != lang);
+      (_insight == null ||
+          _insight!.day != today ||
+          _insight!.lang != lang ||
+          _insight!.stamp != stamp && _insight!.asks < 4);
+
+  /// Planın kendisi değişti mi? Harcama ve bakiye bunu değiştirmez.
+  String get stamp {
+    final d = _data;
+    if (d == null) return '';
+    final j = d.toJson();
+    final text = jsonEncode([
+      for (final k in const [
+        'currency', 'paycheck', 'pay', 'living', 'bills', 'debts', 'goals', //
+        'incomes', 'pays', 'raises',
+      ])
+        j[k],
+      for (final c in d.cards) c.id,
+    ]);
+    var h = 7;
+    for (final c in text.codeUnits) {
+      h = (h * 31 + c) & 0x3fffffff;
+    }
+    return h.toRadixString(36);
+  }
 
   void insightStarted() {
     _insightBusy = true;
@@ -1540,7 +1563,15 @@ class Insight {
     required this.lang,
     required this.raw,
     required this.text,
+    this.stamp = '',
+    this.asks = 1,
   });
+
+  /// Söylendiği andaki planın izi; plan değişince söz yenilenir.
+  final String stamp;
+
+  /// Bugün kaçıncı söz.
+  final int asks;
 
   final Day day;
   final String lang;
@@ -1548,7 +1579,10 @@ class Insight {
   final String text;
 
   Map<String, Object?> toJson() =>
-      {'day': '$day', 'lang': lang, 'raw': raw, 'text': text};
+      {
+        'day': '$day', 'lang': lang, 'raw': raw, 'text': text, //
+        'stamp': stamp, 'asks': asks,
+      };
 
   static Insight? tryParse(String? s) {
     if (s == null) return null;
@@ -1567,6 +1601,8 @@ class Insight {
         lang: j['lang'] as String,
         raw: j['raw'] as String,
         text: j['text'] as String,
+        stamp: j['stamp'] is String ? j['stamp'] as String : '',
+        asks: j['asks'] is int ? j['asks'] as int : 1,
       );
     } on FormatException {
       return null;

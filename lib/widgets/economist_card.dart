@@ -49,8 +49,14 @@ Future<Told> askEconomist({
   List<Said> said(List<ChatTurn> turns, int last, [String? from]) => [
         for (final t in turns.skip(turns.length > last ? turns.length - last : 0))
           ...[
-            Said(t.question, mine: true, from: from),
-            Said(t.recoded(codes), mine: false, from: from),
+            if (t.question.isNotEmpty) Said(t.question, mine: true, from: from),
+            Said(
+              t.commands.isEmpty
+                  ? t.recoded(codes)
+                  : '${t.recoded(codes)} (WAITING: not saved yet)',
+              mine: false,
+              from: from,
+            ),
           ],
       ];
   final a = await scope.economist.ask(
@@ -64,10 +70,18 @@ Future<Told> askEconomist({
   );
   final text = brief.named(a.text);
   if (text.isEmpty) throw AskFailed('empty');
+  final commands = brief.commands(a.actions, canPay: store.canPay);
+  // Değişiklik önerisi hangi kayda ait anlaşılmadıysa söz verilmez.
+  if (question != l.ecoDaily &&
+      commands.isEmpty &&
+      a.actions is List && (a.actions as List).isNotEmpty) {
+    return Told('NOTHING CHANGED: the record was not understood.', l.ecoMissed,
+        const [], const {});
+  }
   return Told(
     a.text,
     text,
-    brief.commands(a.actions, canPay: store.canPay),
+    commands,
     {for (final e in brief.items.entries) e.key: e.value.id},
   );
 }
@@ -86,7 +100,9 @@ class _EconomistCardState extends State<EconomistCard> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final store = AppScope.of(context).store;
-    if (store.wantsInsight(context.lang)) {
+    // Üstünde başka ekran açıkken beklenir; dönünce plana bir kez bakılır.
+    final here = ModalRoute.of(context)?.isCurrent ?? true;
+    if (here && store.wantsInsight(context.lang)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _look());
     }
   }
@@ -101,6 +117,7 @@ class _EconomistCardState extends State<EconomistCard> {
     final money = context.planMoney;
     final day = store.today;
     final before = store.insight;
+    final stamp = store.stamp;
     store.insightStarted();
     Told? told;
     try {
@@ -124,7 +141,14 @@ class _EconomistCardState extends State<EconomistCard> {
     }
     await store.insightDone(told == null
         ? null
-        : Insight(day: day, lang: lang, raw: told.raw, text: told.text));
+        : Insight(
+            day: day,
+            lang: lang,
+            raw: told.raw,
+            text: told.text,
+            stamp: stamp,
+            asks: before?.day == day ? before!.asks + 1 : 1,
+          ));
   }
 
   @override
@@ -135,7 +159,9 @@ class _EconomistCardState extends State<EconomistCard> {
     final said = store.insight;
     final text = store.economistOn != true
         ? l.ecoIntro
-        : said != null && said.lang == context.lang
+        : said != null &&
+                said.lang == context.lang &&
+                !(store.insightBusy && said.stamp != store.stamp)
             ? said.text
             : store.insightBusy
                 ? l.ecoThinking

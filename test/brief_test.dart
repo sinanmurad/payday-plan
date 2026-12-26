@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:payday_plan/engine/brief.dart';
 import 'package:payday_plan/engine/command.dart';
+import 'package:payday_plan/engine/reply.dart';
 import 'package:payday_plan/engine/advisor.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/habits.dart';
@@ -139,6 +140,63 @@ void main() {
     ]);
     expect(b.commands('x', canPay: (_) => true), isEmpty);
     expect(b.commands([a('paid', item: gas)], canPay: (_) => false), isEmpty);
-    expect(CommandKind.values, hasLength(9)); // sunucudaki liste ile aynı
+    expect(CommandKind.values, hasLength(14)); // sunucudaki liste ile aynı
+  });
+
+  test('sohbetten yönetim: günlük gider, harcama, hedef, borç', () {
+    final b = brief('x');
+    final smoke = b.items.entries.firstWhere((e) => e.value.name == 'Sigara').key;
+    Map<String, Object?> a(String kind,
+            {Object? item, Object? amount, Object? name, Object? every}) =>
+        {'kind': kind, 'item': item, 'amount': amount, 'day': null, 'name': name,
+          'every': every};
+    String show(Command c) =>
+        '${c.kind.name} ${c.item?.name ?? c.name} ${c.amount} ${c.every?.name}';
+    List<String> run(List<Object?> all) =>
+        [for (final c in b.commands(all, canPay: (_) => true)) show(c)];
+    expect(run([
+      a('addLiving', name: 'Yemek', amount: 500, every: 'day'),
+      a('spend', name: 'ayakkabı', amount: 2000),
+      a('addGoal', name: 'Tatil', amount: 60000),
+      a('addDebt', name: 'Abim'),
+    ]), [
+      'addLiving Yemek 50000 day',
+      'spend ayakkabı 200000 null',
+      'addGoal Tatil 6000000 null',
+      'addDebt Abim null null',
+    ]);
+    // Var olan gider ikinci kez açılmaz; olmayan şeyi değiştirmek eklemektir.
+    expect(run([
+      a('addLiving', name: 'sigara', amount: 90, every: 'day'),
+      a('change', item: smoke, amount: 600, every: 'week'),
+      a('change', item: 'yemek', amount: 500),
+    ]), [
+      'change Sigara 9000 day',
+      'change Sigara 60000 week',
+      'addBill yemek 50000 null',
+    ]);
+    // Kayda gidip aynı döner.
+    for (final c in b.commands([
+      a('change', item: smoke, amount: 600, every: 'week'),
+      a('addGoal', name: 'Tatil', amount: 60000),
+    ], canPay: (_) => true)) {
+      expect(show(Command.parse(c.toJson())!), show(c));
+    }
+    expect(Command.parse({'kind': 'hack'}), isNull);
+  });
+
+  test('yazıyla onay: yalnızca mesajın tamamı onaysa', () {
+    for (final (lang, text, want) in [
+      ('tr', 'Onaylıyorum', Reply.yes), ('tr', 'evet!', Reply.yes),
+      ('tr', 'ok', Reply.yes), ('tr', 'vazgeç', Reply.no),
+      ('tr', 'geri al', Reply.undo), ('tr', 'evet ama 300 olsun', null),
+      ('tr', 'tamam mı?', null), ('de', 'Bestätigen', Reply.yes),
+      ('fr', "d'accord", Reply.yes), ('ja', 'はい', Reply.yes),
+      ('ar', 'نعم', Reply.yes), ('ar', 'تأكيد', Reply.yes),
+      ('el', 'Ναι', Reply.yes), ('bg', 'да', Reply.yes), ('ko', '네', Reply.yes),
+      ('es', 'Sí', Reply.yes), ('tr', '', null),
+    ]) {
+      expect(readReply(text, lang), want, reason: '$lang $text');
+    }
   });
 }

@@ -435,5 +435,18 @@
   "chatDeleteAsk": "이 대화를 휴대폰에서 삭제해요.",
   "chatLink": "다른 대화 연결",
   "chatLinkHint": "연결한 대화도 함께 보고 답해요. 최대 3개까지예요.",
-  "repeatDaily": "매일"
+  "repeatDaily": "매일",
+  "chatSearch": "대화 검색",
+  "chatYesterday": "어제",
+  "chatWeek": "최근 7일",
+  "chatOlder": "이전",
+  "copy": "복사",
+  "copied": "복사했어요",
+  "share": "공유",
+  "ecoConfirm": "확인",
+  "ecoSaved": "저장했어요.",
+  "ecoCancelled": "알겠어요. 바뀐 것은 없어요.",
+  "ecoUndone": "되돌렸어요. 계획이 이전과 같아요.",
+  "ecoMissed": "어떤 기록인지 알 수 없어서 아무것도 바꾸지 않았어요. 이름과 금액을 적어 주세요.",
+  "ecoByCard": "카드로 결제하므로 오늘 금액은 그대로이고, 카드 결제액에 더해져요."
 }

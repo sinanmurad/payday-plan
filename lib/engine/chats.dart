@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'command.dart';
 import 'day.dart';
 
 /// Ekonomistle konuşmalar. Yalnızca telefonda durur.
@@ -9,7 +10,24 @@ class ChatTurn {
     required this.raw,
     required this.text,
     this.refs = const {},
+    this.commands = const [],
+    this.done = false,
   });
+
+  /// Onay bekleyen değişiklikler; sohbet kapanıp açılınca da durur.
+  final List<Command> commands;
+
+  /// Uygulamanın kendi yazdığı sonuç: kaydedildi, vazgeçildi, geri alındı.
+  final bool done;
+
+  ChatTurn waiting(List<Command> left) => ChatTurn(
+        question: question,
+        raw: raw,
+        text: text,
+        refs: refs,
+        commands: left,
+        done: done,
+      );
 
   final String question;
 
@@ -31,8 +49,15 @@ class ChatTurn {
         return now == null ? '(—)' : '[$now]';
       });
 
-  Map<String, Object?> toJson() =>
-      {'q': question, 'raw': raw, 'text': text, 'refs': refs};
+  Map<String, Object?> toJson() => {
+        'q': question,
+        'raw': raw,
+        'text': text,
+        'refs': refs,
+        if (commands.isNotEmpty)
+          'commands': [for (final c in commands) c.toJson()],
+        if (done) 'done': true,
+      };
 
   static ChatTurn? parse(Object? j) {
     if (j is! Map ||
@@ -52,6 +77,11 @@ class ChatTurn {
             if (e.key is String && e.value is String)
               e.key as String: e.value as String,
       },
+      commands: [
+        if (j['commands'] case final List<Object?> all)
+          for (final c in all) ?Command.parse(c),
+      ],
+      done: j['done'] == true,
     );
   }
 }
@@ -107,6 +137,10 @@ class Chat {
       turns: all.length > maxTurns ? all.sublist(all.length - maxTurns) : all,
     );
   }
+
+  /// Bir mesajın yeni hali; sıra ve gün değişmez.
+  Chat replacing(ChatTurn old, ChatTurn now) => copyWith(
+      turns: [for (final t in turns) identical(t, old) ? now : t]);
 
   Map<String, Object?> toJson() => {
         'id': id,

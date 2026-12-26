@@ -6,8 +6,10 @@ import '../engine/command.dart';
 import '../engine/day.dart';
 import '../engine/ledger.dart';
 import '../engine/planner.dart';
+import '../engine/quick.dart';
 import '../engine/recurrence.dart';
 import '../screens/setup_screen.dart';
+import '../l10n/app_localizations.dart';
 import '../services/plan_store.dart';
 import 'card_forms.dart';
 import 'common.dart';
@@ -48,7 +50,7 @@ DueBill? _due(PlanStore store, String id) =>
 
 /// Yeni ya da var olan ödeme; form kaydedince her yer güncellenir.
 Future<void> addBill(BuildContext context,
-    {Bill? bill, String? name, int? amount, Day? date}) async {
+    {Bill? bill, String? name, int? amount, Day? date, bool quiet = false}) async {
   final store = AppScope.read(context).store;
   final before = store.data!;
   final result = await showFormSheet<BillResult>(
@@ -66,7 +68,7 @@ Future<void> addBill(BuildContext context,
   if (result == null) return;
   if (result.daily case (final String name, final int? amount)) {
     if (!context.mounted) return;
-    return addLiving(context, name: name, amount: amount, instead: bill);
+    return addLiving(context, name: name, amount: amount, instead: bill, quiet: quiet);
   }
   final saved = result.bill;
   if (result.toCard) {
@@ -78,10 +80,11 @@ Future<void> addBill(BuildContext context,
   } else {
     await store.saveBill(saved);
   }
-  if (context.mounted) _done(context, before);
+  if (!quiet && context.mounted) _done(context, before);
 }
 
-Future<void> addIncome(BuildContext context, {Bill? income, int? amount}) async {
+Future<void> addIncome(BuildContext context,
+    {Bill? income, int? amount, bool quiet = false}) async {
   final store = AppScope.read(context).store;
   final before = store.data!;
   final result = await showFormSheet<BillResult>(
@@ -101,12 +104,12 @@ Future<void> addIncome(BuildContext context, {Bill? income, int? amount}) async 
   saved == null
       ? await store.removeIncome(income!.id)
       : await store.saveIncome(saved);
-  if (context.mounted) _done(context, before);
+  if (!quiet && context.mounted) _done(context, before);
 }
 
 /// Sürekli yapılan harcama. [instead]: günlük gidere çevrilen fatura.
 Future<void> addLiving(BuildContext context,
-    {String? name, int? amount, Bill? instead}) async {
+    {String? name, int? amount, Bill? instead, Every? every, bool quiet = false}) async {
   final store = AppScope.read(context).store;
   final before = store.data!;
   final result = await showFormSheet<FormResult<Living>>(
@@ -121,19 +124,20 @@ Future<void> addLiving(BuildContext context,
       pay: before.living.lastOrNull?.pay,
       name: name,
       amount: amount,
-      every: name == null ? null : Every.day,
+      every: every ?? (name == null ? null : Every.day),
     ),
   );
   final saved = result?.value;
   if (saved == null) return;
   await store.saveLiving(saved);
   if (instead != null) await store.removeBill(instead.id);
-  if (context.mounted) _done(context, before);
+  if (!quiet && context.mounted) _done(context, before);
 }
 
 /// Bugün hesaba giren, planda olmayan para.
 Future<void> incomeArrived(
-    BuildContext context, int amount, String name) async {
+    BuildContext context, int amount, String name,
+    {bool quiet = false}) async {
   final store = AppScope.read(context).store;
   final before = store.data!;
   final id = 'now${DateTime.now().microsecondsSinceEpoch}';
@@ -146,14 +150,15 @@ Future<void> incomeArrived(
               due: Recurrence(Repeat.once, store.today)),
           store.today),
       amount);
-  if (context.mounted) _done(context, before);
+  if (!quiet && context.mounted) _done(context, before);
 }
 
 Future<void> salaryIs(BuildContext context, int amount) async {
+  const quiet = false;
   final store = AppScope.read(context).store;
   final before = store.data!;
   await store.setBasePay(amount);
-  if (context.mounted) _done(context, before);
+  if (!quiet && context.mounted) _done(context, before);
 }
 
 void _done(BuildContext context, PlanData before) {
@@ -178,75 +183,209 @@ class CommandRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Panel(
         children: [
-          for (final (i, c) in commands.indexed) _row(context, c, i == 0),
+          for (final (i, c) in commands.indexed)
+            CommandRow(c,
+                first: i == 0,
+                onTap: () => onDone((host) => runCommand(host, c))),
         ],
       );
+}
 
-  Widget _row(BuildContext context, Command c, bool first) {
-    final l = context.l10n;
-    final m = context.planMoney;
-    final amount = c.amount == null ? '' : m.format(c.amount!);
-    final name = c.item?.name ?? c.name ?? '';
-    final (icon, tone, title, below) = switch (c.kind) {
-      CommandKind.remove =>
-        (Icons.delete_outline_rounded, Look.red, l.cmdRemove(name), null),
-      CommandKind.paid =>
-        (Icons.check_rounded, Look.green, l.cmdPaid(name), c.amount == null ? null : amount),
-      CommandKind.change => (
-          Icons.edit_rounded, Look.blue, l.cmdChange(name, amount),
-          c.day == null ? null : l.cmdDay('${c.day}'), //
-        ),
-      CommandKind.open =>
-        (Icons.edit_rounded, Look.blue, l.cmdOpen(name), null),
-      CommandKind.addBill when _isDaily(context, c) => (
-          Icons.shopping_basket_rounded,
-          Look.green,
-          l.cmdAdd(name),
-          [l.repeatDaily, if (c.amount != null) amount].join(' · '),
-        ),
-      CommandKind.addBill => (
-          Icons.receipt_long_rounded,
-          Look.violet,
-          l.cmdAdd(name),
-          [if (c.amount != null) amount, if (c.day != null) l.cmdDay('${c.day}')]
-              .join(' · '),
-        ),
-      CommandKind.salary => (
-          Icons.payments_rounded, Look.yellow, l.salaryNow,
-          '$amount · ${l.salaryNowBody}', //
-        ),
-      CommandKind.income => (
-          Icons.south_west_rounded, Look.green, l.incomeNow,
-          '$amount · ${l.incomeNowBody}', //
-        ),
-      CommandKind.balance => (
-          Icons.account_balance_wallet_rounded, Look.green,
-          l.cmdBalance(amount), null, //
-        ),
-      CommandKind.limit =>
-        (Icons.credit_card_rounded, Look.blue, l.cmdLimit(name, amount), null),
-    };
+class CommandRow extends StatelessWidget {
+  const CommandRow(this.command,
+      {super.key, required this.first, required this.onTap});
+  final Command command;
+  final bool first;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, tone, title, below) = _face(context, command);
     return LookRow(
       first: first,
       look: Look.of(icon, tone),
       title: title,
-      below: below ?? '',
+      below: below,
       amount: '',
-      onTap: () => onDone((host) => runCommand(host, c)),
+      onTap: onTap,
     );
   }
 }
 
+/// Değişikliğin ekrandaki hali: ikon, renk, başlık, alt satır.
+(IconData, (Color, Color), String, String) _face(
+    BuildContext context, Command c) {
+  final l = context.l10n;
+  final m = context.planMoney;
+  final d = AppScope.read(context).store.data!;
+  final amount = c.amount == null ? '' : m.format(c.amount!);
+  final name = c.item?.name ?? c.name ?? '';
+  String line(List<String> parts) =>
+      parts.where((x) => x.isNotEmpty).join(' · ');
+  final daily = c.kind == CommandKind.addLiving || _isDaily(context, c);
+  return switch (c.kind) {
+    CommandKind.remove =>
+      (Icons.delete_outline_rounded, Look.red, l.cmdRemove(name), ''),
+    CommandKind.paid => (Icons.check_rounded, Look.green, l.cmdPaid(name), amount),
+    CommandKind.change => (
+        Icons.edit_rounded, Look.blue, l.cmdChange(name, amount),
+        c.day != null
+            ? l.cmdDay('${c.day}')
+            : c.item!.kind == ItemKind.living
+                ? _everyText(l, _everyOf(d, c))
+                : '', //
+      ),
+    CommandKind.open => (Icons.edit_rounded, Look.blue, l.cmdOpen(name), ''),
+    CommandKind.addBill || CommandKind.addLiving when daily => (
+        Icons.shopping_basket_rounded, Look.green,
+        line([l.addCost, c.name!]),
+        line([
+          _everyText(l, c.every ?? Every.day),
+          amount,
+          if (_payFor(d, c) case final String p) payLabel(l, d.cards, p),
+        ]), //
+      ),
+    CommandKind.addBill || CommandKind.addLiving => (
+        Icons.receipt_long_rounded, Look.violet, l.cmdAdd(name),
+        line([amount, if (c.day != null) l.cmdDay('${c.day}')]), //
+      ),
+    CommandKind.salary => (
+        Icons.payments_rounded, Look.yellow, l.salaryNow,
+        '$amount · ${l.salaryNowBody}', //
+      ),
+    CommandKind.income => (
+        Icons.south_west_rounded, Look.green, l.incomeNow,
+        '$amount · ${l.incomeNowBody}', //
+      ),
+    CommandKind.balance => (
+        Icons.account_balance_wallet_rounded, Look.green,
+        l.cmdBalance(amount), '', //
+      ),
+    CommandKind.limit =>
+      (Icons.credit_card_rounded, Look.blue, l.cmdLimit(name, amount), ''),
+    CommandKind.spend => (
+        Icons.shopping_bag_rounded, Look.pink, l.cmdSpend,
+        line([
+          c.name ?? '',
+          amount,
+          payLabel(l, d.cards, _spendPay(context, d, c)),
+        ]), //
+      ),
+    CommandKind.addGoal => (
+        Icons.savings_rounded, Look.yellow, l.addGoal, line([name, amount]), //
+      ),
+    CommandKind.saveToGoal =>
+      (Icons.savings_rounded, Look.yellow, name, '+$amount'),
+    CommandKind.addDebt =>
+      (Icons.account_balance_rounded, Look.pink, l.addDebt, name),
+  };
+}
+
+String _everyText(AppLocalizations l, Every e) => switch (e) {
+      Every.day => l.repeatDaily,
+      Every.week => l.repeatWeekly,
+      Every.month => l.repeatMonthly,
+    };
+
+Every _everyOf(PlanData d, Command c) =>
+    c.every ??
+    d.living.where((x) => x.id == c.item!.id).firstOrNull?.every ??
+    Every.day;
+
+/// Yeni günlük gider neyle ödenecek? null: bilinmiyor, formda sorulur.
+String? _payFor(PlanData d, Command c) {
+  if (d.cards.isEmpty) return Living.cash;
+  final said = c.item?.kind == ItemKind.card ? c.item!.id : null;
+  return said ?? d.living.lastOrNull?.pay;
+}
+
+/// Bugünkü harcama: söylenen kart, yoksa o türü neyle ödüyorsa o.
+String _spendPay(BuildContext context, PlanData d, Command c) {
+  final cat = _catOf(context, c.name ?? '');
+  final p = c.item?.id ??
+      d.living.where((x) => x.cat == cat).firstOrNull?.pay ??
+      d.living.lastOrNull?.pay;
+  return d.cards.any((x) => x.id == p) ? p! : Living.cash;
+}
+
+Cat _catOf(BuildContext context, String name) {
+  final l = context.l10n;
+  final store = AppScope.read(context).store;
+  return readSpend(
+        name,
+        money: context.planMoney,
+        learned: store.data!.words,
+        names: {for (final c in spendCats) c: catLabel(l, c)},
+      ).cat ??
+      Cat.other;
+}
+
 /// Yemek, yol, sigara gibi günü olmayan şey fatura değildir.
 bool _isDaily(BuildContext context, Command c) =>
-    c.daily || c.day == null && dailyCat(context, c.name ?? '') != null;
+    c.kind == CommandKind.addBill &&
+    (c.daily || c.day == null && dailyCat(context, c.name ?? '') != null);
+
+/// Kaydı duruyor mu? Eski sohbetteki öneri silinmiş kayda ait olabilir.
+bool commandAlive(PlanStore store, Command c) {
+  final d = store.data!;
+  final id = c.item?.id;
+  if (id == null) return true;
+  final here = switch (c.item!.kind) {
+    ItemKind.bill => d.bills.any((x) => x.id == id),
+    ItemKind.card => d.cards.any((x) => x.id == id),
+    ItemKind.income => d.incomes.any((x) => x.id == id),
+    ItemKind.debt => d.debts.any((x) => x.id == id),
+    ItemKind.living => d.living.any((x) => x.id == id),
+    ItemKind.goal => d.goals.any((x) => x.id == id),
+  };
+  return here && (c.kind != CommandKind.paid || _due(store, id) != null);
+}
+
+/// Dokununca form açılan değişiklik; son tutarı formda kişi yazar.
+bool commandAsks(BuildContext context, Command c) {
+  final d = AppScope.read(context).store.data!;
+  return switch (c.kind) {
+    CommandKind.open || CommandKind.paid || CommandKind.addDebt => true,
+    CommandKind.addLiving => c.amount == null || _payFor(d, c) == null,
+    CommandKind.addBill => _isDaily(context, c)
+        ? c.amount == null || _payFor(d, c) == null
+        : c.amount == null || c.day == null,
+    CommandKind.limit =>
+      d.cards.any((x) => x.id == c.item!.id && x.limit == 0),
+    _ => false,
+  };
+}
+
+/// Kaydedilenin tek satırı. Formda değişmiş olabilecek tutar yazılmaz.
+String commandLine(BuildContext context, Command c) {
+  if (commandAsks(context, c)) return c.item?.name ?? c.name ?? '';
+  final (_, _, title, below) = _face(context, c);
+  return below.isEmpty ? title : '$title · $below';
+}
+
+/// Bugünkü rakamı değil kart ödemesini büyüten değişiklik mi?
+bool commandOnCard(BuildContext context, Command c) {
+  final d = AppScope.read(context).store.data!;
+  return switch (c.kind) {
+    CommandKind.addLiving || CommandKind.addBill =>
+      (c.kind == CommandKind.addLiving || _isDaily(context, c)) &&
+          d.onCard(_payFor(d, c)),
+    CommandKind.spend => d.onCard(_spendPay(context, d, c)),
+    CommandKind.change => d.living
+        .any((x) => x.id == c.item!.id && d.onCard(x.pay)),
+    _ => false,
+  };
+}
 
 /// Seçilen öneriyi yapar. [context]: sayfa kapandıktan sonra da yaşayan ekran.
-Future<void> runCommand(BuildContext context, Command c) async {
+/// [quiet]: sonucu çağıran söyler, altta ayrıca not çıkmaz.
+Future<void> runCommand(BuildContext context, Command c,
+    {bool quiet = false}) async {
   final store = AppScope.read(context).store;
   final before = store.data!;
   final id = c.item?.id;
   Bill? bill() => before.bills.where((b) => b.id == id).firstOrNull;
+  if (!commandAlive(store, c)) return;
   switch (c.kind) {
     case CommandKind.remove:
       switch (c.item!.kind) {
@@ -266,27 +405,18 @@ Future<void> runCommand(BuildContext context, Command c) async {
     case CommandKind.paid:
       return payBill(context, _due(store, id!)!, amount: c.amount);
     case CommandKind.change:
-      final b = bill()!;
-      await store.saveBill(c.day == null
-          ? b.copyWith(amount: c.amount)
-          : Bill(
-              id: b.id,
-              name: b.name,
-              amount: c.amount!,
-              due: Recurrence(b.due.repeat, nextDayOf(c.day!, store.today)),
-              last: b.last,
-              pay: b.pay,
-            ));
+      await _change(store, c);
     case CommandKind.open:
       switch (c.item!.kind) {
         case ItemKind.bill:
-          return addBill(context, bill: bill());
+          return addBill(context, bill: bill(), quiet: quiet);
         case ItemKind.card:
           return editCard(context,
               card: before.cards.firstWhere((x) => x.id == id));
         case ItemKind.income:
           return addIncome(context,
-              income: before.incomes.firstWhere((x) => x.id == id));
+              income: before.incomes.firstWhere((x) => x.id == id),
+              quiet: quiet);
         case ItemKind.debt:
           return editDebt(context,
               debt: before.debts.firstWhere((x) => x.id == id));
@@ -297,12 +427,27 @@ Future<void> runCommand(BuildContext context, Command c) async {
           return editGoal(context,
               goal: before.goals.firstWhere((x) => x.id == id));
       }
-    case CommandKind.addBill when _isDaily(context, c):
-      return addLiving(context, name: c.name, amount: c.amount);
-    case CommandKind.addBill:
+    case CommandKind.addBill || CommandKind.addLiving
+        when c.kind == CommandKind.addLiving || _isDaily(context, c):
+      final pay = _payFor(before, c);
+      // Eksik varsa ya da + satırından geldiyse formda tamamlanır.
+      if (!quiet || c.amount == null || pay == null) {
+        return addLiving(context,
+            name: c.name, amount: c.amount, every: c.every, quiet: quiet);
+      }
+      await store.saveLiving(Living(
+        id: newId(),
+        name: _capital(c.name!, context.lang),
+        cat: dailyCat(context, c.name!) ?? Cat.other,
+        amount: c.amount!,
+        every: c.every ?? Every.day,
+        pay: pay,
+      ));
+    case CommandKind.addBill || CommandKind.addLiving:
       final day = c.day == null ? null : nextDayOf(c.day!, store.today);
       if (c.amount == null || day == null) {
-        return addBill(context, name: c.name, amount: c.amount, date: day);
+        return addBill(context,
+            name: c.name, amount: c.amount, date: day, quiet: quiet);
       }
       await store.saveBill(Bill(
         id: newId(),
@@ -313,13 +458,100 @@ Future<void> runCommand(BuildContext context, Command c) async {
     case CommandKind.salary:
       await store.setBasePay(c.amount!);
     case CommandKind.income:
-      return incomeArrived(context, c.amount!, context.l10n.incomeRow);
+      return incomeArrived(context, c.amount!, context.l10n.incomeRow,
+          quiet: quiet);
     case CommandKind.balance:
       await store.setBalance(c.amount!);
     case CommandKind.limit:
       final card = before.cards.firstWhere((x) => x.id == id);
       if (card.limit == 0) return editCard(context, card: card);
       await store.setFree(id!, c.amount!);
+    case CommandKind.spend:
+      final cat = _catOf(context, c.name ?? '');
+      final pay = _spendPay(context, before, c);
+      if (limitShort(store.cardsLeft[pay], c.amount)) {
+        // Limit bankadakiyle aynı değilse önce o düzeltilir.
+        await fixLimit(context, before.cards.firstWhere((x) => x.id == pay));
+        if (limitShort(store.cardsLeft[pay], c.amount)) return;
+      }
+      await store.spend(
+        c.amount!,
+        essentials: before.living.any((x) =>
+            x.cat == cat &&
+            (before.onCard(x.pay) ? x.pay : Living.cash) == pay),
+        cat: cat,
+        card: pay == Living.cash ? null : pay,
+        note: c.name,
+      );
+    case CommandKind.addGoal:
+      await store.saveGoal(Goal(
+          id: newId(),
+          name: _capital(c.name!, context.lang),
+          target: c.amount!));
+    case CommandKind.saveToGoal:
+      final g = before.goals.firstWhere((x) => x.id == id);
+      await store.saveGoal(g.copyWith(saved: g.saved + c.amount!));
+    case CommandKind.addDebt:
+      return editDebt(context, name: c.name);
   }
-  if (context.mounted) _done(context, before);
+  if (!quiet && context.mounted) _done(context, before);
+}
+
+/// Var olan kaydın yeni tutarı.
+Future<void> _change(PlanStore store, Command c) async {
+  final d = store.data!;
+  final id = c.item!.id;
+  final amount = c.amount!;
+  switch (c.item!.kind) {
+    case ItemKind.bill:
+      final b = d.bills.firstWhere((x) => x.id == id);
+      await store.saveBill(c.day == null
+          ? b.copyWith(amount: amount)
+          : Bill(
+              id: b.id,
+              name: b.name,
+              amount: amount,
+              due: Recurrence(b.due.repeat, nextDayOf(c.day!, store.today)),
+              last: b.last,
+              pay: b.pay,
+            ));
+    case ItemKind.living:
+      final x = d.living.firstWhere((x) => x.id == id);
+      await store.saveLiving(Living(
+        id: x.id,
+        name: x.name,
+        cat: x.cat,
+        amount: amount,
+        every: c.every ?? x.every,
+        pay: x.pay,
+      ));
+    case ItemKind.income:
+      await store.saveIncome(
+          d.incomes.firstWhere((x) => x.id == id).copyWith(amount: amount));
+    case ItemKind.debt:
+      final x = d.debts.firstWhere((x) => x.id == id);
+      await store.saveDebt(Debt(
+        id: x.id,
+        name: x.name,
+        owed: x.owed,
+        asOf: x.asOf,
+        payment: amount,
+        due: x.due,
+        rateBps: x.rateBps,
+      ));
+    case ItemKind.goal:
+      await store.saveGoal(d.goals
+          .firstWhere((x) => x.id == id)
+          .copyWith(target: amount));
+    case ItemKind.card:
+      break; // kart formda değişir
+  }
+}
+
+/// "yemek" → "Yemek".
+String _capital(String s, String lang) {
+  final t = s.trim();
+  if (t.isEmpty) return t;
+  final first = t[0] == 'i' && lang.startsWith('tr') ? 'İ' : t[0].toUpperCase();
+  return first + t.substring(1);
 }

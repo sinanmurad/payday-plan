@@ -1,9 +1,13 @@
 import 'day.dart';
+import 'ledger.dart';
 import 'money.dart';
 
 /// Yazılan cümleden ne istendiği anlaşılır. Hiçbir şey kendiliğinden
 /// yapılmaz: ekranda öneri olarak çıkar, dokununca olur.
-enum CommandKind { remove, paid, change, open, addBill, salary, income, balance, limit }
+enum CommandKind {
+  remove, paid, change, open, addBill, salary, income, balance, limit, //
+  addLiving, spend, addGoal, saveToGoal, addDebt,
+}
 
 enum ItemKind { bill, card, income, debt, living, goal }
 
@@ -17,7 +21,7 @@ class Item {
 
 class Command {
   const Command(this.kind,
-      {this.item, this.amount, this.day, this.name, this.daily = false});
+      {this.item, this.amount, this.day, this.name, this.daily = false, this.every});
   final CommandKind kind;
   final Item? item;
   final int? amount;
@@ -30,6 +34,42 @@ class Command {
 
   /// "Her gün 300 yemek": fatura değil, günlük gider.
   final bool daily;
+
+  /// Günlük giderin birimi.
+  final Every? every;
+
+  Map<String, Object?> toJson() => {
+        'kind': kind.name,
+        if (item case final Item i) 'item': [i.kind.name, i.id, i.name],
+        'amount': ?amount,
+        'day': ?day,
+        'name': ?name,
+        if (daily) 'daily': true,
+        if (every != null) 'every': every!.name,
+      };
+
+  static Command? parse(Object? j) {
+    if (j is! Map) return null;
+    final kind = CommandKind.values.asNameMap()[j['kind']];
+    if (kind == null) return null;
+    Item? item;
+    if (j['item'] case [final String k, final String id, final String name]) {
+      final type = ItemKind.values.asNameMap()[k];
+      if (type != null) item = Item(type, id, name);
+    }
+    final amount = j['amount'];
+    final day = j['day'];
+    final name = j['name'];
+    return Command(
+      kind,
+      item: item,
+      amount: amount is int && amount > 0 ? amount : null,
+      day: day is int && day >= 1 && day <= 31 ? day : null,
+      name: name is String ? name : null,
+      daily: j['daily'] == true,
+      every: Every.values.asNameMap()[j['every']],
+    );
+  }
 }
 
 /// Sıra: sil, ödendi, maaş, geldi, bakiye, limit, her ay/ekle.

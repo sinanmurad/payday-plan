@@ -27,6 +27,7 @@ import 'package:payday_plan/screens/subscribe_screen.dart';
 import 'package:payday_plan/widgets/horizon.dart';
 import 'package:payday_plan/widgets/scene.dart';
 import 'package:payday_plan/screens/ask_screen.dart';
+import 'package:payday_plan/screens/chats_screen.dart';
 import 'package:payday_plan/widgets/command_rows.dart';
 import 'package:payday_plan/widgets/common.dart';
 import 'package:payday_plan/widgets/economist_card.dart';
@@ -83,6 +84,9 @@ class _Files implements BackupFiles {
     this.name = name;
     this.text = text;
   }
+
+  @override
+  Future<void> shareText(String text, Rect origin) async => this.text = text;
 
   @override
   Future<String?> pick() async => text;
@@ -1063,21 +1067,105 @@ void main() {
     await _shot(t, 'tr_73_klavye_sohbet');
   });
 
-  testWidgets('ekonomistin yemek önerisi fatura formu açmaz', (t) async {
-    _size(t, const Size(390, 1200));
+  for (final lang in ['tr', 'ar', 'de']) {
+    testWidgets('sohbetten kaydetme: yazarak onay, düğme, geri al ($lang)',
+        (t) async {
+      _size(t, const Size(390, 844));
+      final app = await _smd(t, lang, pay: 'k1');
+      final l = await AppLocalizations.delegate.load(Locale(lang));
+      app.economist.answer = const Answer('Onaylarsan yemek yazılacak.', [
+        {'kind': 'addLiving', 'item': null, 'amount': 500, 'day': null,
+          'name': 'yemek', 'every': 'day'},
+      ]);
+      await app.store.setEconomist(true);
+      await t.pumpAndSettle();
+      await _open(t, const AskScreen());
+      Future<void> say(String q) async {
+        await t.enterText(find.byType(TextField), q);
+        await t.testTextInput.receiveAction(TextInputAction.send);
+        await t.pumpAndSettle();
+      }
+
+      final before = app.store.data!.living.length;
+      await say('yemek + 500');
+      expect(app.store.data!.living, hasLength(before));
+      await _shot(t, '${lang}_74_onay_bekler');
+      final asked = app.economist.asked.length;
+      // Kapanıp açılınca öneri durur.
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+      await _open(t, const AskScreen());
+      await say(lang == 'tr' ? 'onaylıyorum' : 'ok');
+      // Yapay zekaya sorulmadan gerçekten kaydedildi.
+      expect(app.economist.asked, hasLength(asked));
+      final food = app.store.data!.living.last;
+      expect((food.name, food.amount, food.pay), ('Yemek', 50000, 'k1'));
+      expect(find.textContaining(l.ecoSaved), findsOneWidget);
+      expect(find.textContaining(l.ecoByCard), findsOneWidget);
+      expect(find.text(l.ecoConfirm), findsNothing);
+      await _shot(t, '${lang}_75_kaydedildi');
+      await t.tap(find.text(l.undo));
+      await t.pumpAndSettle();
+      expect(app.store.data!.living, hasLength(before));
+      expect(find.text(l.ecoUndone), findsOneWidget);
+
+      // Düğmeyle: hesaptan ödenen harcama bugünkü rakamı değiştirir.
+      app.economist.answer = const Answer('Hesapta 9.000 olacak.', [
+        {'kind': 'balance', 'item': null, 'amount': 9000, 'day': null,
+          'name': null, 'every': null},
+      ]);
+      await say('hesapta 9000 var');
+      await t.tap(find.text(l.ecoConfirm));
+      await t.pumpAndSettle();
+      expect(app.store.data!.balance, 900000);
+      // Sonraki soru sonucu bilir; ad sunucuya gitmez.
+      app.economist.answer = const Answer('Tamam.');
+      await say('peki şimdi');
+      final past = app.economist.asked.last.$3;
+      expect(past.any((s) => s.text.startsWith('SAVED')), isTrue);
+      expect(past.any((s) => s.text.startsWith('UNDONE')), isTrue);
+      expect(past.every((s) => s.text.isNotEmpty), isTrue);
+      expect(t.takeException(), isNull);
+
+      // Vazgeçilen öneri bir daha sorulmaz.
+      app.economist.answer = const Answer('Silinsin mi?', [
+        {'kind': 'remove', 'item': 'L1', 'amount': null, 'day': null, 'name': null},
+      ]);
+      await say('sigarayı sil');
+      await say(lang == 'de' ? 'nein' : lang == 'ar' ? 'لا' : 'vazgeç');
+      expect(find.text(l.ecoCancelled), findsOneWidget);
+      expect(find.text(l.ecoConfirm), findsNothing);
+      expect(app.store.data!.living, hasLength(before));
+    });
+  }
+
+  testWidgets('anlaşılmayan değişiklik için "yazıldı" denmez', (t) async {
+    _size(t, const Size(390, 844));
     final app = await _smd(t, 'tr', pay: 'k1');
-    app.economist.answer = const Answer('Onaylarsan yemek eklenecek.', [
-      {'kind': 'addBill', 'item': null, 'amount': 300, 'day': null, 'name': 'yemek'},
+    app.economist.answer = const Answer('Onaylarsan silinecek.', [
+      {'kind': 'remove', 'item': 'B99', 'amount': null, 'day': null, 'name': null},
     ]);
     await app.store.setEconomist(true);
     await t.pumpAndSettle();
-    await _open(t, const AskScreen(initial: 'yemek ekle 300'));
-    await _shot(t, 'tr_72_yemek_onerisi');
-    await t.tap(find.descendant(
-        of: find.byType(CommandRows), matching: find.byType(LookRow)));
+    await _open(t, const AskScreen(initial: 'şunu sil'));
+    expect(find.text('Onaylarsan silinecek.'), findsNothing);
+    expect(find.textContaining('anlayamadım'), findsOneWidget);
+  });
+
+  testWidgets('plan değişince ana ekrandaki söz yenilenir', (t) async {
+    _size(t, const Size(390, 844));
+    final app = await _smd(t, 'tr', pay: 'k1');
+    app.economist.answer = const Answer('Birinci söz.');
+    await app.store.setEconomist(true);
     await t.pumpAndSettle();
-    expect(find.byType(LivingSheet), findsOneWidget);
-    expect(find.byType(BillSheet), findsNothing);
+    app.economist.answer = const Answer('İkinci söz.');
+    final x = app.store.data!.living.first;
+    for (var i = 1; i <= 6; i++) {
+      await app.store.saveLiving(x.copyWith(amount: x.amount + i * 100));
+      await t.pumpAndSettle();
+    }
+    expect(find.text('İkinci söz.'), findsOneWidget);
+    expect(app.economist.asked, hasLength(4)); // günde en çok dört
   });
 
   testWidgets('limiti yetmeyen kartla kaydedilmez, limit düzeltilince olur',
@@ -1328,7 +1416,7 @@ void main() {
       expect(mine(), hasLength(1));
       expect(app.store.economistOn, isTrue);
       expect(find.textContaining('[B1]'), findsNothing);
-      expect(find.byType(CommandRows), findsOneWidget);
+      expect(find.byType(CommandRow), findsOneWidget);
       if (lang != 'de') await _shot(t, '${lang}_61_cevap');
       // İkinci soru öncekini bağlam olarak taşır.
       app.economist.error = AskFailed('x');
@@ -1468,11 +1556,22 @@ void main() {
       await _open(t, const AskScreen());
       expect(find.text('ikisini karşılaştır'), findsOneWidget);
 
-      // Listeden silinen sohbetin bağı da kalkar.
+      // Kopyala düğmesi çalışır.
+      await t.tap(find.byTooltip(l.copy).first);
+      await t.pumpAndSettle();
+      expect(find.text(l.copied), findsOneWidget);
+
+      // Yan menü: ara, seç; silinen sohbetin bağı da kalkar.
       await t.tap(find.byTooltip(l.chatList));
       await t.pumpAndSettle();
+      expect(find.text(l.tabToday), findsWidgets);
       await _shot(t, '${lang}_69_sohbetler');
-      await t.tap(find.byIcon(Icons.more_vert_rounded).last);
+      final menu = find.byType(ChatDrawer);
+      Finder inMenu(Finder f) => find.descendant(of: menu, matching: f);
+      await t.enterText(inMenu(find.byType(TextField)), 'ILK SORU');
+      await t.pumpAndSettle();
+      expect(inMenu(find.byType(ListTile)), findsOneWidget);
+      await t.tap(inMenu(find.byIcon(Icons.more_vert_rounded)));
       await t.pumpAndSettle();
       await t.tap(find.text(l.delete));
       await t.pumpAndSettle();

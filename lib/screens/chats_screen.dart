@@ -2,76 +2,173 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../engine/chats.dart';
+import '../engine/command.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Kayıtlı sohbetler: aç, adını değiştir, sil. Seçilenin kimliğiyle kapanır.
-class ChatsScreen extends StatelessWidget {
-  const ChatsScreen({super.key, this.open});
+/// Kayıtlı sohbetler, sohbetin yanından açılır: yeni, ara, seç; üç noktadan
+/// adını değiştir ya da sil.
+class ChatDrawer extends StatefulWidget {
+  const ChatDrawer({
+    super.key,
+    required this.open,
+    required this.onOpen,
+    required this.onNew,
+    required this.onDeleted,
+  });
 
   /// Şu an açık olan sohbet.
   final String? open;
+  final void Function(String id) onOpen;
+  final VoidCallback onNew;
+  final void Function(String id) onDeleted;
+
+  @override
+  State<ChatDrawer> createState() => _ChatDrawerState();
+}
+
+class _ChatDrawerState extends State<ChatDrawer> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(Chat c, String q) =>
+      foldText(c.title).contains(q) ||
+      c.turns.any((t) =>
+          foldText(t.question).contains(q) || foldText(t.text).contains(q));
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final chats = AppScope.of(context).store.chats;
-    return PageFrame(
-      top: const BackRow(),
-      children: [
-        Heading(l.chatList),
-        Text(
-          chats.isEmpty ? l.chatNone : l.chatKept,
-          style: const TextStyle(
-              fontSize: 16, height: 1.45, color: AppColors.muted),
-        ),
-        if (chats.isNotEmpty)
-          Panel(
-            children: [
-              for (final (i, c) in chats.indexed)
-                Row(
-                  children: [
-                    Expanded(
-                      child: LookRow(
-                        first: i == 0,
-                        look: Look.of(
-                          c.linked.isEmpty
-                              ? Icons.chat_bubble_rounded
-                              : Icons.link_rounded,
-                          c.id == open ? Look.green : Look.blue,
-                        ),
-                        title: c.title,
-                        below: context.dates.short(c.day),
-                        amount: '',
-                        onTap: () => Navigator.of(context).pop(c.id),
-                      ),
-                    ),
-                    PopupMenuButton<bool>(
-                      icon: const Icon(Icons.more_vert_rounded,
-                          color: AppColors.muted),
-                      onSelected: (rename) =>
-                          rename ? _rename(context, c) : _delete(context, c),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(value: true, child: Text(l.chatRename)),
-                        PopupMenuItem(value: false, child: Text(l.delete)),
-                      ],
-                    ),
-                  ],
+    final store = AppScope.of(context).store;
+    final q = foldText(_search.text.trim());
+    final chats = [
+      for (final c in store.chats)
+        if (q.isEmpty || _matches(c, q)) c,
+    ];
+    final today = store.today;
+    String group(Chat c) => switch (c.day.daysUntil(today)) {
+          <= 0 => l.tabToday,
+          1 => l.chatYesterday,
+          < 7 => l.chatWeek,
+          _ => l.chatOlder,
+        };
+    final rows = <Widget>[];
+    String? last;
+    for (final c in chats) {
+      final g = group(c);
+      if (g != last) {
+        rows.add(Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 4),
+          child: Text(g,
+              style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.muted)),
+        ));
+        last = g;
+      }
+      rows.add(_row(context, c));
+    }
+    return Drawer(
+      backgroundColor: AppColors.ground,
+      width: (MediaQuery.sizeOf(context).width * .86).clamp(0, 360).toDouble(),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+              child: Text(l.chatList, style: display(26)),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  widget.onNew();
+                },
+                icon: const Icon(Icons.add_comment_outlined),
+                label: Text(l.chatNew),
+              ),
+            ),
+            if (store.chats.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: TextField(
+                  controller: _search,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: l.chatSearch,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                  ),
                 ),
-            ],
-          ),
-      ],
+              ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 16),
+                children: [
+                  if (chats.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(l.chatNone,
+                          style: const TextStyle(
+                              fontSize: 16, color: AppColors.muted)),
+                    ),
+                  ...rows,
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Text(l.chatKept,
+                  style: const TextStyle(
+                      fontSize: 13.5, height: 1.35, color: AppColors.muted)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Future<void> _rename(BuildContext context, Chat c) async {
-    final store = AppScope.read(context).store;
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => _NameDialog(c.title),
+  Widget _row(BuildContext context, Chat c) {
+    final l = context.l10n;
+    final on = c.id == widget.open;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: ListTile(
+        selected: on,
+        selectedTileColor: const Color(0xFFCFE3E7),
+        selectedColor: AppColors.ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsetsDirectional.only(start: 12),
+        title: Text(
+          c.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+              fontSize: 16.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+        ),
+        onTap: () {
+          Navigator.of(context).pop();
+          widget.onOpen(c.id);
+        },
+        trailing: PopupMenuButton<bool>(
+          icon: const Icon(Icons.more_vert_rounded, color: AppColors.muted),
+          onSelected: (rename) =>
+              rename ? renameChat(context, c) : _delete(context, c),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: true, child: Text(l.chatRename)),
+            PopupMenuItem(value: false, child: Text(l.delete)),
+          ],
+        ),
+      ),
     );
-    final title = name?.trim() ?? '';
-    if (title.isNotEmpty) await store.renameChat(c.id, Chat.titleOf(title));
   }
 
   Future<void> _delete(BuildContext context, Chat c) async {
@@ -95,8 +192,20 @@ class ChatsScreen extends StatelessWidget {
         ],
       ),
     );
-    if (yes == true) await store.deleteChat(c.id);
+    if (yes != true) return;
+    await store.deleteChat(c.id);
+    widget.onDeleted(c.id);
   }
+}
+
+Future<void> renameChat(BuildContext context, Chat c) async {
+  final store = AppScope.read(context).store;
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => _NameDialog(c.title),
+  );
+  final title = name?.trim() ?? '';
+  if (title.isNotEmpty) await store.renameChat(c.id, Chat.titleOf(title));
 }
 
 class _NameDialog extends StatefulWidget {

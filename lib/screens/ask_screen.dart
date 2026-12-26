@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
+import '../engine/advisor.dart';
 import '../engine/chats.dart';
 import '../engine/command.dart';
+import '../engine/reply.dart';
+import '../services/backup_files.dart';
 import '../services/economist_service.dart';
+import '../services/plan_store.dart';
 import '../theme.dart';
 import '../widgets/command_rows.dart';
 import '../widgets/common.dart';
@@ -29,7 +34,8 @@ class _Turn {
   _Turn.saved(ChatTurn t)
       : question = t.question,
         saved = t,
-        text = t.text;
+        text = t.text,
+        commands = t.commands;
 
   final key = GlobalKey();
 
@@ -53,7 +59,15 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
   String? _chat;
   List<String> _linked = const [];
 
-  bool get _busy => _turns.isNotEmpty && _turns.last.waiting;
+  /// Bu ekranda kaydedilen son değişiklik: hangi mesaj, önceki ve yeni plan.
+  (_Turn, PlanData, PlanData)? _last;
+  bool _applying = false;
+
+  /// Arada başka bir şey değiştiyse geri alma onu da silerdi.
+  bool _undoable(PlanStore store) =>
+      _last != null && identical(store.data, _last!.$3);
+
+  bool get _busy => _applying || _turns.isNotEmpty && _turns.last.waiting;
 
   @override
   void initState() {
@@ -122,21 +136,145 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _openChats() async {
-    final id = await Navigator.of(context).push(MaterialPageRoute<String>(
-        builder: (_) => ChatsScreen(open: _chat)));
-    if (!mounted) return;
-    final store = AppScope.read(context).store;
-    if (id != null) {
-      setState(() => _load(store.chat(id)));
-    } else if (_chat != null && store.chat(_chat) == null) {
-      // Açık olan sohbet listeden silindi.
-      setState(() => _load(null));
-    } else {
-      setState(() => _linked =
-          _linked.where((x) => store.chat(x) != null).toList());
-    }
+  /// Uygulamanın kendi cevabı ya da ekonomistinki: ekranda ve kayıtta.
+  Future<void> _keep(_Turn turn, ChatTurn saved, PlanStore store) {
+    turn
+      ..saved = saved
+      ..text = saved.text
+      ..commands = saved.commands;
+    final id = _chat ??= DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    // Ekran kapansa da cevap sohbette kalır.
+    final chat = store.chat(id) ??
+        Chat(
+          id: id,
+          title: Chat.titleOf(saved.question),
+          day: store.today,
+          linked: _linked,
+        );
+    return store.saveChat(chat.adding(saved, store.today));
   }
+
+  /// Uygulama konuşur: sonuç yapay zekadan değil, yapılan işten gelir.
+  Future<_Turn> _tell(String question, String raw, String text) async {
+    final store = AppScope.read(context).store;
+    final turn = _Turn(question);
+    setState(() => _turns.add(turn));
+    await _keep(
+        turn,
+        ChatTurn(question: question, raw: raw, text: text, done: true),
+        store);
+    if (mounted) {
+      setState(() {});
+      _show(turn);
+    }
+    return turn;
+  }
+
+  Future<void> _waiting(_Turn t, List<Command> left) async {
+    final store = AppScope.read(context).store;
+    t.commands = left;
+    final old = t.saved;
+    if (old == null) return;
+    final now = t.saved = old.waiting(left);
+    final c = store.chat(_chat);
+    if (c != null) await store.saveChat(c.replacing(old, now));
+  }
+
+  /// Onaylanan değişiklikleri yapar ve planda ne değiştiğini söyler.
+  Future<void> _apply(_Turn t, List<Command> list, {String said = ''}) async {
+    if (_busy) return;
+    final store = AppScope.read(context).store;
+    final l = context.l10n;
+    final m = context.planMoney;
+    final before = store.data!;
+    int left() => todayLeft(store.plan!, store.data!.spends);
+    final was = left();
+    final lines = <String>[];
+    var onCard = false;
+    setState(() => _applying = true);
+    try {
+      for (final c in list) {
+        if (!mounted) return;
+        if (!commandAlive(store, c)) continue;
+        final from = store.data;
+        final line = commandLine(context, c);
+        final card = commandOnCard(context, c);
+        await runCommand(context, c, quiet: true);
+        if (identical(from, store.data)) continue;
+        lines.add(line);
+        onCard |= card;
+      }
+    } finally {
+      _applying = false;
+    }
+    if (!mounted) return;
+    setState(() {});
+    if (lines.isEmpty) {
+      // Form kapatıldıysa öneri yerinde durur.
+      if (list.every((c) => !commandAlive(store, c))) {
+        await _waiting(t, const []);
+        if (mounted) await _tell(said, 'NOTHING CHANGED.', l.ecoMissed);
+      }
+      return;
+    }
+    final after = store.data!;
+    final now = left();
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    int shown(int v) => v < 0 ? 0 : v;
+    await _waiting(t, [
+      for (final c in t.commands)
+        if (!list.contains(c)) c,
+    ]);
+    if (!mounted) return;
+    final done = await _tell(
+      said,
+      'SAVED: the person confirmed and the app changed the records. FACTS already include it.',
+      [
+        l.ecoSaved,
+        ...lines,
+        if (shown(was) != shown(now))
+          '${l.todayLabel}: ${m.format(shown(was))} ${rtl ? '←' : '→'} ${m.format(shown(now))}'
+        else if (onCard)
+          l.ecoByCard,
+      ].join('\n'),
+    );
+    if (mounted) setState(() => _last = (done, before, after));
+  }
+
+  Future<void> _undo({String said = ''}) async {
+    final store = AppScope.read(context).store;
+    if (_busy || !_undoable(store)) return;
+    final before = _last!.$2;
+    final text = context.l10n.ecoUndone;
+    setState(() => _last = null);
+    await store.restore(before);
+    if (!mounted) return;
+    await _tell(
+        said, 'UNDONE: the last change was taken back. FACTS show it.', text);
+  }
+
+  void _copy(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    showNote(context, context.l10n.copied);
+  }
+
+  Future<void> _share(String text) {
+    final box = context.findRenderObject() as RenderBox?;
+    return backupFiles.shareText(
+        text,
+        box == null
+            ? const Rect.fromLTWH(0, 0, 1, 1)
+            : box.localToGlobal(Offset.zero) & box.size);
+  }
+
+  /// Bütün sohbet, düz yazı.
+  String get _whole => [
+        for (final t in _turns)
+          if (t.text != null) ...[
+            if (t.question.isNotEmpty) '– ${t.question}',
+            t.text!,
+          ],
+      ].join('\n\n');
 
   Future<void> _link() async {
     final store = AppScope.read(context).store;
@@ -152,6 +290,26 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
   Future<void> _ask(String text) async {
     final q = text.trim();
     if (q.isEmpty || _busy) return;
+    // "Onaylıyorum" bir soru değildir: iş burada yapılır.
+    final last = _turns.lastOrNull;
+    final reply = readReply(q, context.lang.split(RegExp('[-_]')).first);
+    if (reply != null) {
+      final waits = last != null && last.commands.isNotEmpty;
+      final undo = !waits &&
+          reply == Reply.undo &&
+          _undoable(AppScope.read(context).store);
+      if (waits || undo) {
+        _field.clear();
+        FocusManager.instance.primaryFocus?.unfocus();
+        if (undo) return _undo(said: q);
+        if (reply == Reply.yes) return _apply(last!, last.commands, said: q);
+        await _waiting(last!, const []);
+        if (!mounted) return;
+        await _tell(q, 'CANCELLED: nothing was changed.',
+            context.l10n.ecoCancelled);
+        return;
+      }
+    }
     final scope = AppScope.read(context);
     final l = context.l10n;
     final money = context.planMoney;
@@ -180,25 +338,16 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
         past: past,
         linked: linked,
       );
-      final saved = ChatTurn(
-        question: q,
-        raw: told.raw,
-        text: told.text,
-        refs: told.refs,
-      );
-      turn.saved = saved;
-      final id = _chat ??= DateTime.now().microsecondsSinceEpoch.toRadixString(36);
-      // Ekran kapansa da cevap sohbette kalır.
-      final chat = store.chat(id) ??
-          Chat(
-            id: id,
-            title: Chat.titleOf(q),
-            day: store.today,
-            linked: _linked,
-          );
-      await store.saveChat(chat.adding(saved, store.today));
-      turn.commands = told.commands;
-      turn.text = told.text;
+      await _keep(
+          turn,
+          ChatTurn(
+            question: q,
+            raw: told.raw,
+            text: told.text,
+            refs: told.refs,
+            commands: told.commands,
+          ),
+          store);
     } on AskLimit {
       turn.limit = true;
     } on AskFailed {
@@ -225,9 +374,32 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
     return PageFrame(
       pinned: true,
       scroll: _scroll,
+      drawer: ChatDrawer(
+        open: _chat,
+        onOpen: (id) => setState(() => _load(store.chat(id))),
+        onNew: () => setState(() => _load(null)),
+        onDeleted: (id) => setState(() => id == _chat
+            ? _load(null)
+            : _linked = [..._linked]..remove(id)),
+      ),
       top: Row(
         children: [
-          const Expanded(child: BackRow()),
+          const BackRow(),
+          Builder(
+            builder: (inside) => IconButton(
+              tooltip: l.chatList,
+              color: AppColors.ink,
+              iconSize: 28,
+              onPressed: _busy
+                  ? null
+                  : () {
+                      _focus.unfocus();
+                      Scaffold.of(inside).openDrawer();
+                    },
+              icon: const Icon(Icons.menu_rounded),
+            ),
+          ),
+          Expanded(child: _title(context, store)),
           IconButton(
             tooltip: l.chatLink,
             color: _linked.isEmpty ? AppColors.ink : AppColors.green,
@@ -239,13 +411,6 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
               label: Text('${_linked.length}'),
               child: const Icon(Icons.link_rounded),
             ),
-          ),
-          IconButton(
-            tooltip: l.chatList,
-            color: AppColors.ink,
-            iconSize: 26,
-            onPressed: _busy ? null : _openChats,
-            icon: const Icon(Icons.forum_outlined),
           ),
           IconButton(
             tooltip: l.chatNew,
@@ -313,14 +478,68 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Sohbetin adı; dokununca adını değiştir, kopyala, paylaş.
+  Widget _title(BuildContext context, PlanStore store) {
+    final l = context.l10n;
+    final c = store.chat(_chat);
+    if (c == null) return const SizedBox.shrink();
+    return PopupMenuButton<int>(
+      enabled: !_busy,
+      onSelected: (i) => switch (i) {
+        0 => renameChat(context, c),
+        1 => _copy(_whole),
+        _ => _share(_whole),
+      },
+      itemBuilder: (_) => [
+        for (final (i, (icon, text)) in [
+          (Icons.edit_outlined, l.chatRename),
+          (Icons.copy_rounded, l.copy),
+          (Icons.ios_share_rounded, l.share),
+        ].indexed)
+          PopupMenuItem(
+            value: i,
+            child: Row(
+              spacing: 12,
+              children: [Icon(icon, size: 21), Flexible(child: Text(text))],
+            ),
+          ),
+      ],
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              c.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Icon(Icons.expand_more_rounded, size: 20, color: AppColors.muted),
+        ],
+      ),
+    );
+  }
+
+  Widget _small(IconData icon, String label, VoidCallback onTap) => IconButton(
+        tooltip: label,
+        iconSize: 20,
+        color: AppColors.muted,
+        onPressed: onTap,
+        icon: Icon(icon),
+      );
+
   Widget _turn(BuildContext context, _Turn t) {
     final l = context.l10n;
+    final done = t.saved?.done ?? false;
+    final store = AppScope.of(context).store;
     return Column(
       key: t.key,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        Padding(
+        // Düğmeyle onaylandıysa yazılmış bir soru yoktur.
+        if (t.question.isNotEmpty) Padding(
           padding: const EdgeInsetsDirectional.only(start: 48),
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
@@ -346,9 +565,9 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
           ),
         ),
         Material(
-          color: Colors.white,
+          color: done ? const Color(0xFFD9EDE6) : Colors.white,
           borderRadius: BorderRadius.circular(24),
-          elevation: 6,
+          elevation: done ? 0 : 6,
           shadowColor: const Color(0x330D3640),
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -374,12 +593,34 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
-        if (t.commands.isNotEmpty)
-          CommandRows(t.commands, onDone: (run) async {
-            // Aynı öneri ikinci kez yapılmasın.
-            setState(() => t.commands = const []);
-            await run(this.context);
-          }),
+        if (t.commands.isNotEmpty) ...[
+          Panel(
+            children: [
+              for (final (i, c) in t.commands.indexed)
+                CommandRow(c, first: i == 0, onTap: () => _apply(t, [c])),
+            ],
+          ),
+          FilledButton.icon(
+            onPressed: _busy ? null : () => _apply(t, t.commands),
+            icon: const Icon(Icons.check_rounded),
+            label: Text(l.ecoConfirm),
+          ),
+        ] else if (t.text != null && done && _last?.$1 == t && _undoable(store))
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: _undo,
+              icon: const Icon(Icons.undo_rounded),
+              label: Text(l.undo),
+            ),
+          )
+        else if (t.text != null && !done)
+          Row(
+            children: [
+              _small(Icons.copy_rounded, l.copy, () => _copy(t.text!)),
+              _small(Icons.ios_share_rounded, l.share, () => _share(t.text!)),
+            ],
+          ),
       ],
     );
   }

@@ -9,6 +9,9 @@ import 'package:share_plus/share_plus.dart';
 abstract class BackupFiles {
   Future<void> save(String name, String text, Rect origin);
 
+  /// Kişinin seçtiği yazıyı telefonun paylaşım menüsüne verir.
+  Future<void> shareText(String text, Rect origin);
+
   /// null: vazgeçildi.
   Future<String?> pick();
 }
@@ -28,6 +31,10 @@ class DeviceBackupFiles implements BackupFiles {
       sharePositionOrigin: origin,
     ));
   }
+
+  @override
+  Future<void> shareText(String text, Rect origin) => SharePlus.instance
+      .share(ShareParams(text: text, sharePositionOrigin: origin));
 
   @override
   Future<String?> pick() async {

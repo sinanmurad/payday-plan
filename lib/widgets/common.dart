@@ -17,7 +17,11 @@ class PageFrame extends StatelessWidget {
     this.bleed,
     this.pinned = false,
     this.scroll,
+    this.drawer,
   });
+
+  /// Baştan açılan yan menü; düğmesi [top] içindedir.
+  final Widget? drawer;
 
   final ScrollController? scroll;
 
@@ -52,6 +56,9 @@ class PageFrame extends StatelessWidget {
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: background,
+        drawer: drawer,
+        // Kenardan çekmek telefonda "geri" demektir.
+        drawerEnableOpenDragGesture: false,
         body: SafeArea(
           // Alttaki menünün altına kayan içerik için yer içeride bırakılır.
           bottom: bottom.isNotEmpty,

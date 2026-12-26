@@ -435,5 +435,18 @@
   "chatDeleteAsk": "Cette discussion sera supprimée de ce téléphone.",
   "chatLink": "Lier d'autres discussions",
   "chatLinkHint": "Pour répondre, je regarde aussi les discussions liées. 3 au maximum.",
-  "repeatDaily": "Chaque jour"
+  "repeatDaily": "Chaque jour",
+  "chatSearch": "Rechercher",
+  "chatYesterday": "Hier",
+  "chatWeek": "7 derniers jours",
+  "chatOlder": "Plus anciennes",
+  "copy": "Copier",
+  "copied": "Copié",
+  "share": "Partager",
+  "ecoConfirm": "Confirmer",
+  "ecoSaved": "Enregistré.",
+  "ecoCancelled": "D'accord, rien n'a été modifié.",
+  "ecoUndone": "Annulé. Votre plan est revenu comme avant.",
+  "ecoMissed": "Je n'ai pas compris de quelle ligne il s'agit, donc rien n'a été modifié. Écrivez son nom et le montant.",
+  "ecoByCard": "C'est payé par carte : votre chiffre du jour ne change pas, le montant s'ajoute au paiement de la carte."
 }

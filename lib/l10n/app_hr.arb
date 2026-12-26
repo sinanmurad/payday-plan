@@ -435,5 +435,18 @@
   "chatDeleteAsk": "Ovaj razgovor bit će izbrisan s telefona.",
   "chatLink": "Poveži druge razgovore",
   "chatLinkHint": "Kad odgovaram, gledam i razgovore koje povežeš. Najviše 3.",
-  "repeatDaily": "Svaki dan"
+  "repeatDaily": "Svaki dan",
+  "chatSearch": "Pretraži razgovore",
+  "chatYesterday": "Jučer",
+  "chatWeek": "Zadnjih 7 dana",
+  "chatOlder": "Starije",
+  "copy": "Kopiraj",
+  "copied": "Kopirano",
+  "share": "Podijeli",
+  "ecoConfirm": "Potvrdi",
+  "ecoSaved": "Spremljeno.",
+  "ecoCancelled": "U redu, ništa nije promijenjeno.",
+  "ecoUndone": "Poništeno. Tvoj plan je kao prije.",
+  "ecoMissed": "Nije jasno na koju stavku misliš, pa ništa nije promijenjeno. Napiši naziv i iznos.",
+  "ecoByCard": "Plaća se karticom, pa današnji iznos ostaje isti; iznos se dodaje plaćanju kartice."
 }
