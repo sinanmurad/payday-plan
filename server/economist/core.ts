@@ -268,6 +268,9 @@ function personal(f: any, left: number, money: (v: number) => string, say: (d: s
       out.push(`Of every 100 earned, ${Math.round(daily * 365 / 12 / salary * 100)} go to these everyday costs.`);
     }
   }
+  if (!living.some((x) => x.type === "food" || x.type === "eatingOut")) {
+    out.push("FOOD IS NOT WRITTEN DOWN: no groceries or eating out among the listed costs, so food is in no total here; it has to come out of the free money or, if paid by card, raises the card bill. Say this whenever food or everyday costs are asked about, and ask them to add it with +.");
+  }
   const safe = num(f.safeToSpendUntilSalary);
   if (!f.shortage && safe > 0) {
     // Hesaptan ödenen günlük giderler "güvenle harca"dan zaten düşülmüştür;
@@ -385,7 +388,7 @@ export function check(answer: string, facts: any, question: string, lang: string
   };
   walk(facts, [known]);
   walk(question, [known, key]);
-  walk(past, [known]);
+  walk(past, [known, key]);
   for (const k of ["inAccount", "safeToSpendUntilSalary", "safeToSpendToday"]) walk(facts[k], [key]);
   walk(facts.nextSalary?.amount, [key]);
   const spare = num(facts.typicalMonth?.moneyForUnlistedSpendingOfTheMonth);
@@ -492,7 +495,7 @@ How to answer:
 3. Then one concrete step: what to do, with which item, how much, by when.
 At most 4 short sentences, about 65 words, each a complete, natural sentence a native speaker would say aloud. No lists, no markdown, no emoji, no greeting. Never just repeat balances the person already sees on the home screen; tell them what the numbers mean.
 
-This is a conversation. Read the question together with the earlier messages: "that", "so", "and then", or an amount already discussed refer to them. An amount you gave as "a day" stays a daily amount when the person repeats it. If an earlier message used other numbers than FACTS, FACTS is right now. When the person asks whether something is included, answer for each thing they named, one by one: which is inside the amount, which is paid by card and comes out of the salary, and which is not written down at all.
+This is a conversation. Read the question together with the earlier messages: "that", "so", "and then", or an amount already discussed refer to them. An amount you gave as "a day" stays a daily amount when the person repeats it. If an earlier message used other numbers than FACTS, FACTS is right now. When the person asks whether something is included, answer for each thing they named, one by one: which is inside the amount, which is paid by card and comes out of the salary, and which is not written down at all. Leave none of them out.
 At most 3 amounts in one answer: choose the ones that decide it. A tired person cannot hold more.
 
 Think before you write: what is really being asked, which finding or result decides it, is the verdict logically right, does every number mean what you say it means? Then write only the answer.
@@ -560,6 +563,7 @@ Report only real errors:
 - a cause or effect that FINDINGS and RESULTS do not support, or the money of one thing is used twice;
 - money for unlisted spending is called saved or left over by itself. (Putting a part of it aside on purpose is right, as long as nothing says that this happens by itself.);
 - money of a cost paid by card is said to be in the account or in hand without saying that it has to be put aside;
+- the person named several things and the answer leaves one out (they asked about food, transport and smoking, food is missing);
 - the question asked is not answered, or the advice cannot be followed.
 Do not report: correct arithmetic with the given numbers, amounts that differ from COULD SAVE NOW when the question is about later months, style, tone, missing details, rounding, codes such as [L1], or advice you would merely word differently.`;
 
