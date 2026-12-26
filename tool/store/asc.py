@@ -295,7 +295,7 @@ def attach():
     app = get_app(); aid = app['id']
     for _ in range(60):
         b = call('GET', '/v1/builds', params={'filter[app]': aid, 'sort': '-uploadedDate', 'limit': 1})['data']
-        if b and b[0]['attributes']['processingState'] == 'VALID': break
+        if b and b[0]['attributes']['processingState'] == 'VALID' and int(b[0]['attributes']['version']) >= int(os.environ.get('MIN_BUILD', '0')): break
         print('derleme bekleniyor', b and b[0]['attributes']['processingState']); time.sleep(30)
     else: sys.exit('HATA: derleme hazır değil')
     vid = call('GET', f'/v1/apps/{aid}/appStoreVersions', params={'filter[platform]': 'IOS'})['data'][0]['id']
