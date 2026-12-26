@@ -192,24 +192,6 @@ List<Command> readCommands(
   if (has(0)) {
     return [if (item != null) Command(CommandKind.remove, item: item)];
   }
-  if (amount != null) {
-    if (has(2)) return [Command(CommandKind.salary, amount: amount)];
-    if (has(5)) {
-      final cards = items.where((x) => x.kind == ItemKind.card).toList();
-      final card = item?.kind == ItemKind.card
-          ? item
-          : cards.length == 1
-              ? cards.single
-              : null;
-      if (card != null) {
-        return [Command(CommandKind.limit, item: card, amount: amount)];
-      }
-    }
-    if (item == null && has(4)) {
-      return [Command(CommandKind.balance, amount: amount)];
-    }
-    if (has(3)) return [Command(CommandKind.income, amount: amount)];
-  }
   if (everyDay != null && amount != null) {
     if (item != null) return [Command(CommandKind.open, item: item)];
     final phrase = everyDay.split(' ').toSet();
@@ -229,6 +211,24 @@ List<Command> readCommands(
           amount: amount,
           daily: true),
     ];
+  }
+  if (amount != null) {
+    if (has(2)) return [Command(CommandKind.salary, amount: amount)];
+    if (has(5)) {
+      final cards = items.where((x) => x.kind == ItemKind.card).toList();
+      final card = item?.kind == ItemKind.card
+          ? item
+          : cards.length == 1
+              ? cards.single
+              : null;
+      if (card != null) {
+        return [Command(CommandKind.limit, item: card, amount: amount)];
+      }
+    }
+    if (item == null && has(4)) {
+      return [Command(CommandKind.balance, amount: amount)];
+    }
+    if (has(3)) return [Command(CommandKind.income, amount: amount)];
   }
   if (item != null) {
     return switch (item.kind) {
