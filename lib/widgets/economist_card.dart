@@ -62,7 +62,8 @@ Future<Told> askEconomist({
   final a = await scope.economist.ask(
     question: question,
     lang: lang.split(RegExp('[-_]')).first,
-    facts: brief.facts,
+    // Ana ekrandaki söz kısa olur.
+    facts: {...brief.facts, if (question == l.ecoDaily) 'homeCard': true},
     past: [
       for (final c in linked) ...said(c.turns, 4, '${c.day}'),
       ...said(past, 8),
@@ -96,6 +97,8 @@ class EconomistCard extends StatefulWidget {
 }
 
 class _EconomistCardState extends State<EconomistCard> {
+  bool _open = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -168,9 +171,10 @@ class _EconomistCardState extends State<EconomistCard> {
                 : l.ecoIntro;
     void open() => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const AskScreen()));
+    final long = text.runes.length > 70;
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(22),
       elevation: 6,
       shadowColor: const Color(0x330D3640),
       clipBehavior: Clip.antiAlias,
@@ -182,64 +186,72 @@ class _EconomistCardState extends State<EconomistCard> {
             colors: [Color(0xFF1F6F7C), Color(0xFF0B2F3A)],
           ),
         ),
-        child: InkWell(
-          onTap: open,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: open,
+              child: Padding(
+                padding:
+                    const EdgeInsetsDirectional.fromSTEB(16, 13, 12, 8),
+                child: Row(
                   spacing: 10,
                   children: [
                     const Icon(Icons.forum_rounded,
-                        size: 24, color: AppColors.sun),
+                        size: 22, color: AppColors.sun),
                     Expanded(
                       child: Text(
-                        l.ecoSetting,
+                        l.ecoTitle,
                         style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 17,
                             height: 1.25,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white),
+                            color: AppColors.sun),
                       ),
                     ),
+                    const Icon(Icons.arrow_forward_rounded,
+                        size: 22, color: AppColors.sun),
                   ],
                 ),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    text,
-                    style: const TextStyle(
-                        fontSize: 17,
-                        height: 1.45,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white),
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.sun,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 13),
-                    child: Text(
-                      l.ecoTitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 17,
-                          height: 1.25,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            // Söz iki satırdır; dokununca tamamı açılır.
+            InkWell(
+              onTap: long ? () => setState(() => _open = !_open) : open,
+              child: Padding(
+                padding:
+                    const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 13),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 6,
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          text,
+                          maxLines: _open ? null : 2,
+                          overflow: _open ? null : TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              height: 1.4,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white),
+                        ),
+                      ),
+                    ),
+                    if (long)
+                      Icon(
+                          _open
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
+                          size: 24,
+                          color: Colors.white),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

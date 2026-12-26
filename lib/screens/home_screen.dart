@@ -252,7 +252,7 @@ class HomeScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: AppColors.ground,
-        body: SingleChildScrollView(
+        body: _StatusShade(child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
           child: Stack(
             children: [
@@ -321,10 +321,52 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
+}
+
+/// Sayfa kayınca saatin arkası koyulaşır; yazılar üst üste binmez.
+class _StatusShade extends StatefulWidget {
+  const _StatusShade({required this.child});
+  final Widget child;
+
+  @override
+  State<_StatusShade> createState() => _StatusShadeState();
+}
+
+class _StatusShadeState extends State<_StatusShade> {
+  bool _on = false;
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.axis == Axis.vertical && n.depth == 0) {
+            final on = n.metrics.pixels > 8;
+            if (on != _on) setState(() => _on = on);
+          }
+          return false;
+        },
+        child: Stack(
+          children: [
+            widget.child,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.paddingOf(context).top,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: _on ? 1 : 0,
+                  duration: const Duration(milliseconds: 150),
+                  child: const ColoredBox(color: AppColors.deep),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// Küçük başlık, büyük rakam.

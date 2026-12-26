@@ -121,6 +121,7 @@ const A_DAY = /günde|günlük|her gün|a day|per day|daily|am tag|pro tag|tägl
 /** Telefonun özetine kodla hesaplanan bulguları ekler. */
 export function enrich(raw: any, lang: string, question = "") {
   const f = JSON.parse(JSON.stringify(raw));
+  delete f.homeCard;
   const today = String(f.today ?? "");
   const salary = f.nextSalary ?? {};
   const month = f.typicalMonth ?? {};
@@ -195,6 +196,8 @@ export function enrich(raw: any, lang: string, question = "") {
     }
     if (num(c.debtGrowsPerMonth) > 0) {
       out.push(`Card [${c.id}] grows by ${money(num(c.debtGrowsPerMonth))} a month: more is spent on it than paid.`);
+    } else if (num(c.limit) > 0 && typeof c.available === "number" && c.available <= 0) {
+      out.push(`Card [${c.id}] is completely full: nothing more can be spent on it. Say "full", do not write a zero amount.`);
     } else if (num(c.limit) > 0 && typeof c.available === "number" && c.available < num(c.limit) * 0.15) {
       out.push(`Card [${c.id}] is nearly full: ${money(c.available)} of its limit is available.`);
     }
@@ -545,7 +548,7 @@ Money rules:
 
 actions: only when the person asks to change their records; otherwise an empty list. Each is a proposal the person confirms with a tap, so the answer is one short sentence saying what will change once confirmed (Turkish: "Onaylarsan [C1] için kullanılabilir limit ₺5.000 olacak."), never that it is done. Without actions, never speak of confirming and never say something was written, added, changed or deleted. An earlier message that starts with SAVED, UNDONE or CANCELLED was written by the app and is the truth about what happened; an earlier message marked WAITING was not saved. Never write these words yourself. When the person confirms something you offered earlier but it is not SAVED, return that action again.
 The person can run the whole app from this chat, so turn every request into actions; several at once when they name several things (up to 4).
-remove item; paid item (amount optional); change item to amount: a bill (day optional), an everyday cost (every if the unit changes), an income, a debt's monthly payment, a goal's target; open item; addBill name with amount and day of month: something with a due day; addLiving name with amount and every (day, week or month): a running cost without a due day, such as food, transport or cigarettes, item = the card code if they say which card pays it ("food + 500" while talking about everyday costs is addLiving 500 a day; if that cost is already in FACTS.living use change); spend amount with name: something bought or paid today that is not in the plan, item = card code if they name the card; addGoal name with amount as target; saveToGoal goal item with the amount put aside now; addDebt name: opens the form for a new debt; salary amount from now on; income amount received today; balance amount now in the account; limit item to amount: how much can still be spent on that card (its "available"), whatever word the person uses for it; it is not the card's total limit and may be any amount. item is a code, or the person's own word if no code fits.
+remove item; paid item (amount optional); change item to amount: a bill (day optional), an everyday cost (every if the unit changes), an income, a debt's monthly payment, a goal's target; open item; addBill name with amount and day of month: something with a due day. If they did not say the day, still return the action with day null and ask in the same answer on which day of the month it is paid (Turkish: "Onaylarsan [ad] her ay ₺9.500 olarak eklenir. Ayın kaçında ödüyorsun?"); when they then write the day, return the action again with it; addLiving name with amount and every (day, week or month): a running cost without a due day, such as food, transport or cigarettes, item = the card code if they say which card pays it ("food + 500" while talking about everyday costs is addLiving 500 a day; if that cost is already in FACTS.living use change); spend amount with name: something bought or paid today that is not in the plan, item = card code if they name the card; addGoal name with amount as target; saveToGoal goal item with the amount put aside now; addDebt name: opens the form for a new debt; salary amount from now on; income amount received today; balance amount now in the account; limit item to amount: how much can still be spent on that card (its "available"), whatever word the person uses for it; it is not the card's total limit and may be any amount. item is a code, or the person's own word if no code fits.
 When the person asks for a change, always return the action with exactly what they said. They know their own records better than FACTS: never refuse, argue or ask back because a number looks odd; they still confirm it with a tap.
 
 Reply with one JSON object and nothing else: {"answer": string, "actions": array}. Each action is {"kind": one of ${KINDS.join(", ")}, "item": string or null, "amount": number or null, "day": integer or null, "name": string or null, "every": "day", "week", "month" or null}.`;
@@ -610,6 +613,7 @@ export async function advise(o: {
 }): Promise<Result> {
   const { facts, ready, left } = enrich(o.raw, o.lang, o.question);
   const end = Date.now() + (o.deadline ?? 26000);
+  const home = o.raw.homeCard === true;
   const trace: any = { model: "", calls: 0, tokens: 0, issues: [] };
   /** Yardımcı model; cevap veremezse iş onsuz sürer. */
   const helper = async (model: string, effort: string, system: string, user: unknown, schema: unknown): Promise<any> => {
@@ -647,6 +651,7 @@ export async function advise(o: {
       : []),
     ...o.past,
     { role: "user", content: o.question },
+    ...(home ? [{ role: "system", content: "This answer is the small note on the home screen, not a chat reply: at most 2 short sentences and 130 characters in total, at most 2 amounts. The most important thing first, then one step they can do today." }] : []),
   ];
   const past = [...o.past.map((m) => m.content), ...(o.linked ?? [])].join(" ");
   const earlier = [...(o.linked ?? []).slice(-6), ...o.past.slice(-6).map((m) => `${m.role === "user" ? "person" : "you"}: ${m.content}`)];
@@ -723,6 +728,7 @@ export async function advise(o: {
     if (!reply) { if (format < 2) format++; continue; }
     reply.answer = prune(tidy(reply.answer, String(facts.writeMoneyLike ?? ""), o.lang), reply.actions.length, !!facts.results);
     const issues = check(reply.answer, facts, o.question, o.lang, ready, past, reply.actions.length);
+    if (home && reply.answer.length > 190) issues.push({ text: "Too long for the home screen: 2 short sentences, 130 characters.", hard: false });
     if (issues.length) trace.issues.push({ answer: reply.answer, issues: issues.map((i) => i.text) });
     if (!issues.length) {
       if (reply.actions.length || judged) return { ok: true, ...reply, trace };

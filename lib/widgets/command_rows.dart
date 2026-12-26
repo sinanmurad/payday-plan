@@ -247,7 +247,7 @@ class CommandRow extends StatelessWidget {
       ),
     CommandKind.addBill || CommandKind.addLiving => (
         Icons.receipt_long_rounded, Look.violet, l.cmdAdd(name),
-        line([amount, if (c.day != null) l.cmdDay('${c.day}')]), //
+        line([amount, c.day == null ? l.repeatMonthly : l.cmdDay('${c.day}')]), //
       ),
     CommandKind.salary => (
         Icons.payments_rounded, Look.yellow, l.salaryNow,

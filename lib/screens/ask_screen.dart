@@ -48,11 +48,10 @@ class _Turn {
   bool get waiting => text == null && !failed && !limit;
 }
 
-class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
+class _AskScreenState extends State<AskScreen> {
   final _field = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
-  double _keyboard = 0;
   final _turns = <_Turn>[];
 
   /// Açık sohbet; ilk cevap gelene kadar kayıt yoktur.
@@ -72,7 +71,6 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     final q = widget.initial?.trim() ?? '';
     if (q.isEmpty) {
       // Bugün konuşulduysa kaldığı yerden, değilse temiz sayfa.
@@ -93,25 +91,10 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _focus.dispose();
     _scroll.dispose();
     _field.dispose();
     super.dispose();
-  }
-
-  /// Klavye yükselirken son mesaj yazı kutusunun üstünde kalır.
-  @override
-  void didChangeMetrics() {
-    final now = View.of(context).viewInsets.bottom;
-    final rises = now > _keyboard;
-    _keyboard = now;
-    if (!rises || !_focus.hasFocus || _turns.isEmpty) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      }
-    });
   }
 
   void _load(Chat? c) {
@@ -123,16 +106,24 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
     if (_turns.isNotEmpty) _show(_turns.last, slow: false);
   }
 
-  /// Soruyu ekranın tepesine getirir: cevap baştan okunur.
+  /// Sayfa zaten sona bağlı; yukarı çıkılmışsa sona inilir. Ekrana sığmayan
+  /// uzun cevapta başı görünür.
   void _show(_Turn t, {bool slow = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final at = t.key.currentContext;
-      if (!mounted || at == null) return;
-      Scrollable.ensureVisible(
-        at,
-        duration: slow ? const Duration(milliseconds: 250) : Duration.zero,
-        curve: Curves.easeOut,
-      );
+      if (!mounted || at == null || !_scroll.hasClients) return;
+      final height = (at.findRenderObject() as RenderBox?)?.size.height ?? 0;
+      const time = Duration(milliseconds: 250);
+      if (height > _scroll.position.viewportDimension) {
+        Scrollable.ensureVisible(at,
+            alignment: 1,
+            duration: slow ? time : Duration.zero,
+            curve: Curves.easeOut);
+      } else if (_scroll.offset != 0) {
+        slow
+            ? _scroll.animateTo(0, duration: time, curve: Curves.easeOut)
+            : _scroll.jumpTo(0);
+      }
     });
   }
 
@@ -348,6 +339,12 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
             commands: told.commands,
           ),
           store);
+      // Yeni öneri eskisinin yerine geçer; aynı iş iki kez onaylanmasın.
+      if (told.commands.isNotEmpty) {
+        for (final t in _turns) {
+          if (t != turn && t.commands.isNotEmpty) await _waiting(t, const []);
+        }
+      }
     } on AskLimit {
       turn.limit = true;
     } on AskFailed {
@@ -374,6 +371,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
     return PageFrame(
       pinned: true,
       scroll: _scroll,
+      latest: _turns.isNotEmpty,
       drawer: ChatDrawer(
         open: _chat,
         onOpen: (id) => setState(() => _load(store.chat(id))),

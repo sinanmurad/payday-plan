@@ -1139,6 +1139,69 @@ void main() {
     });
   }
 
+  testWidgets('mesaj gönderince sohbet zıplamaz, eski öneri kalkar', (t) async {
+    _size(t, const Size(390, 844));
+    final app = await _smd(t, 'tr', pay: 'k1');
+    await app.store.setEconomist(true);
+    await t.pumpAndSettle();
+    await _open(t, const AskScreen());
+    app.economist.answer = Answer('Uzun cevap. ' * 20);
+    Future<List<double>> say(String q) async {
+      await t.tap(find.byType(TextField));
+      t.view.viewInsets = const FakeViewPadding(bottom: 660);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), q);
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      final at = <double>[];
+      for (final h in [500.0, 250.0, 0.0, 0.0, 0.0, 0.0]) {
+        t.view.viewInsets = FakeViewPadding(bottom: h);
+        await t.pump(const Duration(milliseconds: 60));
+        at.add(t
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .pixels);
+      }
+      await t.pumpAndSettle();
+      return at;
+    }
+
+    for (final q in ['bir', 'iki', 'üç', 'dört']) {
+      expect(await say(q), everyElement(0), reason: q);
+    }
+    expect(t.getBottomLeft(find.byType(SelectableText).last).dy,
+        lessThan(t.getTopLeft(find.byType(TextField)).dy));
+    app.economist.answer = const Answer('Onaylarsan eklenir.', [
+      {'kind': 'addBill', 'item': null, 'amount': 9500, 'day': null,
+        'name': 'aidat', 'every': null},
+    ]);
+    await say('aidat 9500 her ay');
+    await say('fatura bu');
+    expect(find.byType(CommandRow), findsOneWidget);
+    expect(app.store.chats.single.turns.where((x) => x.commands.isNotEmpty),
+        hasLength(1));
+    await _shot(t, 'tr_76_tek_oneri');
+  });
+
+  testWidgets('ana ekran: söz iki satır, dokununca açılır; saat okunur',
+      (t) async {
+    _size(t, const Size(390, 844));
+    t.view.padding = const FakeViewPadding(top: 94);
+    t.view.viewPadding = const FakeViewPadding(top: 94);
+    final app = await _smd(t, 'tr', pay: 'k1');
+    app.economist.answer = Answer('Kartlarından ayda çok para gidiyor. ' * 8);
+    await app.store.setEconomist(true);
+    await t.pumpAndSettle();
+    final small = t.getSize(find.byType(EconomistCard)).height;
+    expect(small, lessThan(125));
+    await _shot(t, 'tr_77_kart_kisa');
+    await t.tap(find.byIcon(Icons.expand_more_rounded).first);
+    await t.pumpAndSettle();
+    expect(t.getSize(find.byType(EconomistCard)).height, greaterThan(small));
+    await t.drag(find.byType(EconomistCard), const Offset(0, -160));
+    await t.pumpAndSettle();
+    await _shot(t, 'tr_78_saat');
+  });
+
   testWidgets('anlaşılmayan değişiklik için "yazıldı" denmez', (t) async {
     _size(t, const Size(390, 844));
     final app = await _smd(t, 'tr', pay: 'k1');

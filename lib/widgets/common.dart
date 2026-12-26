@@ -18,7 +18,11 @@ class PageFrame extends StatelessWidget {
     this.pinned = false,
     this.scroll,
     this.drawer,
+    this.latest = false,
   });
+
+  /// Sohbet: sayfa sona bağlıdır. Mesaj, klavye ya da cevap yeri oynatmaz.
+  final bool latest;
 
   /// Baştan açılan yan menü; düğmesi [top] içindedir.
   final Widget? drawer;
@@ -70,11 +74,17 @@ class PageFrame extends StatelessWidget {
                   child: SizedBox(width: double.infinity, child: top),
                 ),
               Expanded(
-                child: SingleChildScrollView(
+                child: LayoutBuilder(builder: (_, box) => SingleChildScrollView(
+                  key: ValueKey(latest),
                   controller: scroll,
+                  reverse: latest,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Column(
+                  // Kısa sohbet yine yukarıdan başlar.
+                  child: ConstrainedBox(
+                    constraints:
+                        BoxConstraints(minHeight: latest ? box.maxHeight : 0),
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
@@ -94,7 +104,8 @@ class PageFrame extends StatelessWidget {
                         SizedBox(height: MediaQuery.paddingOf(context).bottom),
                     ],
                   ),
-                ),
+                  ),
+                )),
               ),
               if (!inline && (pinned || !keyboardOpen) && bottom.isNotEmpty)
                 Padding(
