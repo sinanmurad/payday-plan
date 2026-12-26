@@ -32,13 +32,13 @@ jobs:
   ios:
     needs: key
     if: github.ref_name == 'testflight'
-    runs-on: macos-latest
-    timeout-minutes: 15
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       # İndirme takılırsa Mac dakikası boşa gitmesin.
       - uses: subosito/flutter-action@v2
-        timeout-minutes: 4
+        timeout-minutes: 10
         with:
           channel: stable
       - run: flutter pub get
