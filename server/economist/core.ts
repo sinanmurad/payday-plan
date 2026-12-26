@@ -233,6 +233,8 @@ const DIGITS = /\d(?:[\d.,'’]|[\u00a0\u202f ](?=\d{3}(?!\d)))*/g;
 const latin = (s: string) =>
   s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/٬/g, ",").replace(/٫/g, ".");
 
+const CONFIRM = /onayla|onay (buton|düğme)|tap below|to confirm|bestätig/i;
+
 export interface Issue { text: string; hard: boolean }
 
 export function check(answer: string, facts: any, question: string, lang: string, ready: boolean, past = "", acts = 0): Issue[] {
@@ -240,7 +242,7 @@ export function check(answer: string, facts: any, question: string, lang: string
   if (/\[L\d+\]/.test(answer) && /\[D\d+\]/.test(answer)) {
     out.push({ text: "Do not connect an everyday cost with a debt: the saving does not finish that debt. Talk about only one of them.", hard: true });
   }
-  if (!acts && /onayla|onay (buton|düğme)|tap below|to confirm|bestätig/i.test(answer)) {
+  if (!acts && CONFIRM.test(answer)) {
     out.push({ text: "There is nothing to confirm; do not offer to change or record anything.", hard: true });
   }
   if (acts && /(ayarlandı|eklendi|silindi|değiştirildi|güncellendi|kaydedildi|has been|wurde)(?!\p{L})/iu.test(answer)) {
@@ -318,6 +320,16 @@ export function tidy(answer: string, sample: string, lang: string): string {
     s = s.replace(new RegExp(`(?<![\\d.,]|${e})(${n})\\s?${e}(?!\\d)`, "g"), (_, x) => sym + x);
   }
   return s;
+}
+
+/** Yeniden yazdırmaya değmeyen yanlış cümleyi ayıklar: alışkanlık tasarrufunu
+ * borcun bitişine bağlayan ya da ortada öneri yokken onay isteyen cümle. */
+export function prune(answer: string, acts: number): string {
+  const parts = answer.split(/(?<=(?<!\d)[.!?؟]\s+|[。！？])/);
+  const mixed = /\[L\d+\]/.test(answer) && /\[D\d+\]/.test(answer);
+  const kept = parts.filter((p, i) =>
+    i === 0 || !(mixed && /\[D\d+\]/.test(p) || !acts && CONFIRM.test(p)));
+  return kept.join("").trim();
 }
 
 // ---------------------------------------------------------------- model
@@ -439,7 +451,7 @@ export async function advise(o: {
     trace.tokens += body.usage?.total_tokens ?? 0;
     const reply = read(body.choices?.[0]?.message?.content);
     if (!reply) { if (format < 2) format++; continue; }
-    reply.answer = tidy(reply.answer, String(facts.writeMoneyLike ?? ""), o.lang);
+    reply.answer = prune(tidy(reply.answer, String(facts.writeMoneyLike ?? ""), o.lang), reply.actions.length);
     const issues = check(reply.answer, facts, o.question, o.lang, ready, past, reply.actions.length);
     if (issues.length) trace.issues.push({ answer: reply.answer, issues: issues.map((i) => i.text) });
     if (!issues.length) return { ok: true, ...reply, trace };

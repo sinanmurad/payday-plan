@@ -2,7 +2,6 @@
 // cevaplar. Soru, cevap ve rakamlar hiçbir yere kaydedilmez.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { advise, LANGS, type Said } from "./core.ts";
-import { CASES } from "./cases.ts";
 import { verifyPaid } from "./verify.ts";
 
 const PER_DAY = 40; // bir abone, bir gün
@@ -18,28 +17,6 @@ const hash = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
     .map((x) => x.toString(16).padStart(2, "0")).join("");
 
-// LAB: gerçek modelle deneme. Yalnızca `lab` tablosuna bir kerelik anahtar
-// yazılınca çalışır; tablo yoksa kapalıdır.
-async function lab(b: Record<string, unknown>) {
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const { data } = await db.from("lab").delete().eq("token", String(b.lab)).select();
-  if (!data?.length) return json(401, { error: "lab" });
-  const out = [];
-  const end = Date.now() + 125000;
-  for (const id of b.ids as string[]) {
-    const c = CASES.find((x) => x[0] === id)!;
-    let r;
-    do {
-      r = await advise({ key: Deno.env.get("GROQ_API_KEY")!, lang: c[1], question: c[2], raw: c[3], past: [] });
-      if (r.ok || r.status !== 429) break;
-      await new Promise((x) => setTimeout(x, 15000));
-    } while (Date.now() < end);
-    out.push([id, r.ok ? r.answer : r.status, r.ok ? r.actions : [], r.trace]);
-    if (Date.now() > end) break;
-  }
-  return json(200, out);
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "method" });
   const text = await req.text();
@@ -50,7 +27,6 @@ Deno.serve(async (req) => {
   } catch {
     return json(400, { error: "json" });
   }
-  if (b?.lab) return await lab(b);
   const paid = await verifyPaid(b?.jws, {
     bundleId: "com.saldovero.app",
     products: ["com.saldovero.app.monthly", "com.saldovero.app.yearly"],
