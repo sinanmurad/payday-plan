@@ -21,7 +21,7 @@ class Item {
 
 class Command {
   const Command(this.kind,
-      {this.item, this.amount, this.day, this.name, this.daily = false, this.every});
+      {this.item, this.amount, this.day, this.name, this.daily = false, this.every, this.pay});
   final CommandKind kind;
   final Item? item;
   final int? amount;
@@ -38,6 +38,9 @@ class Command {
   /// Günlük giderin birimi.
   final Every? every;
 
+  /// Neyle ödendiği söylendiyse: [Living.cash] ya da kartın kimliği.
+  final String? pay;
+
   Map<String, Object?> toJson() => {
         'kind': kind.name,
         if (item case final Item i) 'item': [i.kind.name, i.id, i.name],
@@ -46,6 +49,7 @@ class Command {
         'name': ?name,
         if (daily) 'daily': true,
         if (every != null) 'every': every!.name,
+        'pay': ?pay,
       };
 
   static Command? parse(Object? j) {
@@ -68,6 +72,7 @@ class Command {
       name: name is String ? name : null,
       daily: j['daily'] == true,
       every: Every.values.asNameMap()[j['every']],
+      pay: j['pay'] is String ? j['pay'] as String : null,
     );
   }
 }

@@ -45,7 +45,7 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["kind", "item", "amount", "day", "name", "every"],
+        required: ["kind", "item", "amount", "day", "name", "every", "pay"],
         properties: {
           kind: { type: "string", enum: KINDS },
           item: nullable("string"),
@@ -53,6 +53,7 @@ const SCHEMA = {
           day: nullable("integer"),
           name: nullable("string"),
           every: nullable("string"),
+          pay: nullable("string"),
         },
       },
     },
@@ -548,10 +549,12 @@ Money rules:
 
 actions: only when the person asks to change their records; otherwise an empty list. Each is a proposal the person confirms with a tap, so the answer is one short sentence saying what will change once confirmed (Turkish: "Onaylarsan [C1] için kullanılabilir limit ₺5.000 olacak."), never that it is done. Without actions, never speak of confirming and never say something was written, added, changed or deleted. An earlier message that starts with SAVED, UNDONE or CANCELLED was written by the app and is the truth about what happened; an earlier message marked WAITING was not saved. Never write these words yourself. When the person confirms something you offered earlier but it is not SAVED, return that action again.
 The person can run the whole app from this chat, so turn every request into actions; several at once when they name several things (up to 4).
-remove item; paid item (amount optional); change item to amount: a bill (day optional), an everyday cost (every if the unit changes), an income, a debt's monthly payment, a goal's target; open item; addBill name with amount and day of month: something with a due day. If they did not say the day, still return the action with day null and ask in the same answer on which day of the month it is paid (Turkish: "Onaylarsan [ad] her ay ₺9.500 olarak eklenir. Ayın kaçında ödüyorsun?"); when they then write the day, return the action again with it; addLiving name with amount and every (day, week or month): a running cost without a due day, such as food, transport or cigarettes, item = the card code if they say which card pays it ("food + 500" while talking about everyday costs is addLiving 500 a day; if that cost is already in FACTS.living use change); spend amount with name: something bought or paid today that is not in the plan, item = card code if they name the card; addGoal name with amount as target; saveToGoal goal item with the amount put aside now; addDebt name: opens the form for a new debt; salary amount from now on; income amount received today; balance amount now in the account; limit item to amount: how much can still be spent on that card (its "available"), whatever word the person uses for it; it is not the card's total limit and may be any amount. item is a code, or the person's own word if no code fits.
+remove item; paid item (amount optional); change item to amount: a bill (day optional), an everyday cost (every if the unit changes), an income, a debt's monthly payment, a goal's target; open item; addBill name with amount and day of month: something with a due day. If they did not say the day, still return the action with day null and ask in the same answer on which day of the month it is paid (Turkish: "Onaylarsan [ad] her ay ₺9.500 olarak eklenir. Ayın kaçında ödüyorsun?"); when they then write the day, return the action again with it; addLiving name with amount and every (day, week or month): a running cost without a due day, such as food, transport or cigarettes; if that cost is already in FACTS.living use change; spend amount with name: something bought or paid today; addGoal name with amount as target; saveToGoal goal item with the amount put aside now; addDebt name: opens the form for a new debt; salary amount from now on; income amount received today; balance amount now in the account; limit item to amount: how much can still be spent on that card (its "available"), whatever word the person uses for it; it is not the card's total limit and may be any amount. item is a code, or the person's own word if no code fits.
+A thing with an amount and nothing else ("food 1000 cash", "yemek 1000", "coffee 90") is ONE purchase made today: spend. That holds even if FACTS.living lists the same thing, and even if earlier messages were about its daily amount. It is addLiving or change only when this message says it repeats (every day, a week, a month) or that the listed cost should become that amount, or when it answers your own question about it. If the thing is also in FACTS.living, add how to make it daily (Turkish: "Onaylarsan bugünkü ₺1.000 yemek harcaman nakit olarak işlenir. Her gün içinse \"her gün\" yaz.").
+pay, for spend, addLiving and an everyday cost's change: "cash" when they say cash or bank card, the card code when they name a credit card, otherwise null. Speak of cash or a card only when pay says so.
 When the person asks for a change, always return the action with exactly what they said. They know their own records better than FACTS: never refuse, argue or ask back because a number looks odd; they still confirm it with a tap.
 
-Reply with one JSON object and nothing else: {"answer": string, "actions": array}. Each action is {"kind": one of ${KINDS.join(", ")}, "item": string or null, "amount": number or null, "day": integer or null, "name": string or null, "every": "day", "week", "month" or null}.`;
+Reply with one JSON object and nothing else: {"answer": string, "actions": array}. Each action is {"kind": one of ${KINDS.join(", ")}, "item": string or null, "amount": number or null, "day": integer or null, "name": string or null, "every": "day", "week", "month" or null, "pay": "cash", a card code or null}.`;
 
 const PLAN_PROMPT =
   `You decide which calculations an app must run before a household economist answers a question in any language. You never answer the question. Return {"calc": [...]}, up to 4, or an empty list.
@@ -592,7 +595,9 @@ export function read(content: unknown) {
       const out = JSON.parse(content.slice(from, to + 1));
       if (typeof out.answer !== "string") return null;
       answer = out.answer.trim();
-      if (Array.isArray(out.actions)) actions = out.actions.slice(0, 4);
+      // Eski sürüm telefon `pay` bilmez; kartı `item` alanından okur.
+      if (Array.isArray(out.actions)) actions = out.actions.slice(0, 4).map((a: any) =>
+        /^(spend|addLiving)$/.test(a?.kind) && !a.item && /C\d+/.test(a.pay ?? "") ? { ...a, item: a.pay } : a);
     } catch {
       return null;
     }

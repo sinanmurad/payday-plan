@@ -53,6 +53,11 @@ class Brief {
       final named = name.isNotEmpty && name.length <= 40;
       final every = Every.values.asNameMap()[a['every']];
       final card = item?.kind == ItemKind.card ? item : null;
+      final pay = switch (a['pay']) {
+        'cash' => Living.cash,
+        final String p when _find(p)?.kind == ItemKind.card => _find(p)!.id,
+        _ => null,
+      };
       // Aynı adlı günlük gider varsa ikincisi açılmaz.
       final same = items.values
           .where((x) =>
@@ -61,17 +66,19 @@ class Brief {
       final Command? c = switch (kind) {
         CommandKind.addLiving || CommandKind.addBill
             when named && same != null && amount != null && day == null =>
-          Command(CommandKind.change, item: same, amount: amount, every: every),
+          Command(CommandKind.change,
+              item: same, amount: amount, every: every, pay: pay ?? card?.id),
         CommandKind.addLiving when named =>
-          Command(kind!, name: name, amount: amount, every: every, item: card),
+          Command(kind!,
+              name: name, amount: amount, every: every, item: card, pay: pay),
         CommandKind.change when missing && named && amount != null =>
           every != null
               ? Command(CommandKind.addLiving,
-                  name: name, amount: amount, every: every)
+                  name: name, amount: amount, every: every, pay: pay)
               : Command(CommandKind.addBill,
                   name: name, amount: amount, day: day),
         CommandKind.spend when amount != null => Command(kind!,
-            name: named ? name : null, amount: amount, item: card),
+            name: named ? name : null, amount: amount, item: card, pay: pay),
         CommandKind.addGoal when named && amount != null =>
           Command(kind!, name: name, amount: amount),
         CommandKind.saveToGoal
@@ -83,12 +90,14 @@ class Brief {
             when item?.kind == ItemKind.bill && canPay(item!.id) =>
           Command(kind!, item: item, amount: amount),
         CommandKind.change when item != null =>
-          item.kind != ItemKind.card && amount != null
+          item.kind != ItemKind.card &&
+                  (amount != null || item.kind == ItemKind.living && pay != null)
               ? Command(kind!,
                   item: item,
                   amount: amount,
                   day: item.kind == ItemKind.bill ? day : null,
-                  every: item.kind == ItemKind.living ? every : null)
+                  every: item.kind == ItemKind.living ? every : null,
+                  pay: item.kind == ItemKind.living ? pay : null)
               : Command(CommandKind.open, item: item),
         CommandKind.open when item != null => Command(kind!, item: item),
         CommandKind.addBill when named =>

@@ -41,6 +41,15 @@ void main() {
     expect(read('eczane 120').$2, Cat.health);
   });
 
+  test('nakit denince karta yazılmaz', () {
+    expect(read('yemek 1000 nakit').$1, 100000);
+    expect(read('yemek 1000 nakit').$2, Cat.eatingOut);
+    expect(read('yemek 1000 nakit').$3, Living.cash);
+    expect(read('coffee 4 cash', m: Money('GBP', 'en')).$3, Living.cash);
+    expect(read('bar 40').$3, isNull);
+    expect(read('göknur 50').$3, 'g');
+  });
+
   test('tutarsız ya da bozuk yazı uydurma üretmez', () {
     for (final t in ['', '   ', 'migros', 'a101', '-', '0', '-40', '99999999999999']) {
       expect(read(t).$1, isNull, reason: t);

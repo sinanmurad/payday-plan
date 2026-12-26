@@ -1149,6 +1149,34 @@ void main() {
       expect(app.store.data!.living, hasLength(before));
       expect(find.text(l.ecoUndone), findsOneWidget);
 
+      // "yemek 1000 nakit": tek seferlik, karttan değil hesaptan.
+      app.economist.answer = const Answer('Bugünkü harcaman işlenir.', [
+        {'kind': 'spend', 'item': null, 'amount': 100, 'day': null,
+          'name': 'yemek', 'every': null, 'pay': 'cash'},
+      ]);
+      final money = app.store.data!.balance;
+      final costs = app.store.data!.living.length;
+      await say('yemek 100 nakit');
+      expect(find.textContaining(l.payCash), findsWidgets);
+      await _shot(t, '${lang}_76_nakit_harcama');
+      await t.tap(find.text(l.ecoConfirm));
+      await t.pumpAndSettle();
+      expect(app.store.data!.balance, money - 10000);
+      expect(app.store.data!.living, hasLength(costs));
+      expect(app.store.data!.spends.last.card, isNull);
+
+      // Günlük giderin ödeme şekli de sohbetten değişir.
+      final daily = app.store.data!.living.first;
+      app.economist.answer = const Answer('Nakit olacak.', [
+        {'kind': 'change', 'item': 'L1', 'amount': null, 'day': null,
+          'name': null, 'every': null, 'pay': 'cash'},
+      ]);
+      await say('bunu nakit yap');
+      await t.tap(find.text(l.ecoConfirm));
+      await t.pumpAndSettle();
+      expect(app.store.data!.living.first.pay, Living.cash);
+      expect(app.store.data!.living.first.amount, daily.amount);
+
       // Düğmeyle: hesaptan ödenen harcama bugünkü rakamı değiştirir.
       app.economist.answer = const Answer('Hesapta 9.000 olacak.', [
         {'kind': 'balance', 'item': null, 'amount': 9000, 'day': null,

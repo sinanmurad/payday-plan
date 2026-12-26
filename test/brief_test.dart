@@ -183,6 +183,18 @@ void main() {
       expect(show(Command.parse(c.toJson())!), show(c));
     }
     expect(Command.parse({'kind': 'hack'}), isNull);
+    // Neyle ödendiği taşınır; yalnız ödeme şekli de değişebilir.
+    final said = b.commands([
+      {...a('spend', name: 'yemek', amount: 1000), 'pay': 'cash'},
+      {...a('change', item: smoke), 'pay': 'cash'},
+      {...a('spend', name: 'yemek', amount: 1000), 'pay': 'hack'},
+    ], canPay: (_) => true);
+    expect([for (final c in said) (c.kind, c.amount, c.pay)], [
+      (CommandKind.spend, 100000, Living.cash),
+      (CommandKind.change, null, Living.cash),
+      (CommandKind.spend, 100000, null),
+    ]);
+    expect(Command.parse(said.first.toJson())!.pay, Living.cash);
   });
 
   test('yazıyla onay: yalnızca mesajın tamamı onaysa', () {

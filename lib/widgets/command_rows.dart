@@ -218,7 +218,13 @@ class CommandRow extends StatelessWidget {
   final l = context.l10n;
   final m = context.planMoney;
   final d = AppScope.read(context).store.data!;
-  final amount = c.amount == null ? '' : m.format(c.amount!);
+  final living = c.item?.kind == ItemKind.living
+      ? d.living.where((x) => x.id == c.item!.id).firstOrNull
+      : null;
+  // Yalnız ödeme şekli değişiyorsa tutar olduğu gibi yazılır.
+  final shown = c.amount ??
+      (c.kind == CommandKind.change ? living?.amount : null);
+  final amount = shown == null ? '' : m.format(shown);
   final name = c.item?.name ?? c.name ?? '';
   String line(List<String> parts) =>
       parts.where((x) => x.isNotEmpty).join(' · ');
@@ -232,7 +238,11 @@ class CommandRow extends StatelessWidget {
         c.day != null
             ? l.cmdDay('${c.day}')
             : c.item!.kind == ItemKind.living
-                ? _everyText(l, _everyOf(d, c))
+                ? line([
+                    _everyText(l, _everyOf(d, c)),
+                    if (c.pay ?? living?.pay case final String p)
+                      payLabel(l, d.cards, p),
+                  ])
                 : '', //
       ),
     CommandKind.open => (Icons.edit_rounded, Look.blue, l.cmdOpen(name), ''),
@@ -295,14 +305,15 @@ Every _everyOf(PlanData d, Command c) =>
 /// Yeni günlük gider neyle ödenecek? null: bilinmiyor, formda sorulur.
 String? _payFor(PlanData d, Command c) {
   if (d.cards.isEmpty) return Living.cash;
-  final said = c.item?.kind == ItemKind.card ? c.item!.id : null;
+  final said = c.pay ?? (c.item?.kind == ItemKind.card ? c.item!.id : null);
   return said ?? d.living.lastOrNull?.pay;
 }
 
 /// Bugünkü harcama: söylenen kart, yoksa o türü neyle ödüyorsa o.
 String _spendPay(BuildContext context, PlanData d, Command c) {
   final cat = _catOf(context, c.name ?? '');
-  final p = c.item?.id ??
+  final p = c.pay ??
+      c.item?.id ??
       d.living.where((x) => x.cat == cat).firstOrNull?.pay ??
       d.living.lastOrNull?.pay;
   return d.cards.any((x) => x.id == p) ? p! : Living.cash;
@@ -372,7 +383,7 @@ bool commandOnCard(BuildContext context, Command c) {
           d.onCard(_payFor(d, c)),
     CommandKind.spend => d.onCard(_spendPay(context, d, c)),
     CommandKind.change => d.living
-        .any((x) => x.id == c.item!.id && d.onCard(x.pay)),
+        .any((x) => x.id == c.item!.id && d.onCard(c.pay ?? x.pay)),
     _ => false,
   };
 }
@@ -501,6 +512,17 @@ Future<void> runCommand(BuildContext context, Command c,
 Future<void> _change(PlanStore store, Command c) async {
   final d = store.data!;
   final id = c.item!.id;
+  if (c.item!.kind == ItemKind.living) {
+    final x = d.living.firstWhere((x) => x.id == id);
+    return store.saveLiving(Living(
+      id: x.id,
+      name: x.name,
+      cat: x.cat,
+      amount: c.amount ?? x.amount,
+      every: c.every ?? x.every,
+      pay: c.pay ?? x.pay,
+    ));
+  }
   final amount = c.amount!;
   switch (c.item!.kind) {
     case ItemKind.bill:
@@ -515,16 +537,6 @@ Future<void> _change(PlanStore store, Command c) async {
               last: b.last,
               pay: b.pay,
             ));
-    case ItemKind.living:
-      final x = d.living.firstWhere((x) => x.id == id);
-      await store.saveLiving(Living(
-        id: x.id,
-        name: x.name,
-        cat: x.cat,
-        amount: amount,
-        every: c.every ?? x.every,
-        pay: x.pay,
-      ));
     case ItemKind.income:
       await store.saveIncome(
           d.incomes.firstWhere((x) => x.id == id).copyWith(amount: amount));
@@ -543,8 +555,8 @@ Future<void> _change(PlanStore store, Command c) async {
       await store.saveGoal(d.goals
           .firstWhere((x) => x.id == id)
           .copyWith(target: amount));
-    case ItemKind.card:
-      break; // kart formda değişir
+    case ItemKind.card || ItemKind.living:
+      break; // kart formda değişir, günlük gider yukarıda
   }
 }
 

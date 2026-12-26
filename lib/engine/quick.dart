@@ -9,6 +9,8 @@ class Quick {
   const Quick({this.amount, this.cat, this.card, this.note, this.word});
   final int? amount;
   final Cat? cat;
+
+  /// Kartın kimliği; nakit denildiyse [Living.cash].
   final String? card;
 
   /// Tutar dışındaki yazı.
@@ -86,6 +88,14 @@ const _common = {
   'kredi', 'kart', 'karti', 'kartim', 'credit', 'card', 'visa', 'mastercard', //
 };
 
+/// Nakit demenin yolları.
+const _cash = {
+  'nakit', 'nakitle', 'pesin', 'peşin', 'cash', 'efectivo', 'dinheiro', //
+  'especes', 'espèces', 'bar', 'bargeld', 'contanti', 'contant', 'kontant',
+  'kontanter', 'gotovina', 'gotovinom', 'μετρητα', 'μετρητά', '現金', '현금',
+  'نقدا', 'نقدًا', 'كاش',
+};
+
 /// [learned]: kullanıcının önceki seçimleri; hazır listeden önce gelir.
 /// [names]: türlerin o dildeki adları.
 Quick readSpend(
@@ -141,6 +151,12 @@ Quick readSpend(
     card = cards.single.id;
   }
   used.addAll(generic);
+  // "bar" İngilizce mekân, Almanca nakittir: başka kelime varken nakit sayılır.
+  final cash = words
+      .where((w) => _cash.contains(w) && (w != 'bar' || words.length > 1))
+      .toSet();
+  if (card == null && cash.isNotEmpty) card = Living.cash;
+  used.addAll(cash);
 
   Cat? cat;
   String? word;
