@@ -1154,14 +1154,14 @@ void main() {
         {'kind': 'spend', 'item': null, 'amount': 100, 'day': null,
           'name': 'yemek', 'every': null, 'pay': 'cash'},
       ]);
-      final money = app.store.data!.balance;
+      final money = app.store.data!.spentOther;
       final costs = app.store.data!.living.length;
       await say('yemek 100 nakit');
       expect(find.textContaining(l.payCash), findsWidgets);
       await _shot(t, '${lang}_76_nakit_harcama');
       await t.tap(find.text(l.ecoConfirm));
       await t.pumpAndSettle();
-      expect(app.store.data!.balance, money - 10000);
+      expect(app.store.data!.spentOther, money + 10000);
       expect(app.store.data!.living, hasLength(costs));
       expect(app.store.data!.spends.last.card, isNull);
 
