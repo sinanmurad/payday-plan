@@ -81,8 +81,8 @@ function months(owed: number, pay: number, yearly: number): number | null {
 }
 
 const STATE: Record<string, string> = {
-  good: "in good shape, money is left over every month",
-  thin: "balanced, but almost nothing is left over",
+  good: "the salary covers every listed payment; whether anything is saved depends on the spending that is not listed",
+  thin: "the salary barely covers the listed payments; almost nothing is left for other spending",
   timing: "enough money overall, but some of it arrives after a payment is due",
   card: "card debt grows every month",
   deficit: "more goes out than comes in every month",
@@ -155,11 +155,10 @@ export function enrich(raw: any, lang: string, question = "") {
   if (first) {
     out.push(`Next payment: [${first.id}], ${money(num(first.amount))} on ${first.date}, in ${first.daysFromToday} days. Its money ${first.moneyIsReady ? `comes from ${first.moneyComesFrom}, so it is covered` : "is NOT ready"}.`);
   }
-  if (left > 0) {
-    out.push(`A normal month ends with ${money(left)} left over; that is ${money(left * 12)} in 12 months if it is kept.`);
-  } else if (left < 0) {
-    out.push(`A normal month ends ${money(-left)} short: more goes out than comes in.`);
+  if (left < 0) {
+    out.push(`Every month ${money(-left)} is missing: more goes out than comes in.`);
   }
+  out.push(...personal(f, left, money, say));
   for (const c of list(f.cards)) {
     if (num(c.debtGrowsPerMonth) > 0) {
       out.push(`Card [${c.id}] grows by ${money(num(c.debtGrowsPerMonth))} a month: more is spent on it than paid.`);
@@ -174,7 +173,7 @@ export function enrich(raw: any, lang: string, question = "") {
     const extra = Math.floor(left / 2);
     if (extra > 0) {
       const fast = months(num(d.owed), num(d.payment) + extra, num(d.yearlyRatePercent));
-      if (fast && fast < now) s += ` Adding ${money(extra)} a month (half of what is left over) ends it in ${fast} months.`;
+      if (fast && fast < now) s += ` Adding ${money(extra)} a month (half of the money for unlisted spending, so only if the person can live on the other half) ends it in ${fast} months.`;
     }
     out.push(s);
   }
@@ -182,21 +181,26 @@ export function enrich(raw: any, lang: string, question = "") {
     const s = num(i.halvingItSavesPerMonth);
     out.push(`Halving [${i.id}] saves ${money(s)} a month, ${money(s * 12)} a year.`);
   }
-  const week = Object.values(f.spentLast7Days ?? {}).reduce((a: number, b) => a + num(b), 0);
-  if (week > 0) out.push(`Recorded spending in the last 7 days: ${money(week)}.`);
-  const asked = num(f.check?.ifSpentTodayFromAccount);
+  let asked = num(f.check?.ifSpentTodayFromAccount);
+  // "Hesabımda 35.000 var" bir alışveriş sorusu değildir.
+  if ([f.inAccount, salary.amount, left].includes(asked)) {
+    delete f.check;
+    asked = 0;
+  }
   if (asked > 0) {
     if (MONTHLY.test(question)) {
       const rest = left - asked;
       const verdict = f.shortage || rest < 0 ? "no" : asked * 2 <= left ? "yes" : "tight";
       f.check = { newCostEveryMonth: asked, verdict };
       out.push(`ASKED: a new cost of ${money(asked)} every month. Verdict: ${verdict.toUpperCase()}. ` +
-        (rest >= 0 ? `The monthly leftover goes from ${money(left)} to ${money(rest)}.` : `The month would end ${money(-rest)} short.`));
+        (rest >= 0 ? `The money for all unlisted spending of a month goes from ${money(left)} to ${money(rest)}.` : `The month would end ${money(-rest)} short.`));
     } else {
       out.push(`ASKED: spending ${money(asked)} now. Verdict: ${String(f.check.verdict).toUpperCase()}. The daily amount goes from ${money(num(f.check.dailyBefore))} to ${money(num(f.check.dailyAfter))} until the salary on ${say(salary.date)}.`);
     }
   }
   const urgent = (x: string) => /^(ASKED|URGENT|Way out)/.test(x);
+  delete month.leftOver;
+  if (left > 0) month.moneyForUnlistedSpendingOfTheMonth = left;
   f.findings = [...out.filter(urgent), ...out.filter((x) => !urgent(x))];
 
   const human = (v: any): any =>
@@ -206,6 +210,86 @@ export function enrich(raw: any, lang: string, question = "") {
       ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, human(x)]))
       : v;
   return { facts: human(f), ready };
+}
+
+/** Kişinin kendi hayatı: yazdığı günlük giderler, maaşa kadar olan yol, maaştan
+ * sonrası ve kayıtlardan görülen alışkanlıklar. */
+function personal(f: any, left: number, money: (v: number) => string, say: (d: string) => string): string[] {
+  const out: string[] = [];
+  const salary = num(f.nextSalary?.amount);
+  const until = Math.max(1, num(f.nextSalary?.daysLeft));
+  const living = list(f.living).map((x) => ({
+    ...x,
+    day: x.per === "day" ? num(x.amount) : x.per === "week" ? num(x.amount) / 7 : num(x.perMonth) * 12 / 365,
+  }));
+  const cardPay = num(f.typicalMonth?.cardPayments);
+  const round = (v: number) => v >= 1000 ? Math.floor(v / 10) * 10 : Math.floor(v);
+  const daily = living.reduce((a, x) => a + x.day, 0);
+  const card = living.filter((x) => x.paidFrom !== "account").reduce((a, x) => a + x.day, 0);
+  if (daily > 0) {
+    const top = [...living].sort((a, b) => b.day - a.day).slice(0, 4)
+      .map((x) => `[${x.id}] ${money(round(x.day))}`).join(", ");
+    out.push(`DAILY LIFE: the everyday costs the person listed add up to ${money(round(daily))} a day, ${money(round(daily * 365 / 12))} a month (${top} a day).` +
+      (card > 0 ? ` ${money(round(card))} a day of it is paid by card, so it does not leave the account now; the salary pays it on payday inside the card payments of ${money(cardPay)}.` : ""));
+    if (salary > 0) {
+      out.push(`Of every 100 earned, ${Math.round(daily * 365 / 12 / salary * 100)} go to these everyday costs.`);
+    }
+  }
+  const safe = num(f.safeToSpendUntilSalary);
+  if (!f.shortage && safe > 0) {
+    // Hesaptan ödenen günlük giderler "güvenle harca"dan zaten düşülmüştür;
+    // kartla ödenenler maaş gününün kart ödemesindedir.
+    out.push(`UNTIL THE SALARY (${until} days): ${money(round(safe))} of the account is not promised to any bill or listed cost. The app's daily amount of ${money(num(f.safeToSpendToday))} means using ALL of it: spending that every day leaves nothing on ${say(f.nextSalary.date)}. Only what is not spent is saved.` +
+      (daily > 0 ? "" : " No everyday costs are listed, so real daily needs are unknown."));
+    if (daily > 0 && safe >= 1000) {
+      out.push(`COULD SAVE NOW: a realistic amount to put aside today is ${money(Math.floor(safe / 200) * 100)}, half of that; the other half covers unlisted spending until the salary, ${money(round(safe / 2 / until))} a day.`);
+    }
+  }
+  const cardBills = list(f.bills).filter((b) => b.paidFrom !== "account" && b.repeats === "monthly")
+    .reduce((a, b) => a + num(b.amount), 0);
+  const unknown = cardPay - card * 365 / 12 - cardBills;
+  if (salary > 0 && cardPay > 0 && unknown * 20 >= salary) {
+    out.push(`BLIND SPOT: of the ${money(cardPay)} card payments a month, about ${money(round(unknown))} is not explained by any listed cost or bill. The person does not see where that money goes.`);
+  }
+  if (left > 0 && salary > 0) {
+    out.push(`AFTER THE SALARY: ${money(salary)} comes in, the listed payments take ${money(salary - left)}. The remaining ${money(left)} is NOT savings: it must cover all unlisted spending of that month, about ${money(round(left * 12 / 365))} a day.`);
+  }
+  const month = f.typicalMonth ?? {};
+  const big = ([["cards", month.cardPayments], ["bills", month.billsFromAccount], ["debts", month.debtPayments]] as [string, number][])
+    .sort((a, b) => num(b[1]) - num(a[1]))[0];
+  if (salary > 0 && num(big[1]) * 4 >= salary) {
+    out.push(`BIGGEST WEIGHT: ${big[0]} take ${money(big[1])} a month, ${Math.round(num(big[1]) / salary * 100)} of every 100 earned.`);
+  }
+  // Kayıtlardan alışkanlık.
+  const h = f.habits;
+  const sum = (o: any) => Object.values(o ?? {}).reduce((a: number, b) => a + num(b), 0) as number;
+  const top = (o: any) => Object.entries(o ?? {}).sort((a, b) => num(b[1]) - num(a[1]))[0];
+  const week = sum(f.spentLast7Days), all = sum(f.spentLast30Days);
+  if (all > 0) {
+    const t = top(f.spentLast30Days)!;
+    out.push(`HABIT, recorded with +: ${money(all)} in 30 days, ${money(week)} in the last 7. Most went to ${t[0]} (${money(num(t[1]))}).`);
+  }
+  if (h?.weekendPerDay > 0 && h?.weekdayPerDay > 0) {
+    const more = h.weekendPerDay > h.weekdayPerDay;
+    if (Math.max(h.weekendPerDay, h.weekdayPerDay) >= 1.3 * Math.min(h.weekendPerDay, h.weekdayPerDay)) {
+      out.push(`HABIT: spends ${more ? "more at weekends" : "more on weekdays"}: ${money(h.weekendPerDay)} a day at weekends, ${money(h.weekdayPerDay)} on weekdays.`);
+    }
+  }
+  if (h?.previous7Days > 0 && week > 0) {
+    const d = week - h.previous7Days;
+    if (Math.abs(d) * 5 >= h.previous7Days) {
+      out.push(`HABIT: the last 7 days were ${money(Math.abs(d))} ${d > 0 ? "higher" : "lower"} than the 7 days before (${money(h.previous7Days)}).`);
+    }
+  }
+  if (h?.cardShare > 0) out.push(`HABIT: ${h.cardShare} of every 100 of recorded spending is paid by card.`);
+  for (const x of list(h?.realVersusListed).slice(0, 2)) {
+    out.push(`HABIT: listed ${x.type} as ${money(num(x.listedPerMonth))} a month but recorded ${money(num(x.recordedIn30Days))} in 30 days.`);
+  }
+  if (h && num(h.savedPerPeriod) > 0) out.push(`SAVING HABIT: puts aside ${money(h.savedPerPeriod)} per salary on average.`);
+  else if (list(f.goals).every((g) => !num(g.perPayday))) out.push("SAVING HABIT: nothing is being put aside regularly yet.");
+  if (all === 0) out.push("NO RECORDS YET: no spending was entered with + in the last 30 days, so real habits cannot be judged; only the listed plan is known. Noting spending with + for a week would show them.");
+  else if (h && num(h.daysWithRecords) < 7) out.push(`FEW RECORDS: only ${h.daysWithRecords} days have records, so habits are a first impression.`);
+  return out;
 }
 
 /** 1234 örneğindeki biçimle yazar: "₺1.234", "1 234 kr", "$1,234.00". */
@@ -270,7 +354,8 @@ export function check(answer: string, facts: any, question: string, lang: string
   walk(past, [known]);
   for (const k of ["inAccount", "safeToSpendUntilSalary", "safeToSpendToday"]) walk(facts[k], [key]);
   walk(facts.nextSalary?.amount, [key]);
-  walk(facts.typicalMonth?.leftOver, [key]);
+  const spare = num(facts.typicalMonth?.moneyForUnlistedSpendingOfTheMonth);
+  walk(spare, [key]);
   walk((facts.nextPayments ?? []).map((p: any) => p.amount), [key]);
   walk((facts.savingIdeas ?? []).map((p: any) => p.halvingItSavesPerMonth), [key]);
   const codes = new Set(JSON.stringify(facts).match(/(?<=")[BCDGIL]\d{1,2}(?=")/g) ?? []);
@@ -291,6 +376,10 @@ export function check(answer: string, facts: any, question: string, lang: string
     /ödeyemez|ödeyemi|karşılayamaz|yetmiyor|yetmez|yeterli değil|can.?t (pay|afford)|cannot (pay|afford)|not enough|nicht bezahlen|reicht nicht|no puedes pagar/i.test(answer)) {
     out.push({ text: "Wrong: every planned payment is covered. Do not say a payment cannot be made.", hard: true });
   }
+  if (spare > 0 && !facts.check && (plain.match(DIGITS) ?? []).some((t) => readings(t).includes(spare)) &&
+    !/yazma|yazılı olma|liste|harcama|günlük|unlisted|other spending|everyday|ausgab|gasto|dépens|spese|uitgav|utgift|trošk|έξοδ|разход|支出|지출|إنفاق/i.test(answer)) {
+    out.push({ text: "That amount is not savings and does not simply remain: it has to cover all unlisted spending of the month. Say so.", hard: true });
+  }
   if (lang === "tr") {
     if (/artıyorsun/i.test(answer)) out.push({ text: 'Say "elinde ... kalıyor", not "artıyorsun".', hard: false });
     if (/(^|[^\p{L}])(siz|sizin|size)(?=$|[^\p{L}])|(sınız|siniz|sunuz|sünüz|ınız|iniz|unuz|ünüz)(?=$|[^\p{L}]|da|de|ı|i|a|e|ın|in)/iu.test(answer)) {
@@ -304,7 +393,7 @@ export function check(answer: string, facts: any, question: string, lang: string
     }
   }
   if (/[*#•]|\n\s*-/.test(answer)) out.push({ text: "No markdown, no lists.", hard: false });
-  if (answer.length > 420) out.push({ text: "Too long; at most 3 short sentences.", hard: false });
+  if (answer.length > 520) out.push({ text: "Too long; at most 3 short sentences.", hard: false });
   return out;
 }
 
@@ -340,14 +429,19 @@ Language: ${LANGS[lang]} only, everyday words a tired person understands at once
 
 FACTS is computed by the app and is the truth. FACTS.findings are the app's own conclusions, most important first; build the answer on them.
 
+This answer is for ONE person. It must be impossible to give to anyone else: speak about their own listed costs, their own payments, their own records and habits, by name and amount. General advice that fits everybody is worthless here.
+
 How to answer:
 1. Answer the question itself in the first sentence, with a clear verdict.
-2. Then the reason, with the one or two numbers that matter most.
+2. Then the reason, from their own life: the two or three numbers that explain it, and how they connect.
 3. Then one concrete step: what to do, with which item, how much, by when.
-At most 3 short sentences, about 45 words, each a complete, natural sentence a native speaker would say aloud. No lists, no markdown, no emoji, no greeting. Never just repeat balances the person already sees on the home screen; tell them what the numbers mean.
+At most 4 short sentences, about 65 words, each a complete, natural sentence a native speaker would say aloud. No lists, no markdown, no emoji, no greeting. Never just repeat balances the person already sees on the home screen; tell them what the numbers mean.
 
 By kind of question:
-- How am I doing / how is my month: judge by the Overall finding, leftOver and shortage. Say what the leftover can do (finish a debt sooner, build a cushion).
+- How am I doing / how is my month: connect the two halves. First until the salary: what is free in the account and how fast it would be used up (UNTIL THE SALARY, DAILY LIFE), then what the next salary already has to pay (AFTER THE SALARY). Never call it good just because the account is full now. Say honestly what depends on their daily spending.
+- My habits / how do I spend: use the HABIT, SAVING HABIT and DAILY LIFE findings; name the pattern, what it costs, and one change. If there are NO RECORDS or FEW RECORDS, say so in half a sentence and judge the listed plan.
+- How much can I save: use COULD SAVE NOW, and what makes more possible (savingIdeas).
+- The most important thing today: ONE finding they would not notice themselves (a BLIND SPOT, a HABIT, a connection between two numbers), at most 2 sentences, different from the previous answer. Not the balance, not the daily amount.
 - Which payment first: nextPayments[0], with its amount, date and days left, and that its money is ready or comes with the salary. If moneyIsReady is false anywhere, say which one and how much is missing.
 - Where to cut back: name the item with the largest real saving in possibleCuts or savingIdeas and the saving per month and per year. Do not suggest cutting rent, food basics, health, school or transport to work first.
 - Can I buy X / can I spend X: follow the ASKED finding. yes: say yes and what is left. tight: possible, but say how thin the daily amount gets and that it is easier after the salary date. no: no, and why. Never mention a safe-to-spend amount of 0. Without an ASKED finding, say which amount you need to know.
@@ -363,6 +457,7 @@ Money rules:
 - Use only numbers from FACTS or the question; you may add or subtract two of them. Never estimate or invent.
 - Write amounts exactly in the style of FACTS.writeMoneyLike and dates as they appear in FACTS.
 - Name an item only by its code in square brackets, for example [B1]. The app shows its name there, for example "Electricity" or "Visa card", so do not also describe what it is. Never attach a suffix or apostrophe to a code; use a natural word after it that carries the grammar (Turkish: "[B1] ödemesini", "[D1] borcuna", "[L1] harcamanı", "[C1] için").
+- The money for unlisted spending of a month is not left over and not saved. Never say it remains, never add it up over a year.
 - One idea per answer. Never credit one finding with the result of another.
 - Never write field names from FACTS.
 - No investment, stock, crypto, tax or legal advice; never suggest a new loan or cash advance. Say it is outside what you do.

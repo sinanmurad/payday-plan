@@ -29,7 +29,29 @@ const buy = (f: any, amount: number, verdict: string, after: number, more = {}) 
 const usd = JSON.parse(JSON.stringify(good).replaceAll("₺1.234", "$1,234").replaceAll("TRY", "USD"));
 const eur = JSON.parse(JSON.stringify(bad).replaceAll("₺1.234", "1.234 €").replaceAll("TRY", "EUR"));
 
+// Günlük giderleri kartla ödeyen, hesabı dolu görünen kişi.
+const me = {
+  ...good,
+  typicalMonth: { comesIn: 80000, billsFromAccount: 7500, livingFromAccount: 0, cardPayments: 35000, debtPayments: 3200, leftOver: 34300, health: "good" },
+  living: [{ id: "L1", type: "smoking", amount: 130, per: "day", perMonth: 3954, paidFrom: "a card" },
+    { id: "L2", type: "transport", amount: 100, per: "day", perMonth: 3041, paidFrom: "a card" },
+    { id: "L3", type: "eatingOut", amount: 500, per: "day", perMonth: 15208, paidFrom: "a card" }],
+  spentLast7Days: {}, spentLast30Days: {},
+};
+const lived = {
+  ...me, spentLast7Days: { eatingOut: 4200, food: 1800 }, spentLast30Days: { eatingOut: 11900, food: 6100, clothes: 2400 },
+  habits: { daysWithRecords: 21, weekendPerDay: 1450, weekdayPerDay: 610, previous7Days: 3900, cardShare: 82,
+    realVersusListed: [{ type: "eatingOut", listedPerMonth: 15208, recordedIn30Days: 11900 }], savedPerPeriod: 0 },
+};
+
 export const CASES: [string, string, string, any][] = [
+  ["m1", "tr", "Bu ay nasıl gidiyorum?", me],
+  ["m2", "tr", "hesabımda 35000 var maaşa 23 gün var iyi miyim", buy(me, 35000, "no", 0)],
+  ["m3", "tr", "Harcama alışkanlığım nasıl?", me],
+  ["m4", "tr", "Ne kadar biriktirebilirim?", me],
+  ["h1", "tr", "Harcama alışkanlığım nasıl?", lived],
+  ["h2", "tr", "Bugün bilmem gereken en önemli şey ne?", lived],
+  ["h3", "en", "What is the most important thing for me today?", lived],
   ["g1", "tr", "Bu ay nasıl gidiyorum?", good],
   ["g2", "tr", "Nereden kısabilirim?", good],
   ["g3", "tr", "Önce hangi ödemeyi yapayım?", good],
