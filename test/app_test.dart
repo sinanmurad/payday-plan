@@ -1060,7 +1060,8 @@ void main() {
     final box = t.getTopLeft(find.byType(TextField)).dy;
     final last = t.getBottomLeft(find.byType(SelectableText).last).dy;
     expect(last, lessThan(box));
-    expect(last, greaterThan(box - 80));
+    // Altında yalnızca kopyala / paylaş satırı var.
+    expect(last, greaterThan(box - 130));
     expect(t.state<EditableTextState>(find.byType(EditableText).last)
         .widget.focusNode.hasFocus, isTrue);
     await _shot(t, 'tr_73_klavye_sohbet');
@@ -1520,7 +1521,7 @@ void main() {
       await say('ikinci soru');
       // Eski yukarıda, yeni altta.
       expect(t.getTopLeft(find.text('ikinci soru')).dy,
-          greaterThan(t.getTopLeft(find.text('ilk soru')).dy));
+          greaterThan(t.getTopLeft(find.text('ilk soru').last).dy));
       expect(app.economist.asked.last.$3, hasLength(2));
       expect(app.store.chats.single.turns, hasLength(2));
       expect(app.store.chats.single.title, 'ilk soru');

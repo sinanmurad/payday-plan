@@ -385,7 +385,7 @@ export function check(answer: string, facts: any, question: string, lang: string
     verdict === "no" && /^(evet|yes|ja\b|sí|sim|oui|sì|da,|ναι|да,|はい|네|نعم)/i.test(answer)) {
     out.push({ text: `The app's verdict is ${verdict.toUpperCase()}; your answer says the opposite. Follow the ASKED finding.`, hard: true });
   }
-  if (acts && answer.length > 150) out.push({ text: "For a change, one short sentence is enough.", hard: false });
+  if (acts && answer.length > (counted || /\?/.test(question) ? 420 : 240)) out.push({ text: "For a change, one short sentence is enough.", hard: false });
   if (/borç al|ödünç|kredi çek|nakit avans|borrow|take a loan|leihen/i.test(answer)) {
     out.push({ text: "Never suggest borrowing.", hard: true });
   }
