@@ -4,6 +4,7 @@ import '../app_scope.dart';
 import '../engine/brief.dart';
 import '../engine/chats.dart';
 import '../engine/command.dart';
+import '../engine/ledger.dart';
 import '../engine/money.dart';
 import '../engine/quick.dart';
 import '../l10n/app_localizations.dart';
