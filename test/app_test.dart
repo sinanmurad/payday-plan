@@ -1227,7 +1227,10 @@ void main() {
       await say('peki şimdi');
       final past = app.economist.asked.last.$3;
       expect(past.any((s) => s.text.startsWith('SAVED')), isTrue);
-      expect(past.any((s) => s.text.startsWith('UNDONE')), isTrue);
+      expect(
+          app.economist.asked
+              .any((x) => x.$3.any((s) => s.text.startsWith('UNDONE'))),
+          isTrue);
       expect(past.every((s) => s.text.isNotEmpty), isTrue);
       expect(t.takeException(), isNull);
 

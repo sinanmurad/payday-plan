@@ -218,3 +218,7 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 ## Tek seferlik harcama (26 Aralık 2026 22:43, smd buldu)
 - [x] "yemek 1000 nakit" günlük gideri değiştirmez, bugünkü harcama olur; "her gün" denirse günlük (sunucu 26, gerçek modelle denendi)
 - [x] Nakit / kart söylenince karta ve kayda geçer; + ekranında da "nakit" tanınır (uygulama, 1.0.1 ikinci build)
+
+## Çift kayıt (26 Aralık 2026 23:53, smd'nin ekranında görüldü)
+- [x] "geri al nakite çevir" ikinci harcama açıyordu → bugünkü harcamalar S1, S2 koduyla gider; değiştirilir, nakde/karta çevrilir, silinir (sunucu 28)
+- [x] "yemek harcamasını sil" günlük gideri değil bugünkü harcamayı siler
