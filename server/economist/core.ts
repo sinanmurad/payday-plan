@@ -1,9 +1,13 @@
 // EKONOMİSTİN BEYNİ. Üç adım: bulguları kod hesaplar, model anlatır, denetim
 // cevabı kontrol eder. Uydurma rakam taşıyan cevap kullanıcıya gitmez.
 // deno-lint-ignore-file no-explicit-any
+import { CALCS, compute, months } from "./calc.ts";
 /** İlki asıl model (doğal dil); Groq'ta "preview" olduğu için kalkarsa ya da
  * doluysa ikincisi devralır. */
 export const MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b"];
+/** Ne hesaplanacağını seçen ve cevabı mantık hatası için okuyan modeller. */
+const PLANNER = "openai/gpt-oss-120b";
+const JUDGE = "openai/gpt-oss-120b";
 
 export const LANGS: Record<string, string> = {
   en: "English", tr: "Turkish", de: "German", es: "Spanish", pt: "Portuguese",
@@ -53,11 +57,39 @@ const SCHEMA = {
     },
   },
 };
-const STRICT = {
+const strict = (schema: unknown) => ({
   type: "json_schema",
-  json_schema: { name: "reply", strict: true, schema: SCHEMA },
+  json_schema: { name: "reply", strict: true, schema },
+});
+const PLAN = {
+  type: "object",
+  additionalProperties: false,
+  required: ["calc"],
+  properties: {
+    calc: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["kind", "item", "amount", "months", "expression"],
+        properties: {
+          kind: { type: "string", enum: CALCS },
+          item: nullable("string"),
+          amount: nullable("number"),
+          months: nullable("integer"),
+          expression: nullable("string"),
+        },
+      },
+    },
+  },
 };
-const FORMATS = [STRICT, { type: "json_object" }, null];
+const ERRORS = {
+  type: "object",
+  additionalProperties: false,
+  required: ["errors"],
+  properties: { errors: { type: "array", items: { type: "string" } } },
+};
+const FORMATS = [strict(SCHEMA), { type: "json_object" }, null];
 
 // ---------------------------------------------------------------- bulgular
 
@@ -66,19 +98,10 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v: unknown): number => typeof v === "number" && isFinite(v) ? v : 0;
 const list = (v: unknown): any[] =>
   Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : [];
+const list0 = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 4) : [];
 const days = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
-
-/** Borcun kaç ayda biteceği; ödeme faizi karşılamıyorsa null. */
-function months(owed: number, pay: number, yearly: number): number | null {
-  let left = owed;
-  for (let m = 1; m <= 600; m++) {
-    left = left * (1 + yearly / 1200) - pay;
-    if (left <= 0.5) return m;
-    if (left >= owed && m > 1) return null;
-  }
-  return null;
-}
 
 const STATE: Record<string, string> = {
   good: "the salary covers every listed payment; whether anything is saved depends on the spending that is not listed",
@@ -159,12 +182,22 @@ export function enrich(raw: any, lang: string, question = "") {
     out.push(`Every month ${money(-left)} is missing: more goes out than comes in.`);
   }
   out.push(...personal(f, left, money, say));
+  let owed = 0;
   for (const c of list(f.cards)) {
+    const used = num(c.limit) > 0 && typeof c.available === "number" ? num(c.limit) - c.available : 0;
+    if (used > 0) {
+      owed += used;
+      out.push(`Card [${c.id}]: ${money(used)} of its limit is in use, ${money(num(c.paidPerMonth))} is paid to it each month.`);
+    }
     if (num(c.debtGrowsPerMonth) > 0) {
       out.push(`Card [${c.id}] grows by ${money(num(c.debtGrowsPerMonth))} a month: more is spent on it than paid.`);
     } else if (num(c.limit) > 0 && typeof c.available === "number" && c.available < num(c.limit) * 0.15) {
       out.push(`Card [${c.id}] is nearly full: ${money(c.available)} of its limit is available.`);
     }
+  }
+  const loans = list(f.debts).reduce((a, d) => a + num(d.owed), 0);
+  if (owed + loans > 0) {
+    out.push(`TOTAL OWED now: ${money(owed + loans)} (cards ${money(owed)}, other debts ${money(loans)})${salary.amount > 0 ? `, ${(Math.round((owed + loans) / salary.amount * 10) / 10)} salaries` : ""}.`);
   }
   for (const d of list(f.debts).slice(0, 3)) {
     const now = months(num(d.owed), num(d.payment), num(d.yearlyRatePercent));
@@ -209,7 +242,7 @@ export function enrich(raw: any, lang: string, question = "") {
       : v && typeof v === "object"
       ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, human(x)]))
       : v;
-  return { facts: human(f), ready };
+  return { facts: human(f), ready, left };
 }
 
 /** Kişinin kendi hayatı: yazdığı günlük giderler, maaşa kadar olan yol, maaştan
@@ -323,7 +356,8 @@ export interface Issue { text: string; hard: boolean }
 
 export function check(answer: string, facts: any, question: string, lang: string, ready: boolean, past = "", acts = 0): Issue[] {
   const out: Issue[] = [];
-  if (/\[L\d+\]/.test(answer) && /\[D\d+\]/.test(answer)) {
+  const counted = !!facts.results;
+  if (!counted && /\[L\d+\]/.test(answer) && /\[D\d+\]/.test(answer)) {
     out.push({ text: "Do not connect an everyday cost with a debt: the saving does not finish that debt. Talk about only one of them.", hard: true });
   }
   if (!acts && CONFIRM.test(answer)) {
@@ -364,14 +398,24 @@ export function check(answer: string, facts: any, question: string, lang: string
     return " ";
   });
   const keys = [...key];
+  const all = [...known].filter((x) => x > 31);
+  const until = num(facts.nextSalary?.daysLeft);
+  // Düşünen model iki rakamdan üçüncüyü doğru çıkarır: aylık, yıllık, günlük, yarı.
+  const derived = (n: number) => all.some((k) =>
+    [12, 30, until, 0.5, 0.25].some((m) => near(k * m, n)) || Math.abs(k * 12 / 365 - n) <= n / 80));
   const near = (a: number, b: number) => Math.abs(a - b) <= 1;
   for (const t of plain.match(DIGITS) ?? []) {
     const rs = readings(t);
     if (rs.some((n) => n <= 31 || n === 50 || n === 100 || [...known].some((k) => near(k, n)))) continue;
+    const found = rs.find(derived);
+    if (found) {
+      keys.push(found);
+      continue;
+    }
     if (rs.some((n) => keys.some((a) => keys.some((b) => near(a + b, n) || near(Math.abs(a - b), n))))) continue;
     out.push({ text: `The number ${t.trim()} is not in FACTS; use only numbers from FACTS.`, hard: true });
   }
-  const buying = facts.check && facts.check.verdict !== "yes";
+  const buying = counted || facts.check && facts.check.verdict !== "yes";
   if (ready && !buying && !question.match(/\d/) &&
     /ödeyemez|ödeyemi|karşılayamaz|yetmiyor|yetmez|yeterli değil|can.?t (pay|afford)|cannot (pay|afford)|not enough|nicht bezahlen|reicht nicht|no puedes pagar/i.test(answer)) {
     out.push({ text: "Wrong: every planned payment is covered. Do not say a payment cannot be made.", hard: true });
@@ -385,8 +429,8 @@ export function check(answer: string, facts: any, question: string, lang: string
     if (/(^|[^\p{L}])(siz|sizin|size)(?=$|[^\p{L}])|(sınız|siniz|sunuz|sünüz|ınız|iniz|unuz|ünüz)(?=$|[^\p{L}]|da|de|ı|i|a|e|ın|in)/iu.test(answer)) {
       out.push({ text: 'Use "sen", never "siz": no -siniz, -ınız endings.', hard: false });
     }
-    if (/\[C\d+\]['’]?\p{L}*\s+(kredi )?kart|\[D\d+\]\s+kredi|\[L\d+\]\s+(sigara|ulaşım|yakıt|market|yemek)/iu.test(answer)) {
-      out.push({ text: "The name already says what it is: no kart after [C..], no kredi after [D..], no type word after [L..].", hard: false });
+    if (/\[D\d+\]\s+kredi|\[L\d+\]\s+(sigara|ulaşım|yakıt|market|yemek)/iu.test(answer)) {
+      out.push({ text: "The name already says what it is: no kredi after [D..], no type word after [L..].", hard: false });
     }
     if (/\]['’]?\p{L}/u.test(answer)) {
       out.push({ text: "Never attach a suffix to a code. Put a word after it that carries the suffix: [B1] ödemesini, [D1] borcuna, [L1] harcamanı, [C1] için.", hard: false });
@@ -403,7 +447,7 @@ export function tidy(answer: string, sample: string, lang: string): string {
   const sym = sample.replace(/[\d.,\s\u00a0\u202f'’]/g, "");
   let s = answer.replace(/[*#`]+/g, "").replace(/\s+/g, " ").trim();
   if (lang === "tr") {
-    s = s.replace(/liste(?:len|de ol)mayan|listelenmemiş|liste dışı/gi, "yazmadığın").replace(/listelenen|listelenmiş/gi, "yazdığın");
+    s = s.replace(/liste(?:len|de ol)mayan|listelenmemiş|liste dışı|unlisted/gi, "yazmadığın").replace(/listelenen|listelenmiş/gi, "yazdığın");
   }
   if (!sym) return s;
   const e = sym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -417,9 +461,9 @@ export function tidy(answer: string, sample: string, lang: string): string {
 
 /** Yeniden yazdırmaya değmeyen yanlış cümleyi ayıklar: alışkanlık tasarrufunu
  * borcun bitişine bağlayan ya da ortada öneri yokken onay isteyen cümle. */
-export function prune(answer: string, acts: number): string {
+export function prune(answer: string, acts: number, counted = false): string {
   const parts = answer.split(/(?<=(?<!\d)[.!?؟]\s+|[。！？])/);
-  const mixed = /\[L\d+\]/.test(answer) && /\[D\d+\]/.test(answer);
+  const mixed = !counted && /\[L\d+\]/.test(answer) && /\[D\d+\]/.test(answer);
   const kept = parts.filter((p, i) =>
     i === 0 || !(mixed && /\[D\d+\]/.test(p) || !acts && CONFIRM.test(p)));
   return kept.join("").trim();
@@ -441,6 +485,10 @@ How to answer:
 3. Then one concrete step: what to do, with which item, how much, by when.
 At most 4 short sentences, about 65 words, each a complete, natural sentence a native speaker would say aloud. No lists, no markdown, no emoji, no greeting. Never just repeat balances the person already sees on the home screen; tell them what the numbers mean.
 
+Think before you write: what is really being asked, which finding or result decides it, is the verdict logically right, does every number mean what you say it means? Then write only the answer.
+
+FACTS.results, when present, were computed by the app for exactly this question: they are the answer. Keep their verdict (POSSIBLE, HARD, NOT POSSIBLE, YES, TIGHT, NO). If it does not work, say what would work. When two options are compared, say which one is better for this person and why. If results are missing and the question needs a number you do not have, say which number is missing; never guess.
+
 By kind of question:
 - How am I doing / how is my month: connect the two halves. First until the salary: what is free in the account and how fast it would be used up (UNTIL THE SALARY, DAILY LIFE), then what the next salary already has to pay (AFTER THE SALARY). Never call it good just because the account is full now. Say honestly what depends on their daily spending.
 - My habits / how do I spend: use the HABIT, SAVING HABIT and DAILY LIFE findings; name the pattern, what it costs, and one change. If there are NO RECORDS or FEW RECORDS, say so in half a sentence and judge the listed plan.
@@ -450,7 +498,10 @@ By kind of question:
 - Where to cut back: name the item with the largest real saving in possibleCuts or savingIdeas and the saving per month and per year. Do not suggest cutting rent, food basics, health, school or transport to work first.
 - Can I buy X / can I spend X: follow the ASKED finding. yes: say yes and what is left. tight: possible, but say how thin the daily amount gets and that it is easier after the salary date. no: no, and why. Never mention a safe-to-spend amount of 0. Without an ASKED finding, say which amount you need to know.
 - When there is a shortage, it comes first in any answer: say which payment is at risk, how much is missing and by when, then give the "Way out" finding as the step. A cut is only for the months after.
-- What if: work with the numbers in FACTS and say what changes.
+- What if: use the results, say what changes in their life.
+- A follow-up ("why?", "are you sure?", "how?", "and then?"): continue from the previous answer. Explain the calculation step by step with their numbers. If the previous answer was wrong, say so and correct it; do not simply repeat it, and do not give in when it was right.
+- They describe a worry or a plan without a clear question: find the money question inside it and answer that; ask one short question back only if one missing number decides everything.
+- How something works (minimum card payment, interest, instalments, asking for a lower bill, building a cushion): explain it in one or two plain sentences, then tie it to their own item. No invented rates, laws or bank rules.
 - Something FACTS does not contain: say plainly what is missing and where to add it: the + button for costs, the income button for income.
 - Not about money: one friendly sentence, then offer what you can help with.
 
@@ -472,6 +523,33 @@ actions: only when the person asks to change their records; otherwise an empty l
 remove item; paid item (amount optional); change item to amount (day optional); open item; addBill name with amount and day of month; salary amount from now on; income amount received today; balance amount now in the account; limit item to amount available. item is a code, or the person's own word if no code fits.
 
 Reply with one JSON object and nothing else: {"answer": string, "actions": array}. Each action is {"kind": one of ${KINDS.join(", ")}, "item": string or null, "amount": number or null, "day": integer or null, "name": string or null}.`;
+
+const PLAN_PROMPT =
+  `You decide which calculations an app must run before a household economist answers a question in any language. You never answer the question. Return {"calc": [...]}, up to 4, or an empty list.
+Kinds:
+- save: the person wants to have or put aside a total amount. amount = the target; months = until when, counted from today's date (summer = until June, null if not said); item = a goal code instead of amount if they mean that goal.
+- reduce: a listed cost or bill gets smaller or stops. item = its code; amount = the NEW amount in its own unit (0 = given up); months if a period is named.
+- daily: they plan to spend an amount per day. amount.
+- income: a different monthly salary. amount = the new salary (for a raise, old salary plus raise).
+- newCost: a new cost every month. amount; months if it ends (instalments).
+- payExtra: pay a debt faster. item = the debt code (the only debt if there is just one); amount = extra per month, or null when the extra is the money freed by the reduce or income listed before it.
+- forecast: how things will be after some months. months.
+- math: last resort, only when no other kind fits. expression of plain digits with + - * / ( ), only with numbers given to you.
+Never compute anything yourself and never pass an amount you worked out: the app does that. Examples: "60000 by summer?" save 60000 with months. "What if I quit smoking, in a year?" reduce, the smoking cost, amount 0, months 12. "Is 700 a day enough?" daily 700. "300 instead of 500 for eating out, how much earlier is the loan paid?" reduce to 300, then payExtra with amount null.
+Unused fields are null. Several calculations when options are compared or chained.
+Return an empty list when the question only asks about the present (how is my month, my habits, which payment first, where to cut, how much can I save, the most important thing today), about buying something once now, how something works, when the person asks to change a record ("delete the rent", "my salary is now 95000", "set the limit to"), or when an earlier answer is only being questioned without a new scenario.`;
+
+const JUDGE_PROMPT =
+  `You check the answer of a household economist before the person sees it. FINDINGS and RESULTS are computed and true. Return {"errors": [...]}: each error one short English sentence saying what is wrong and what is right. An empty list means the answer is fine; most answers are. Report something only when you are certain.
+Report only real errors:
+- the verdict contradicts RESULTS or an ASKED finding, or contradicts the answer's own numbers (for example "not possible" although the needed amount is smaller than what is available);
+- a number is given a meaning it does not have (wrong item, month instead of year, half instead of all, owed instead of paid, daily instead of monthly);
+- a comparison or fraction is false ("half", "a third", "enough to pay off");
+- a cause or effect that FINDINGS and RESULTS do not support, or the money of one thing is used twice;
+- money for unlisted spending is called saved or left over by itself. (Putting a part of it aside on purpose is right, as long as nothing says that this happens by itself.);
+- money of a cost paid by card is said to be in the account or in hand without saying that it has to be put aside;
+- the question asked is not answered, or the advice cannot be followed.
+Do not report: correct arithmetic with the given numbers, amounts that differ from COULD SAVE NOW when the question is about later months, style, tone, missing details, rounding, codes such as [L1], or advice you would merely word differently.`;
 
 export function read(content: unknown) {
   if (typeof content !== "string" || !content.trim()) return null;
@@ -496,11 +574,43 @@ export type Result =
   | { ok: true; answer: string; actions: unknown[]; trace: any }
   | { ok: false; status: 429 | 502; trace: any };
 
+const GROQ = "https://api.groq.com/openai/v1/chat/completions";
+
 /** Sorunun ve cevabın içeriği hiçbir yere yazılmaz; [trace] yalnızca test için. */
 export async function advise(o: {
   key: string; lang: string; question: string; raw: any; past: Said[]; deadline?: number;
 }): Promise<Result> {
-  const { facts, ready } = enrich(o.raw, o.lang, o.question);
+  const { facts, ready, left } = enrich(o.raw, o.lang, o.question);
+  const end = Date.now() + (o.deadline ?? 26000);
+  const trace: any = { model: "", calls: 0, tokens: 0, issues: [] };
+  /** Yardımcı model; cevap veremezse iş onsuz sürer. */
+  const helper = async (model: string, effort: string, system: string, user: unknown, schema: unknown): Promise<any> => {
+    if (end - Date.now() < 6000) return null;
+    try {
+      const r = await fetch(GROQ, {
+        method: "POST",
+        signal: AbortSignal.timeout(6000),
+        headers: { Authorization: `Bearer ${o.key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model, temperature: 0, reasoning_effort: effort, include_reasoning: false,
+          max_completion_tokens: 2000, response_format: strict(schema),
+          messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(user) }],
+        }),
+      });
+      if (!r.ok) {
+        console.error("helper", model, r.status);
+        await r.body?.cancel();
+        return null;
+      }
+      const b = await r.json();
+      trace.tokens += b.usage?.total_tokens ?? 0;
+      return JSON.parse(b.choices?.[0]?.message?.content);
+    } catch (e) {
+      console.error("helper", model, (e as Error).name);
+      return null;
+    }
+  };
+  const money = (v: number) => formatLike(String(facts.writeMoneyLike ?? "1,234"), v);
   const base = [
     { role: "system", content: prompt(o.lang) },
     { role: "system", content: `FACTS: ${JSON.stringify(facts)}` },
@@ -508,25 +618,47 @@ export async function advise(o: {
     { role: "user", content: o.question },
   ];
   const past = o.past.map((m) => m.content).join(" ");
-  const end = Date.now() + (o.deadline ?? 26000);
-  const trace: any = { model: "", calls: 0, tokens: 0, issues: [] };
+
+  const wanted = (await helper(PLANNER, "medium", PLAN_PROMPT, {
+    today: o.raw.today,
+    salary: o.raw.nextSalary,
+    bills: list(o.raw.bills).map((x) => ({ id: x.id, amount: x.amount, repeats: x.repeats })),
+    costs: list(o.raw.living).map((x) => ({ id: x.id, type: x.type, amount: x.amount, per: x.per })),
+    debts: list(o.raw.debts), goals: list(o.raw.goals),
+    cards: list(o.raw.cards).map((x) => ({ id: x.id, paidPerMonth: x.paidPerMonth })),
+    earlier: o.past.map((m) => m.content),
+    question: o.question,
+  }, PLAN))?.calc;
+  const results = compute(wanted, o.raw, left, money);
+  trace.calc = [wanted, results];
+  if (results.length) {
+    // Biriktirme ya da zam sorusundaki tutar "şimdi harcamak" değildir.
+    delete facts.check;
+    facts.findings = facts.findings.filter((x: string) => !x.startsWith("ASKED"));
+    facts.results = results;
+    base[1].content = `FACTS: ${JSON.stringify(facts)}`;
+  }
+  let judged = 0;
   let format = 0;
   let model = 0;
   let extra: any[] = [];
+  /** Rakamı doğru ama kusuru olan son cevap. */
   let spare: { answer: string; actions: unknown[] } | null = null;
-  while (trace.calls < 5 && end - Date.now() > 3000) {
+  while (trace.calls < 4 && end - Date.now() > 3000) {
     trace.calls++;
     let r: Response;
     try {
-      r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      r = await fetch(GROQ, {
         method: "POST",
-        signal: AbortSignal.timeout(Math.min(9000, end - Date.now())),
+        signal: AbortSignal.timeout(Math.min(11000, end - Date.now())),
         headers: { Authorization: `Bearer ${o.key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: MODELS[model],
           temperature: 0.2,
-          ...(MODELS[model].includes("gpt-oss") ? { reasoning_effort: "medium" } : {}),
-          max_completion_tokens: 3000,
+          // Qwen kendiliğinden düşünmez; düşünmesi istenmezse mantık hatası yapar.
+          reasoning_effort: "medium",
+          ...(MODELS[model].includes("gpt-oss") ? { include_reasoning: false } : { reasoning_format: "hidden" }),
+          max_completion_tokens: 5000,
           ...(FORMATS[format] ? { response_format: FORMATS[format] } : {}),
           messages: [...base, ...extra],
         }),
@@ -550,14 +682,21 @@ export async function advise(o: {
     trace.tokens += body.usage?.total_tokens ?? 0;
     const reply = read(body.choices?.[0]?.message?.content);
     if (!reply) { if (format < 2) format++; continue; }
-    reply.answer = prune(tidy(reply.answer, String(facts.writeMoneyLike ?? ""), o.lang), reply.actions.length);
+    reply.answer = prune(tidy(reply.answer, String(facts.writeMoneyLike ?? ""), o.lang), reply.actions.length, !!facts.results);
     const issues = check(reply.answer, facts, o.question, o.lang, ready, past, reply.actions.length);
     if (issues.length) trace.issues.push({ answer: reply.answer, issues: issues.map((i) => i.text) });
-    if (!issues.length) return { ok: true, ...reply, trace };
-    if (!issues.some((i) => i.hard)) {
-      if (spare) break;
-      spare = reply;
+    if (!issues.length) {
+      if (reply.actions.length || judged) return { ok: true, ...reply, trace };
+      judged++;
+      const errors = list0((await helper(JUDGE, "medium", JUDGE_PROMPT, {
+        FINDINGS: facts.findings, RESULTS: facts.results ?? [], earlier: o.past.map((m) => m.content),
+        question: o.question, answer: reply.answer,
+      }, ERRORS))?.errors);
+      if (!errors.length) return { ok: true, ...reply, trace };
+      trace.issues.push({ answer: reply.answer, judge: errors });
+      issues.push(...errors.map((text) => ({ text, hard: false })));
     }
+    if (!issues.some((i) => i.hard)) spare = reply;
     extra = [
       { role: "assistant", content: JSON.stringify(reply) },
       { role: "user", content: `Rewrite your last answer to the same question. Fix: ${issues.map((i) => i.text).join(" ")} Reply only with the JSON object, in ${LANGS[o.lang]}.` },

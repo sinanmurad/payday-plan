@@ -45,6 +45,17 @@ const lived = {
 };
 
 export const CASES: [string, string, string, any][] = [
+  ["k1", "tr", "yaza kadar tatile 60000 biriktirmek istiyorum olur mu", buy(me, 60000, "no", 0)],
+  ["k2", "tr", "sigarayı bıraksam bir yılda ne olur", me],
+  ["k3", "tr", "günde 700 harcarsam maaşa yeter mi", buy(me, 700, "yes", 1490)],
+  ["k4", "tr", "maaşım 95000 olsa ne değişir", buy(me, 95000, "no", 0)],
+  ["k5", "tr", "6 ay sonra durumum ne olur", me],
+  ["k6", "tr", "krediye ayda 5000 fazla ödesem mi yoksa kenara mı koysam", buy(me, 5000, "yes", 1300)],
+  ["k7", "tr", "karta asgari ödeme yapsam ne olur", me],
+  ["k8", "tr", "dışarıda yemeği günde 300e indirsem o parayla krediyi ne kadar erken bitiririm", me],
+  ["k9", "tr", "param hiç birikmiyor çok yoruldum", me],
+  ["k10", "en", "Can I save $30,000 in 4 months?", buy({ ...me, writeMoneyLike: "$1,234", currency: "USD" }, 30000, "tight", 200)],
+  ["k11", "de", "Was wäre, wenn ich mit dem Rauchen aufhöre?", { ...me, writeMoneyLike: "1.234 €", currency: "EUR" }],
   ["m1", "tr", "Bu ay nasıl gidiyorum?", me],
   ["m2", "tr", "hesabımda 35000 var maaşa 23 gün var iyi miyim", buy(me, 35000, "no", 0)],
   ["m3", "tr", "Harcama alışkanlığım nasıl?", me],
