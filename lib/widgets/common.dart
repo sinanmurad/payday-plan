@@ -16,7 +16,10 @@ class PageFrame extends StatelessWidget {
     this.top,
     this.bleed,
     this.pinned = false,
+    this.scroll,
   });
+
+  final ScrollController? scroll;
 
   /// Alt kısımda yazı alanı var: klavye açılınca da yerinde kalır.
   final bool pinned;
@@ -61,6 +64,7 @@ class PageFrame extends StatelessWidget {
                 ),
               Expanded(
                 child: SingleChildScrollView(
+                  controller: scroll,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   child: Column(

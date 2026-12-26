@@ -42,8 +42,11 @@ class _Turn {
   bool get waiting => text == null && !failed && !limit;
 }
 
-class _AskScreenState extends State<AskScreen> {
+class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
   final _field = TextEditingController();
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+  double _keyboard = 0;
   final _turns = <_Turn>[];
 
   /// Açık sohbet; ilk cevap gelene kadar kayıt yoktur.
@@ -55,6 +58,7 @@ class _AskScreenState extends State<AskScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final q = widget.initial?.trim() ?? '';
     if (q.isEmpty) {
       // Bugün konuşulduysa kaldığı yerden, değilse temiz sayfa.
@@ -75,8 +79,25 @@ class _AskScreenState extends State<AskScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _focus.dispose();
+    _scroll.dispose();
     _field.dispose();
     super.dispose();
+  }
+
+  /// Klavye yükselirken son mesaj yazı kutusunun üstünde kalır.
+  @override
+  void didChangeMetrics() {
+    final now = View.of(context).viewInsets.bottom;
+    final rises = now > _keyboard;
+    _keyboard = now;
+    if (!rises || !_focus.hasFocus || _turns.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
   }
 
   void _load(Chat? c) {
@@ -203,6 +224,7 @@ class _AskScreenState extends State<AskScreen> {
     ];
     return PageFrame(
       pinned: true,
+      scroll: _scroll,
       top: Row(
         children: [
           const Expanded(child: BackRow()),
@@ -239,6 +261,7 @@ class _AskScreenState extends State<AskScreen> {
       bottom: [
         TextField(
           controller: _field,
+          focusNode: _focus,
           maxLength: 300,
           minLines: 1,
           maxLines: 4,
@@ -256,7 +279,9 @@ class _AskScreenState extends State<AskScreen> {
             ),
           ),
         ),
-        Text(
+        // Yazarken yer sohbete kalır.
+        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          Text(
           l.ecoCaution,
           textAlign: TextAlign.center,
           style: const TextStyle(

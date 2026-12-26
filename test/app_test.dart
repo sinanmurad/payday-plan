@@ -28,7 +28,9 @@ import 'package:payday_plan/widgets/horizon.dart';
 import 'package:payday_plan/widgets/scene.dart';
 import 'package:payday_plan/screens/ask_screen.dart';
 import 'package:payday_plan/widgets/command_rows.dart';
+import 'package:payday_plan/widgets/common.dart';
 import 'package:payday_plan/widgets/economist_card.dart';
+import 'package:payday_plan/widgets/forms.dart';
 import 'package:payday_plan/services/backup_files.dart';
 import 'package:payday_plan/services/economist_service.dart';
 import 'package:payday_plan/services/plan_store.dart';
@@ -1031,6 +1033,35 @@ void main() {
       expect((d.living.last.name, d.living.last.every), ('Yemek', Every.day));
     });
   }
+
+  testWidgets('klavye açılınca son mesaj görünür kalır', (t) async {
+    _size(t, const Size(390, 844));
+    final app = await _smd(t, 'tr', pay: 'k1');
+    app.economist.answer = Answer('Uzun cevap. ' * 25);
+    await app.store.setEconomist(true);
+    await t.pumpAndSettle();
+    await _open(t, const AskScreen());
+    for (final q in ['bir', 'iki', 'üç']) {
+      await t.enterText(find.byType(TextField), q);
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      await t.pumpAndSettle();
+    }
+    await t.tap(find.byType(TextField));
+    await t.pump();
+    // Klavye iPhone'daki gibi adım adım yükselir.
+    for (final h in [200.0, 400.0, 660.0]) {
+      t.view.viewInsets = FakeViewPadding(bottom: h);
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await t.pumpAndSettle();
+    final box = t.getTopLeft(find.byType(TextField)).dy;
+    final last = t.getBottomLeft(find.byType(SelectableText).last).dy;
+    expect(last, lessThan(box));
+    expect(last, greaterThan(box - 80));
+    expect(t.state<EditableTextState>(find.byType(EditableText).last)
+        .widget.focusNode.hasFocus, isTrue);
+    await _shot(t, 'tr_73_klavye_sohbet');
+  });
 
   testWidgets('ekonomistin yemek önerisi fatura formu açmaz', (t) async {
     _size(t, const Size(390, 1200));
