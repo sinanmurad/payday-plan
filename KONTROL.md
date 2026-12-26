@@ -163,3 +163,8 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Ana ekranda kart; günde bir kez kişiye özel söz; izin metni yenilendi, izin yeniden istenir
 - [x] Alışkanlık analizi telefonda (lib/engine/habits.dart)
 - [ ] BU TURUN UYGULAMA KODU HENÜZ DERLENMEDİ/TEST EDİLMEDİ (GitHub hakkı 1 Ocak)
+
+## Ekonomistin zekâsı (26 Aralık 2026, yalnızca sunucu, sürüm 16; build gerekmez)
+- [x] Planlayıcı → kodla hesap (calc.ts) → düşünen model → rakam denetimi → mantık denetçisi
+- [x] Gerçek modelle birikim, kısma, günlük harcama, zam, 6 ay sonrası, erken kredi, asgari ödeme, kayıt komutları denendi
+- [ ] Yayından önce: soru başı ~7.500 token; ücretli Groq planı ve günlük 40 soru sınırı yeniden hesaplanacak
