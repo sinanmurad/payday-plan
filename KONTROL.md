@@ -192,4 +192,5 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Ana ekrandaki söz plan değişince yenilenir (günde en çok 4)
 - [x] Kartla ödenen günlük tutar hesaptan düşmüş gibi anlatılmaz
 - [x] Yan menü: yeni, arama, gün grupları, ad, sil; mesajı ve sohbeti kopyala / paylaş
-- [ ] Ülkeye göre fiyat: rakam onayı bekliyor
+- [x] Türkiye 99,99 TL (mağazada 399,99 idi), canlıda günde 10 soru; TestFlight 40
+- [ ] Diğer ülkeler: Duet araştırması bekleniyor
