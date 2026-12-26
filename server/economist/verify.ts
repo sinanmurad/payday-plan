@@ -18,6 +18,8 @@ const hex = (b: ArrayBuffer) =>
 
 export interface Paid {
   id: string;
+  /** Mağaza ülkesi (TUR, USA); TestFlight denemesinde boş. */
+  country: string;
 }
 
 /** Geçerli, süresi dolmamış, iade edilmemiş abonelik değilse null. */
@@ -65,7 +67,10 @@ export async function verifyPaid(
     if (t.revocationDate) return null;
     if (typeof t.expiresDate !== "number" || t.expiresDate <= now.getTime()) return null;
     if (t.environment !== "Production" && t.environment !== "Sandbox") return null;
-    return t.originalTransactionId ? { id: String(t.originalTransactionId) } : null;
+    return t.originalTransactionId ? {
+      id: String(t.originalTransactionId),
+      country: t.environment === "Production" ? String(t.storefront ?? "") : "",
+    } : null;
   } catch {
     return null;
   }

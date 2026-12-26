@@ -16,6 +16,8 @@ BUNDLE, PRODUCT = 'com.saldovero.app', 'com.saldovero.app.monthly'
 REFERENCE_BUNDLE = 'com.famira.app'  # yalnızca iletişim bilgisi kopyalanır
 SHOTS = pathlib.Path(__file__).parent / 'shots'
 PRICE = '5.99'
+# Alım gücüne göre ayrı fiyat (o ülkenin parasıyla). smd onaylamadan eklenmez.
+LOCAL = {'TUR': '99.99'}
 EU = 'AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE'.split()
 # Ek belge/lisans isteyen ya da sonraya bırakılan yerler
 LATER = ['CHN', 'RUS', 'BLR', 'ISL', 'NOR']
@@ -143,6 +145,33 @@ def subshot():
     have = call('GET', f'/v1/subscriptions/{sid}/appStoreReviewScreenshot', soft='-')
     print('abonelik görseli:', have and have.get('data') and have['data']['attributes'].get('assetDeliveryState'))
 
+def local():
+    """LOCAL'deki ülkelerin fiyatını koyar, sonra bütün ülkelerin fiyatını listeler."""
+    aid = get_app()['id']
+    gid = call('GET', f'/v1/apps/{aid}/subscriptionGroups')['data'][0]['id']
+    sub = next(x for x in call('GET', f'/v1/subscriptionGroups/{gid}/subscriptions')['data'] if x['attributes']['productId'] == PRODUCT)
+    sid = sub['id']; print('durum:', sub['attributes']['state'])
+    def table(only=None):
+        q = {'include': 'subscriptionPricePoint,territory', 'limit': 200}
+        if only: q['filter[territory]'] = only
+        out, path = {}, f'/v1/subscriptions/{sid}/prices'
+        while path:
+            d = call('GET', path, params=q); q = None
+            inc = {(i['type'], i['id']): i['attributes'] for i in d.get('included', [])}
+            for p in d['data']:
+                r = p['relationships']; t = r['territory']['data']['id']
+                out.setdefault(t, []).append((p['attributes'].get('startDate') or '', inc[('subscriptionPricePoints', r['subscriptionPricePoint']['data']['id'])]['customerPrice'], inc[('territories', t)]['currency']))
+            path = d.get('links', {}).get('next')
+        return out
+    for t, want in LOCAL.items():
+        now = table(t).get(t, []); print(t, 'şimdi:', now)
+        if now and all(float(x[1]) == float(want) for x in now): continue
+        pt = next((p for p in pages(f'/v1/subscriptions/{sid}/pricePoints', {'filter[territory]': t, 'limit': 200}) if float(p['attributes']['customerPrice']) == float(want)), None)
+        if not pt: problems.append(f'{t}: {want} fiyatı yok'); continue
+        call('POST', '/v1/subscriptionPrices', data('subscriptionPrices', {'preserveCurrentPrice': False}, {'subscription': ('subscriptions', sid), 'subscriptionPricePoint': ('subscriptionPricePoints', pt['id'])}), soft=f'fiyat {t}')
+        time.sleep(3); print(t, 'yeni:', table(t).get(t))
+    for t, p in sorted(table().items()): print('FIYAT', t, *[' '.join(x) for x in p])
+
 def prices():
     """5.99 USD ve Apple'ın eş fiyatları. Apple, satışa kapalı ülkeler için de fiyat ister; satışı ülke listesi belirler."""
     aid = get_app()['id']
@@ -246,5 +275,5 @@ def attach():
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
 if __name__ == '__main__':
-    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'prices': prices, 'setup': setup, 'attach': attach}[sys.argv[1]]()
+    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'prices': prices, 'local': local, 'setup': setup, 'attach': attach}[sys.argv[1]]()
     print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]

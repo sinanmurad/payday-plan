@@ -6,6 +6,8 @@ import { advise, LANGS, type Said } from "./core.ts";
 import { verifyPaid } from "./verify.ts";
 
 const PER_DAY = 40; // bir abone, bir gün
+// Fiyatı düşük ülkede hak da az: maliyet geliri aşmasın.
+const COUNTRY: Record<string, number> = { TUR: 10 };
 const ALL_DAY = 4000; // herkes, bir gün: maliyet tavanı
 
 const json = (status: number, body: unknown) =>
@@ -82,7 +84,7 @@ Deno.serve(async (req) => {
   );
   const { data: allowed, error } = await db.rpc("take_turn", {
     p_who: await hash(`saldovero:${paid.id}`),
-    p_mine: PER_DAY,
+    p_mine: COUNTRY[paid.country] ?? PER_DAY,
     p_all: ALL_DAY,
   });
   if (error) {
