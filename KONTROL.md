@@ -222,3 +222,7 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 ## Çift kayıt (26 Aralık 2026 23:53, smd'nin ekranında görüldü)
 - [x] "geri al nakite çevir" ikinci harcama açıyordu → bugünkü harcamalar S1, S2 koduyla gider; değiştirilir, nakde/karta çevrilir, silinir (sunucu 28)
 - [x] "yemek harcamasını sil" günlük gideri değil bugünkü harcamayı siler
+
+## Analiz satırları (27 Aralık 2026 00:40, smd buldu)
+- [x] Günlük gider satırı açılınca hangi gider, ne sıklıkta, ne kadar yazar; bakiye kontrolünde bulunan da görünür
+- [x] Test: her satırın içi toplam tutarı eksiksiz açıklar

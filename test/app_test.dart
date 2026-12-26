@@ -332,8 +332,8 @@ void main() {
     '30_ay': (t, l) async {
       await _smd(t, l, pay: 'k1');
       await _open(t, const FlowScreen(unit: FlowUnit.month));
-      // İlk satır günlük gider: tahminin neyden oluştuğu yazmalı.
-      final more = find.byIcon(Icons.expand_more_rounded).first;
+      // İkinci satır günlük gider: tahminin neyden oluştuğu yazmalı.
+      final more = find.byIcon(Icons.expand_more_rounded).at(1);
       await t.ensureVisible(more);
       await t.pumpAndSettle();
       await t.tap(more);
@@ -343,7 +343,7 @@ void main() {
       final app = await _rich(t, l);
       await app.store.setBalance(26000);
       await _open(t, const FlowScreen());
-      final more = find.byIcon(Icons.expand_more_rounded).first;
+      final more = find.byIcon(Icons.expand_more_rounded).at(1);
       await t.ensureVisible(more);
       await t.pumpAndSettle();
       await t.tap(more);
