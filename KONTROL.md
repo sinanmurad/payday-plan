@@ -176,3 +176,10 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] İzin ve gizlilik metni: önceki mesajların da gittiği yazıldı (15 dil)
 - [x] 198 test geçti, TestFlight'a yüklendi (26 Aralık 14:05); smd'nin telefonda denemesi bekleniyor
 - [ ] SITE/privacy.html: sohbetler ve önceki mesajlar eklenecek
+
+## Telefonda bulunanlar (26 Aralık 2026 14:47)
+- [x] Ödeme formunda "Her gün" yok → eklendi, günlük gidere geçer (kurulumda ve düzenlemede de)
+- [x] Yapay zekanın yemek/yol/sigara önerisi fatura formu yerine günlük gider açar
+- [x] "her gün yemek 300" yazınca günlük gider önerilir (15 dil); "günde 700 ... maaşa" maaş sanılmaz
+- [x] Klavye açılınca son mesaj yazı kutusunun üstünde kalır
+- [ ] smd'nin telefonda denemesi
