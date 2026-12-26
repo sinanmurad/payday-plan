@@ -181,7 +181,8 @@ export function enrich(raw: any, lang: string) {
   }
   const week = Object.values(f.spentLast7Days ?? {}).reduce((a: number, b) => a + num(b), 0);
   if (week > 0) out.push(`Recorded spending in the last 7 days: ${money(week)}.`);
-  f.findings = out;
+  const urgent = (x: string) => /^(URGENT|Way out)/.test(x);
+  f.findings = [...out.filter(urgent), ...out.filter((x) => !urgent(x))];
 
   const human = (v: any): any =>
     typeof v === "string" && ISO.test(v) ? say(v)
