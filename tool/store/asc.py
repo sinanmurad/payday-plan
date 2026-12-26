@@ -266,6 +266,31 @@ def setup():
     if d and d.get('data'): call('PATCH', f"/v1/appStoreReviewDetails/{d['data']['id']}", data('appStoreReviewDetails', attrs, id_=d['data']['id']), soft='inceleme bilgisi')
     else: call('POST', '/v1/appStoreReviewDetails', data('appStoreReviewDetails', attrs, {'appStoreVersion': ('appStoreVersions', vid)}), soft='inceleme bilgisi')
 
+def countries():
+    """Satışı SALE ülkeleriyle sınırlar ve okuyup doğrular."""
+    aid = get_app()['id']
+    def read():
+        out, path, q = {}, f'/v2/appAvailabilities/{aid}/territoryAvailabilities', {'include': 'territory', 'limit': 200}
+        while path:
+            d = call('GET', path, params=q); q = None
+            for x in d['data']: out[x['relationships']['territory']['data']['id']] = (x['id'], x['attributes']['available'])
+            path = d.get('links', {}).get('next')
+        return out
+    for t, (i, on) in read().items():
+        if on != (t in SALE):
+            call('PATCH', f'/v1/territoryAvailabilities/{i}', data('territoryAvailabilities', {'available': t in SALE}, id_=i), soft=f'ülke {t}')
+    print('uygulama satışta:', sorted(t for t, (_, on) in read().items() if on))
+    gid = call('GET', f'/v1/apps/{aid}/subscriptionGroups')['data'][0]['id']
+    sid = next(x['id'] for x in call('GET', f'/v1/subscriptionGroups/{gid}/subscriptions')['data'] if x['attributes']['productId'] == PRODUCT)
+    av = call('GET', f'/v1/subscriptions/{sid}/subscriptionAvailability')['data']['id']
+    print('abonelik satışta:', sorted(t['id'] for t in pages(f'/v1/subscriptionAvailabilities/{av}/availableTerritories', {'limit': 200})))
+    v = call('GET', f'/v1/apps/{aid}/appStoreVersions', params={'filter[platform]': 'IOS'})['data'][0]
+    print('sürüm:', v['attributes']['versionString'], v['attributes'].get('appVersionState'), v['attributes']['releaseType'])
+    for l in call('GET', f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations", params={'limit': 50})['data']:
+        for x in call('GET', f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets")['data']:
+            shots = call('GET', f"/v1/appScreenshotSets/{x['id']}/appScreenshots")['data']
+            print('görsel', l['attributes']['locale'], x['attributes']['screenshotDisplayType'], len(shots), {q['attributes']['assetDeliveryState']['state'] for q in shots}, len(l['attributes']['description'] or ''))
+
 def attach():
     app = get_app(); aid = app['id']
     for _ in range(60):
@@ -277,5 +302,5 @@ def attach():
     call('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}}); print('derleme bağlandı', b[0]['attributes']['version'])
 
 if __name__ == '__main__':
-    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'prices': prices, 'local': local, 'setup': setup, 'attach': attach}[sys.argv[1]]()
+    {'inspect': inspect, 'bundle': bundle, 'profile': profile, 'age': age, 'subshot': subshot, 'prices': prices, 'local': local, 'setup': setup, 'attach': attach, 'countries': countries}[sys.argv[1]]()
     print('\nSORUNLAR:' if problems else '\nSORUN YOK'); [print(' -', p) for p in problems if not p.startswith('-')]
