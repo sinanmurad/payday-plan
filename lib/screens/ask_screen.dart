@@ -378,9 +378,13 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
         open: _chat,
         onOpen: (id) => setState(() => _load(store.chat(id))),
         onNew: () => setState(() => _load(null)),
-        onDeleted: (id) => setState(() => id == _chat
-            ? _load(null)
-            : _linked = [..._linked]..remove(id)),
+        onDeleted: (id) => setState(() {
+          if (id == _chat) {
+            _load(null);
+          } else {
+            _linked = [for (final x in _linked) if (x != id) x];
+          }
+        }),
       ),
       top: Row(
         children: [
