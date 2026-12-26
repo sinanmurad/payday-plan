@@ -9,7 +9,7 @@ enum CommandKind {
   addLiving, spend, addGoal, saveToGoal, addDebt,
 }
 
-enum ItemKind { bill, card, income, debt, living, goal }
+enum ItemKind { bill, card, income, debt, living, goal, spend }
 
 /// Yazıda adı geçebilecek kayıt.
 class Item {

@@ -43,6 +43,7 @@ Future<Told> askEconomist({
     question: question,
     cardsLeft: store.cardsLeft,
     livingNames: {for (final x in data.living) x.id: livingName(l, x)},
+    catNames: {for (final c in Cat.values) c: catLabel(l, c)},
     asked: readSpend(question, money: money, cards: data.cards).amount,
   );
   final codes = {for (final e in brief.items.entries) e.value.id: e.key};

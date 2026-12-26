@@ -19,7 +19,7 @@ class Brief {
   final Map<String, Item> items;
   final Money money;
 
-  static final _code = RegExp(r'\[?\b([BCDGIL]\d{1,2})\b\]?');
+  static final _code = RegExp(r'\[?\b([BCDGILS]\d{1,2})\b\]?');
 
   /// Cevaptaki kodların yerine adlar.
   String named(String answer) => answer
@@ -89,17 +89,29 @@ class Brief {
         CommandKind.paid
             when item?.kind == ItemKind.bill && canPay(item!.id) =>
           Command(kind!, item: item, amount: amount),
-        CommandKind.change when item != null =>
+        CommandKind.change
+            when item != null &&
+                (item.kind != ItemKind.spend ||
+                    amount != null ||
+                    pay != null) =>
           item.kind != ItemKind.card &&
-                  (amount != null || item.kind == ItemKind.living && pay != null)
+                  (amount != null ||
+                      pay != null &&
+                          const {ItemKind.living, ItemKind.spend}
+                              .contains(item.kind))
               ? Command(kind!,
                   item: item,
                   amount: amount,
                   day: item.kind == ItemKind.bill ? day : null,
                   every: item.kind == ItemKind.living ? every : null,
-                  pay: item.kind == ItemKind.living ? pay : null)
+                  pay: const {ItemKind.living, ItemKind.spend}
+                          .contains(item.kind)
+                      ? pay
+                      : null)
               : Command(CommandKind.open, item: item),
-        CommandKind.open when item != null => Command(kind!, item: item),
+        CommandKind.open
+            when item != null && item.kind != ItemKind.spend =>
+          Command(kind!, item: item),
         CommandKind.addBill when named =>
           Command(kind!, name: name, amount: amount, day: day),
         CommandKind.salary ||
@@ -126,6 +138,13 @@ class Brief {
   }
 }
 
+/// Sohbetten düzeltilebilen harcama: bugünkü, elle yazılmış, taksitsiz.
+bool canFix(Spend s, List<Spend> all, Day today) =>
+    s.day == today &&
+    !s.auto &&
+    s.bill == null &&
+    !all.any((x) => x.id == s.id + 1 && x.day > today);
+
 /// Kelime başında ve en çok üç harflik ekle: "kiramı" kira, "sunum" su değil.
 bool _mentions(String text, String name) {
   if (name.length < 2) return false;
@@ -144,6 +163,7 @@ Brief briefOf(
   required String question,
   required Map<String, int> cardsLeft,
   required Map<String, String> livingNames,
+  Map<Cat, String> catNames = const {},
   int? asked,
 }) {
   final plan = f.plan;
@@ -236,6 +256,21 @@ Brief briefOf(
         'amount': n(b.amount),
         'repeats': b.due.repeat.name,
         if (next(b) case final Day d) 'next': '$d',
+      },
+  ];
+
+  // Bugün yazılan harcamalar: sohbetten düzeltilip silinebilsin.
+  final done = [
+    for (final (i, s) in f.spends.reversed
+        .where((s) => canFix(s, f.spends, today))
+        .take(8)
+        .indexed)
+      {
+        'id': code('S', i, ItemKind.spend, '${s.id}',
+            s.note ?? catNames[s.cat] ?? s.cat.name),
+        'type': s.cat.name,
+        'amount': n(s.amount),
+        'paidFrom': from(s.card),
       },
   ];
 
@@ -344,6 +379,7 @@ Brief briefOf(
     'debts': debts,
     'goals': goals,
     'otherIncome': incomes,
+    if (done.isNotEmpty) 'todaySpending': done,
     'spentLast7Days': spent(7),
     'spentLast30Days': spent(30),
     'habits': {

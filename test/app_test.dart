@@ -1165,6 +1165,41 @@ void main() {
       expect(app.store.data!.living, hasLength(costs));
       expect(app.store.data!.spends.last.card, isNull);
 
+      // Karta yazılan harcama nakde çevrilir: ikinci kayıt açılmaz.
+      app.economist.answer = const Answer('Kartla işlenir.', [
+        {'kind': 'spend', 'item': null, 'amount': 70, 'day': null,
+          'name': 'yemek', 'every': null, 'pay': 'C1'},
+      ]);
+      final count = app.store.data!.spends.length;
+      final limits = {...app.store.cardsLeft};
+      final other = app.store.data!.spentOther;
+      await say('yemek 70 kartla');
+      await t.tap(find.text(l.ecoConfirm));
+      await t.pumpAndSettle();
+      expect(app.store.data!.spends.last.card, isNotNull);
+      expect(app.store.cardsLeft, isNot(limits));
+      app.economist.answer = const Answer('[S1] nakit olacak.', [
+        {'kind': 'change', 'item': 'S1', 'amount': null, 'day': null,
+          'name': null, 'every': null, 'pay': 'cash'},
+      ]);
+      await say('geri al nakite çevir');
+      await _shot(t, '${lang}_77_nakde_cevir');
+      await t.tap(find.text(l.ecoConfirm));
+      await t.pumpAndSettle();
+      expect(app.store.data!.spends, hasLength(count + 1));
+      expect(app.store.data!.spends.last.card, isNull);
+      expect(app.store.data!.spentOther, other + 7000);
+      expect(app.store.cardsLeft, limits);
+      app.economist.answer = const Answer('[S1] silinecek.', [
+        {'kind': 'remove', 'item': 'S1', 'amount': null, 'day': null,
+          'name': null, 'every': null, 'pay': null},
+      ]);
+      await say('onu sil');
+      await t.tap(find.text(l.ecoConfirm));
+      await t.pumpAndSettle();
+      expect(app.store.data!.spends, hasLength(count));
+      expect(app.store.data!.spentOther, other);
+
       // Günlük giderin ödeme şekli de sohbetten değişir.
       List<int> amounts() =>
           [for (final x in app.store.data!.living) x.amount];

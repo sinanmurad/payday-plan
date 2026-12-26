@@ -41,7 +41,7 @@ class ChatTurn {
   /// yeni bir kayıt girince değişir; eski cevap [recoded] ile çevrilir.
   final Map<String, String> refs;
 
-  static final _code = RegExp(r'\[([BCDGIL]\d{1,2})\]');
+  static final _code = RegExp(r'\[([BCDGILS]\d{1,2})\]');
 
   /// Eski kodların bugünkü karşılığı. [codes]: kayıt kimliği → bugünkü kod.
   String recoded(Map<String, String> codes) => raw.replaceAllMapped(_code, (m) {

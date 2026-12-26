@@ -222,8 +222,9 @@ class CommandRow extends StatelessWidget {
       ? d.living.where((x) => x.id == c.item!.id).firstOrNull
       : null;
   // Yalnız ödeme şekli değişiyorsa tutar olduğu gibi yazılır.
+  final spent = _spentOf(d, c);
   final shown = c.amount ??
-      (c.kind == CommandKind.change ? living?.amount : null);
+      (c.kind == CommandKind.change ? living?.amount ?? spent?.amount : null);
   final amount = shown == null ? '' : m.format(shown);
   final name = c.item?.name ?? c.name ?? '';
   String line(List<String> parts) =>
@@ -237,6 +238,8 @@ class CommandRow extends StatelessWidget {
         Icons.edit_rounded, Look.blue, l.cmdChange(name, amount),
         c.day != null
             ? l.cmdDay('${c.day}')
+            : spent != null
+                ? payLabel(l, d.cards, c.pay ?? spent.card ?? Living.cash)
             : c.item!.kind == ItemKind.living
                 ? line([
                     _everyText(l, _everyOf(d, c)),
@@ -290,6 +293,11 @@ class CommandRow extends StatelessWidget {
       (Icons.account_balance_rounded, Look.pink, l.addDebt, name),
   };
 }
+
+/// Değişecek ya da silinecek harcama.
+Spend? _spentOf(PlanData d, Command c) => c.item?.kind == ItemKind.spend
+    ? d.spends.where((s) => '${s.id}' == c.item!.id).firstOrNull
+    : null;
 
 String _everyText(AppLocalizations l, Every e) => switch (e) {
       Every.day => l.repeatDaily,
@@ -348,6 +356,7 @@ bool commandAlive(PlanStore store, Command c) {
     ItemKind.debt => d.debts.any((x) => x.id == id),
     ItemKind.living => d.living.any((x) => x.id == id),
     ItemKind.goal => d.goals.any((x) => x.id == id),
+    ItemKind.spend => _spentOf(d, c) != null,
   };
   return here && (c.kind != CommandKind.paid || _due(store, id) != null);
 }
@@ -382,6 +391,8 @@ bool commandOnCard(BuildContext context, Command c) {
       (c.kind == CommandKind.addLiving || _isDaily(context, c)) &&
           d.onCard(_payFor(d, c)),
     CommandKind.spend => d.onCard(_spendPay(context, d, c)),
+    CommandKind.change when c.item!.kind == ItemKind.spend =>
+      d.onCard(c.pay ?? _spentOf(d, c)?.card),
     CommandKind.change => d.living
         .any((x) => x.id == c.item!.id && d.onCard(c.pay ?? x.pay)),
     _ => false,
@@ -412,9 +423,25 @@ Future<void> runCommand(BuildContext context, Command c,
           await store.removeLiving(id!);
         case ItemKind.goal:
           await store.removeGoal(id!);
+        case ItemKind.spend:
+          await store.removeSpend(_spentOf(before, c)!);
       }
     case CommandKind.paid:
       return payBill(context, _due(store, id!)!, amount: c.amount);
+    case CommandKind.change when c.item!.kind == ItemKind.spend:
+      final s = _spentOf(before, c)!;
+      final pay = c.pay ?? s.card ?? Living.cash;
+      final amount = c.amount ?? s.amount;
+      await store.removeSpend(s);
+      final now = store.data!;
+      if (limitShort(store.cardsLeft[pay], amount) && context.mounted) {
+        await fixLimit(context, now.cards.firstWhere((x) => x.id == pay));
+        if (limitShort(store.cardsLeft[pay], amount)) {
+          // Limit yetmedi: harcama eski haliyle kalır.
+          return store.restore(before);
+        }
+      }
+      await _spendOn(store, now, amount, s.cat, pay, s.note);
     case CommandKind.change:
       await _change(store, c);
     case CommandKind.open:
@@ -437,6 +464,8 @@ Future<void> runCommand(BuildContext context, Command c,
         case ItemKind.goal:
           return editGoal(context,
               goal: before.goals.firstWhere((x) => x.id == id));
+        case ItemKind.spend:
+          return;
       }
     case CommandKind.addBill || CommandKind.addLiving
         when c.kind == CommandKind.addLiving || _isDaily(context, c):
@@ -485,15 +514,7 @@ Future<void> runCommand(BuildContext context, Command c,
         await fixLimit(context, before.cards.firstWhere((x) => x.id == pay));
         if (limitShort(store.cardsLeft[pay], c.amount)) return;
       }
-      await store.spend(
-        c.amount!,
-        essentials: before.living.any((x) =>
-            x.cat == cat &&
-            (before.onCard(x.pay) ? x.pay : Living.cash) == pay),
-        cat: cat,
-        card: pay == Living.cash ? null : pay,
-        note: c.name,
-      );
+      await _spendOn(store, before, c.amount!, cat, pay, c.name);
     case CommandKind.addGoal:
       await store.saveGoal(Goal(
           id: newId(),
@@ -507,6 +528,18 @@ Future<void> runCommand(BuildContext context, Command c,
   }
   if (!quiet && context.mounted) _done(context, before);
 }
+
+/// Bu tür aynı yoldan ödenen bir günlük giderse para onun payından düşer.
+Future<void> _spendOn(PlanStore store, PlanData d, int amount, Cat cat,
+        String pay, String? note) =>
+    store.spend(
+      amount,
+      essentials: d.living.any((x) =>
+          x.cat == cat && (d.onCard(x.pay) ? x.pay : Living.cash) == pay),
+      cat: cat,
+      card: d.onCard(pay) ? pay : null,
+      note: note,
+    );
 
 /// Var olan kaydın yeni tutarı.
 Future<void> _change(PlanStore store, Command c) async {
@@ -555,8 +588,8 @@ Future<void> _change(PlanStore store, Command c) async {
       await store.saveGoal(d.goals
           .firstWhere((x) => x.id == id)
           .copyWith(target: amount));
-    case ItemKind.card || ItemKind.living:
-      break; // kart formda değişir, günlük gider yukarıda
+    case ItemKind.card || ItemKind.living || ItemKind.spend:
+      break; // kart formda değişir, ötekiler ayrı yapılır
   }
 }
 
