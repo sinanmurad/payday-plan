@@ -1166,7 +1166,10 @@ void main() {
       expect(app.store.data!.spends.last.card, isNull);
 
       // Günlük giderin ödeme şekli de sohbetten değişir.
-      final daily = app.store.data!.living.first;
+      List<int> amounts() =>
+          [for (final x in app.store.data!.living) x.amount];
+      final daily = amounts();
+      expect(app.store.data!.living.every((x) => x.pay != Living.cash), isTrue);
       app.economist.answer = const Answer('Nakit olacak.', [
         {'kind': 'change', 'item': 'L1', 'amount': null, 'day': null,
           'name': null, 'every': null, 'pay': 'cash'},
@@ -1174,8 +1177,9 @@ void main() {
       await say('bunu nakit yap');
       await t.tap(find.text(l.ecoConfirm));
       await t.pumpAndSettle();
-      expect(app.store.data!.living.first.pay, Living.cash);
-      expect(app.store.data!.living.first.amount, daily.amount);
+      expect(app.store.data!.living.where((x) => x.pay == Living.cash),
+          hasLength(1));
+      expect(amounts(), daily);
 
       // Düğmeyle: hesaptan ödenen harcama bugünkü rakamı değiştirir.
       app.economist.answer = const Answer('Hesapta 9.000 olacak.', [
