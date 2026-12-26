@@ -144,12 +144,16 @@ Future<void> salaryIs(BuildContext context, int amount) async {
   if (context.mounted) _done(context, before);
 }
 
-void _done(BuildContext context, PlanData before) => showNote(
-      context,
-      context.l10n.addedToPlan,
-      action: context.l10n.undo,
-      onAction: () => AppScope.read(context).store.restore(before),
-    );
+void _done(BuildContext context, PlanData before) {
+  // Not açıkken ekran kapanabilir; kayıt baştan alınır.
+  final store = AppScope.read(context).store;
+  showNote(
+    context,
+    context.l10n.addedToPlan,
+    action: context.l10n.undo,
+    onAction: () => store.restore(before),
+  );
+}
 
 /// Öneri satırları; dokununca yapılır, geri alınabilir.
 class CommandRows extends StatelessWidget {
