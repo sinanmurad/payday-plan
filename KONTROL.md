@@ -162,7 +162,7 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Kişisel bulgular: günlük yaşam, maaşa kadar, maaştan sonra, kör nokta, alışkanlık, birikim
 - [x] Ana ekranda kart; günde bir kez kişiye özel söz; izin metni yenilendi, izin yeniden istenir
 - [x] Alışkanlık analizi telefonda (lib/engine/habits.dart)
-- [ ] BU TURUN UYGULAMA KODU HENÜZ DERLENMEDİ/TEST EDİLMEDİ (GitHub hakkı 1 Ocak)
+- [x] Derlendi, testler geçti (26 Aralık 14:02)
 
 ## Ekonomistin zekâsı (26 Aralık 2026, yalnızca sunucu, sürüm 16; build gerekmez)
 - [x] Planlayıcı → kodla hesap (calc.ts) → düşünen model → rakam denetimi → mantık denetçisi
@@ -174,5 +174,5 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Kayıtlı ayrı sohbetler: yeni, aç, ad değiştir, sil; en çok 50 sohbet, yalnızca telefonda
 - [x] Sohbet bağlama (en çok 3); bağlam 2 sorudan 8 soruya çıktı; eski kodlar bugünkü kayda çevrilir
 - [x] İzin ve gizlilik metni: önceki mesajların da gittiği yazıldı (15 dil)
-- [ ] DERLENMEDİ/TEST EDİLMEDİ
+- [x] 198 test geçti, TestFlight'a yüklendi (26 Aralık 14:05); smd'nin telefonda denemesi bekleniyor
 - [ ] SITE/privacy.html: sohbetler ve önceki mesajlar eklenecek
