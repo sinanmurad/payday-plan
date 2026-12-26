@@ -811,6 +811,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await tester.ensureVisible(find.text('Check my balance').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check my balance').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '400');
@@ -1210,7 +1212,9 @@ void main() {
         }
         await tester.pump(const Duration(milliseconds: 700));
         await tester.pump(const Duration(milliseconds: 700));
-        expect(tester.takeException(), isNull, reason: '$lang adım $i');
+        final Object? e = tester.takeException();
+        expect(e, isNull,
+            reason: '$lang adım $i\n${e is Error ? e.stackTrace : ''}');
         final plan = app.store.plan;
         if (plan != null) {
           expect(plan.safeToSpend, greaterThanOrEqualTo(0));
