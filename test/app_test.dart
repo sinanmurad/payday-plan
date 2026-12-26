@@ -28,6 +28,7 @@ import 'package:payday_plan/widgets/horizon.dart';
 import 'package:payday_plan/widgets/scene.dart';
 import 'package:payday_plan/screens/ask_screen.dart';
 import 'package:payday_plan/widgets/command_rows.dart';
+import 'package:payday_plan/widgets/economist_card.dart';
 import 'package:payday_plan/services/backup_files.dart';
 import 'package:payday_plan/services/economist_service.dart';
 import 'package:payday_plan/services/plan_store.dart';
@@ -1234,10 +1235,12 @@ void main() {
       // İzin verilmeden hiçbir şey gitmez.
       expect(find.text(l.ecoKeeps), findsOneWidget);
       expect(app.economist.asked, isEmpty);
+      List<(String, Map<String, Object?>, List<Said>)> mine() =>
+          app.economist.asked.where((a) => a.$1 != l.ecoDaily).toList();
       if (lang != 'de') await _shot(t, '${lang}_60_izin');
       await t.tap(find.text(l.ecoAllow));
       await t.pumpAndSettle();
-      expect(app.economist.asked, hasLength(1));
+      expect(mine(), hasLength(1));
       expect(app.store.economistOn, isTrue);
       expect(find.textContaining('[B1]'), findsNothing);
       expect(find.byType(CommandRows), findsOneWidget);
@@ -1247,7 +1250,7 @@ void main() {
       await t.enterText(find.byType(TextField), 'peki ya kart');
       await t.testTextInput.receiveAction(TextInputAction.send);
       await t.pumpAndSettle();
-      expect(app.economist.asked.last.$3, hasLength(2));
+      expect(mine().last.$3, hasLength(2));
       expect(find.text(l.ecoFail), findsOneWidget);
       await app.store.eraseAll();
       expect(app.store.economistOn, isNull);
@@ -1297,6 +1300,34 @@ void main() {
     }
   });
 
+  for (final lang in ['tr', 'ar', 'de']) {
+    testWidgets('ekonomist ana ekranda: günde bir kez, kişiye özel ($lang)',
+        (t) async {
+      _size(t, const Size(390, 844));
+      final app = await _smd(t, lang, pay: 'k1');
+      final l = await AppLocalizations.delegate.load(Locale(lang));
+      // İzin yokken kart görünür ama hiçbir şey gitmez.
+      expect(find.byType(EconomistCard), findsOneWidget);
+      expect(app.economist.asked, isEmpty);
+      app.economist.answer = const Answer('En büyük yük [B1].');
+      await app.store.setEconomist(true);
+      await t.pumpAndSettle();
+      expect(app.economist.asked.single.$1, l.ecoDaily);
+      expect(find.textContaining('[B1]'), findsNothing);
+      expect(app.store.insight!.raw, 'En büyük yük [B1].');
+      await _shot(t, '${lang}_66_ekonomist_kart');
+      // Aynı gün ikinci kez sorulmaz.
+      await app.store.spend(1000, essentials: false, cat: Cat.food);
+      await t.pumpAndSettle();
+      expect(app.economist.asked, hasLength(1));
+      // Kapatınca söz de kart da gider.
+      await app.store.setEconomist(false);
+      await t.pumpAndSettle();
+      expect(app.store.insight, isNull);
+      expect(find.text(l.ecoTitle), findsNothing);
+    });
+  }
+
   testWidgets('ekonomist: boş ekran ve + satırından soru', (t) async {
     _size(t, const Size(390, 844));
     final app = await _smd(t, 'tr', pay: 'k1');
@@ -1316,7 +1347,7 @@ void main() {
     await _shot(t, 'tr_63_arti_soru');
     await t.tap(find.text('Ekonomistine sor').last);
     await t.pumpAndSettle();
-    expect(app.economist.asked.single.$1, 'bu ay tatile gitsem olur mu?');
+    expect(app.economist.asked.last.$1, 'bu ay tatile gitsem olur mu?');
     expect(find.text('Tamam.'), findsOneWidget);
   });
 

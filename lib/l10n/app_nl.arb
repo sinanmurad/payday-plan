@@ -115,7 +115,7 @@
   "manageSubscription": "Abonnement beheren",
   "eraseAll": "Al mijn gegevens verwijderen",
   "eraseConfirm": "Je saldo, rekeningen en plan worden van deze telefoon verwijderd. Dit kan niet ongedaan worden gemaakt. Je abonnement wordt niet opgezegd.",
-  "privacy1": "Je saldo, salaris en rekeningen staan alleen op deze telefoon. Er is geen account. Ze verlaten de telefoon alleen als je de AI-econoom aanzet en iets vraagt.",
+  "privacy1": "Je saldo, salaris en rekeningen staan alleen op deze telefoon. Er is geen account. Ze verlaten de telefoon alleen als je de AI-econoom aanzet: één keer per dag en als je iets vraagt.",
   "privacy2": "Apple regelt je abonnement en de betaling. We sturen je bedragen nooit naar Apple.",
   "privacy3": "Als je je gegevens verwijdert in Instellingen, zijn je bedragen weg. Ook als je de app verwijdert.",
   "notAdvice": "De app rekent met de bedragen die jij invult. Het is geen financieel advies.",
@@ -410,7 +410,7 @@
   "cmdDay": "Dag {day} van elke maand",
   "ecoTitle": "Vraag het je econoom",
   "ecoHint": "Vraag alles over je geld",
-  "ecoIntro": "Ik kijk naar je plan en antwoord in gewone taal.",
+  "ecoIntro": "Elke dag kijk ik één keer naar je plan en zeg ik wat telt. Vraag je iets, dan antwoord ik.",
   "ecoQ1": "Hoe gaat mijn maand?",
   "ecoQ2": "Waar kan ik besparen?",
   "ecoQ3": "Welke betaling komt eerst?",
@@ -423,5 +423,8 @@
   "ecoCaution": "AI kan fouten maken. De bedragen komen uit je eigen plan.",
   "ecoSetting": "AI-econoom",
   "privacy5": "Als je de AI-econoom toestaat, gaan je vraag en de bedragen en datums uit je plan via onze server naar Groq, dat het antwoord schrijft. Ook het door Apple ondertekende bewijs van je abonnement gaat naar onze server. We bewaren alleen hoeveel vragen er die dag zijn gesteld, hooguit 3 dagen.",
-  "willRemain": "blijft over"
+  "willRemain": "blijft over",
+  "ecoDaily": "Wat is vandaag het belangrijkste voor mij?",
+  "ecoQ4": "Hoe zijn mijn uitgavenpatronen?",
+  "ecoQ5": "Hoeveel kan ik sparen?"
 }

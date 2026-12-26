@@ -14,10 +14,10 @@ import 'plan_screen.dart';
 import '../theme.dart';
 import '../widgets/card_forms.dart';
 import '../widgets/common.dart';
+import '../widgets/economist_card.dart';
 import '../widgets/forms.dart';
 import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
-import 'ask_screen.dart';
 import 'buy_screen.dart';
 import 'cards_screen.dart' show cardFaces;
 import 'settings_screen.dart';
@@ -111,7 +111,6 @@ class HomeScreen extends StatelessWidget {
           )
         else
           NoteCard(title: l.allGoodTitle, body: l.allGoodBody),
-        if (store.economistOn != false) const _AskBar(),
       ],
     );
 
@@ -127,6 +126,7 @@ class HomeScreen extends StatelessWidget {
             onAction: () => fixLimit(context, c),
           ),
       if (tip != null && tip.warns) step,
+      if (store.economistOn != false) const EconomistCard(),
       Panel(
         children: [
           IntrinsicHeight(
@@ -769,26 +769,6 @@ class _FoldState extends State<_Fold> {
       ],
     );
   }
-}
-
-/// Ekonomiste tek dokunuş; "Şimdi değil" denince görünmez, Ayarlar'da durur.
-class _AskBar extends StatelessWidget {
-  const _AskBar();
-
-  @override
-  Widget build(BuildContext context) => Panel(
-        children: [
-          LookRow(
-            first: true,
-            look: Look.of(Icons.forum_rounded, Look.yellow),
-            title: context.l10n.ecoTitle,
-            below: context.l10n.ecoHint,
-            amount: '',
-            onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const AskScreen())),
-          ),
-        ],
-      );
 }
 
 class _RemindersCard extends StatelessWidget {

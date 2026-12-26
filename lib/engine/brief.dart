@@ -2,6 +2,7 @@ import 'advisor.dart';
 import 'command.dart';
 import 'day.dart';
 import 'economist.dart';
+import 'habits.dart';
 import 'ledger.dart';
 import 'money.dart';
 import 'planner.dart';
@@ -227,6 +228,8 @@ Brief briefOf(
   final habits = f.living.where((x) => x.cat.isHabit).toList()
     ..sort((a, b) => b.perYear.compareTo(a.perYear));
 
+  final habit = habitsOf(f);
+
   // Soruda adı geçen kayıtlar: ad değil kodu gider.
   final folded = foldText(question);
   final about = [
@@ -298,6 +301,22 @@ Brief briefOf(
     'otherIncome': incomes,
     'spentLast7Days': spent(7),
     'spentLast30Days': spent(30),
+    'habits': {
+      'daysWithRecords': habit.daysWithRecords,
+      'weekendPerDay': n(habit.weekendPerDay ~/ unit * unit),
+      'weekdayPerDay': n(habit.weekdayPerDay ~/ unit * unit),
+      'previous7Days': n(habit.previous7Days),
+      'cardShare': habit.cardShare,
+      'realVersusListed': [
+        for (final (cat, listed, real) in habit.real.take(3))
+          {
+            'type': cat.name,
+            'listedPerMonth': n(listed ~/ unit * unit),
+            'recordedIn30Days': n(real),
+          },
+      ],
+      'savedPerPeriod': n(habit.savedPerPeriod ~/ unit * unit),
+    },
     if (buy != null)
       'check': {
         'ifSpentTodayFromAccount': n(asked!),

@@ -115,7 +115,7 @@
   "manageSubscription": "Hantera prenumeration",
   "eraseAll": "Radera alla mina uppgifter",
   "eraseConfirm": "Saldo, räkningar och plan tas bort från telefonen. Det går inte att ångra. Prenumerationen avslutas inte.",
-  "privacy1": "Saldo, lön och räkningar sparas bara i den här telefonen. Det finns inget konto. De lämnar telefonen bara om du slår på AI-ekonomen och frågar något.",
+  "privacy1": "Saldo, lön och räkningar sparas bara i den här telefonen. Det finns inget konto. De lämnar telefonen bara om du slår på AI-ekonomen: en gång om dagen och när du frågar något.",
   "privacy2": "Apple sköter prenumerationen och betalningen. Vi skickar aldrig dina siffror till Apple.",
   "privacy3": "Om du raderar dina uppgifter i Inställningar försvinner dina siffror. Det gör de också om du raderar appen.",
   "notAdvice": "Appen räknar på de siffror du skriver in. Det är inte ekonomisk rådgivning.",
@@ -410,7 +410,7 @@
   "cmdDay": "Dag {day} varje månad",
   "ecoTitle": "Fråga din ekonom",
   "ecoHint": "Fråga vad som helst om dina pengar",
-  "ecoIntro": "Jag tittar på din plan och svarar med enkla ord.",
+  "ecoIntro": "Varje dag tittar jag på din plan en gång och säger vad som är viktigt. Frågar du så svarar jag.",
   "ecoQ1": "Hur går min månad?",
   "ecoQ2": "Var kan jag dra ner?",
   "ecoQ3": "Vilken betalning kommer först?",
@@ -423,5 +423,8 @@
   "ecoCaution": "AI kan ha fel. Beloppen kommer från din egen plan.",
   "ecoSetting": "AI-ekonom",
   "privacy5": "Om du tillåter AI-ekonomen går din fråga och beloppen och datumen i din plan via vår server till Groq, som skriver svaret. Apples signerade bevis på din prenumeration skickas också till vår server. Vi sparar bara hur många frågor som ställts den dagen, i högst 3 dagar.",
-  "willRemain": "blir kvar"
+  "willRemain": "blir kvar",
+  "ecoDaily": "Vad är viktigast för mig att veta i dag?",
+  "ecoQ4": "Hur ser mina utgiftsvanor ut?",
+  "ecoQ5": "Hur mycket kan jag spara?"
 }

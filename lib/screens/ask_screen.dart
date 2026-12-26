@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
-import '../engine/brief.dart';
 import '../engine/command.dart';
-import '../engine/quick.dart';
 import '../services/economist_service.dart';
 import '../theme.dart';
 import '../widgets/command_rows.dart';
 import '../widgets/common.dart';
-import '../widgets/labels.dart';
+import '../widgets/economist_card.dart';
 
 /// Ekonomistine sor: önce açık izin, sonra tek satır. Rakamlar telefonda
 /// hesaplanır; yapay zeka yorumlar, değişiklik ancak dokununca olur.
@@ -65,20 +63,10 @@ class _AskScreenState extends State<AskScreen> {
   Future<void> _ask(String text) async {
     final q = text.trim();
     if (q.isEmpty || _busy) return;
-    final l = context.l10n;
     final scope = AppScope.read(context);
-    final store = scope.store;
-    final data = store.data!;
+    final l = context.l10n;
     final money = context.planMoney;
-    final lang = context.lang.split(RegExp('[-_]')).first;
-    final brief = briefOf(
-      store.facts!,
-      money,
-      question: q,
-      cardsLeft: store.cardsLeft,
-      livingNames: {for (final x in data.living) x.id: livingName(l, x)},
-      asked: readSpend(q, money: money, cards: data.cards).amount,
-    );
+    final lang = context.lang;
     final past = [
       for (final t in _turns)
         if (t.raw != null) ...[
@@ -91,15 +79,17 @@ class _AskScreenState extends State<AskScreen> {
     _field.clear();
     FocusManager.instance.primaryFocus?.unfocus();
     try {
-      final a = await scope.economist.ask(
-        question: q,
+      final told = await askEconomist(
+        scope: scope,
+        l: l,
+        money: money,
         lang: lang,
-        facts: brief.facts,
-        past: past.length > 4 ? past.sublist(past.length - 4) : past,
+        question: q,
+        past: past,
       );
-      turn.raw = a.text;
-      turn.commands = brief.commands(a.actions, canPay: store.canPay);
-      turn.text = brief.named(a.text);
+      turn.raw = told.raw;
+      turn.commands = told.commands;
+      turn.text = told.text;
     } on AskLimit {
       turn.limit = true;
     } on AskFailed {
@@ -114,6 +104,17 @@ class _AskScreenState extends State<AskScreen> {
     final store = AppScope.of(context).store;
     if (store.data == null) return const SizedBox.shrink();
     if (store.economistOn != true) return _consent(context);
+    final asked = {for (final t in _turns) t.question};
+    final left = [
+      for (final x in [
+        (Icons.calendar_month_rounded, Look.blue, l.ecoQ1),
+        (Icons.insights_rounded, Look.green, l.ecoQ4),
+        (Icons.savings_rounded, Look.yellow, l.ecoQ5),
+        (Icons.content_cut_rounded, Look.pink, l.ecoQ2),
+        (Icons.receipt_long_rounded, Look.violet, l.ecoQ3),
+      ])
+        if (!asked.contains(x.$3)) x,
+    ];
     return PageFrame(
       pinned: true,
       top: const BackRow(),
@@ -146,16 +147,16 @@ class _AskScreenState extends State<AskScreen> {
       ],
       children: [
         Heading(l.ecoTitle),
-        if (_turns.isEmpty) ...[
+        if (_turns.isEmpty)
           Text(l.ecoIntro,
               style: const TextStyle(fontSize: 17, height: 1.45)),
+        // En yenisi üstte: cevap kaydırmadan görünür.
+        for (final t in _turns.reversed) _turn(context, t),
+        // Sorulmamış hazır sorular hep elinin altında.
+        if (left.isNotEmpty)
           Panel(
             children: [
-              for (final (i, (icon, tone, q)) in [
-                (Icons.calendar_month_rounded, Look.blue, l.ecoQ1),
-                (Icons.content_cut_rounded, Look.pink, l.ecoQ2),
-                (Icons.receipt_long_rounded, Look.violet, l.ecoQ3),
-              ].indexed)
+              for (final (i, (icon, tone, q)) in left.indexed)
                 LookRow(
                   first: i == 0,
                   look: Look.of(icon, tone),
@@ -166,9 +167,6 @@ class _AskScreenState extends State<AskScreen> {
                 ),
             ],
           ),
-        ],
-        // En yenisi üstte: cevap kaydırmadan görünür.
-        for (final t in _turns.reversed) _turn(context, t),
       ],
     );
   }

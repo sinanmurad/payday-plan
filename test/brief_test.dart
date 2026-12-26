@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:payday_plan/engine/brief.dart';
 import 'package:payday_plan/engine/command.dart';
+import 'package:payday_plan/engine/advisor.dart';
 import 'package:payday_plan/engine/day.dart';
+import 'package:payday_plan/engine/habits.dart';
 import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/money.dart';
 import 'package:payday_plan/services/plan_store.dart';
@@ -66,6 +68,37 @@ void main() {
     expect(
         ideas.map((i) => (b.items[i['id']]!.name, i['halvingItSavesPerMonth'])),
         contains(('Sigara', 1977)));
+  });
+
+  test('alışkanlık yalnızca kayıttan çıkar; az kayıtla hüküm verilmez', () {
+    final h = brief('x').facts['habits'] as Map;
+    expect(h['daysWithRecords'], 1);
+    expect([h['weekendPerDay'], h['previous7Days']], [0, 0]);
+
+    Spend s(int ago, int amount, {String? card, bool auto = false}) => Spend(
+        id: ago * 10 + (card == null ? 0 : 1),
+        day: Day(2026, 12, 26).addDays(-ago), // cumartesi
+        amount: amount,
+        cat: Cat.food,
+        card: card,
+        auto: auto);
+    final f = store.facts!;
+    final x = habitsOf(Facts(
+      plan: f.plan,
+      cycleStart: f.cycleStart,
+      spends: [
+        for (var i = 0; i < 14; i++)
+          s(i, i % 7 <= 0 || i % 7 == 6 ? 30000 : 10000),
+        s(1, 40000, card: 'k1'),
+        s(2, 999900, auto: true),
+      ],
+    ));
+    expect(x.daysWithRecords, 14);
+    // 14 günde 4 hafta sonu günü (cmt, paz), 10 hafta içi.
+    expect(x.weekendPerDay, 30000);
+    expect(x.weekdayPerDay, (10 * 10000 + 40000) ~/ 10);
+    expect(x.previous7Days, 2 * 30000 + 5 * 10000);
+    expect(x.cardShare, 40000 * 100 ~/ 260000);
   });
 
   test('tutar sorulunca hüküm uygulamadan gelir', () {

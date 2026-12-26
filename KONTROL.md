@@ -156,3 +156,10 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Gerçek modelle 17 uydurma soru, 5 dil; hatalar koda kural olarak girdi
 - [x] Klavye, ufuk tarihi: kodda ve testte hazır, build bekliyor (GitHub hakkı 1 Ocak)
 - [ ] Yayından önce Groq ücretli plan; kullanıcının telefonunda gerçek deneme
+
+## Ekonomist üçüncü tur (26 Aralık 2026 öğle)
+- [x] "Ay sonunda kalacak" yanlışı: maaştan kalan para yazılmamış harcamaların parasıdır, birikim denmez
+- [x] Kişisel bulgular: günlük yaşam, maaşa kadar, maaştan sonra, kör nokta, alışkanlık, birikim
+- [x] Ana ekranda kart; günde bir kez kişiye özel söz; izin metni yenilendi, izin yeniden istenir
+- [x] Alışkanlık analizi telefonda (lib/engine/habits.dart)
+- [ ] BU TURUN UYGULAMA KODU HENÜZ DERLENMEDİ/TEST EDİLMEDİ (GitHub hakkı 1 Ocak)

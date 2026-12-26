@@ -115,7 +115,7 @@
   "manageSubscription": "Gestisci abbonamento",
   "eraseAll": "Elimina tutti i miei dati",
   "eraseConfirm": "Saldo, spese e piano vengono cancellati da questo telefono. Non si può annullare. L'abbonamento non viene disdetto.",
-  "privacy1": "Saldo, stipendio e spese sono salvati solo su questo telefono. Non c'è un account. Lasciano il telefono solo se attivi l'economista IA e gli chiedi qualcosa.",
+  "privacy1": "Saldo, stipendio e spese sono salvati solo su questo telefono. Non c'è un account. Lasciano il telefono solo se attivi l'economista IA: una volta al giorno e quando chiedi qualcosa.",
   "privacy2": "Apple gestisce il tuo abbonamento e il pagamento. Non inviamo mai le tue cifre ad Apple.",
   "privacy3": "Se elimini i dati nelle Impostazioni, le tue cifre vengono cancellate. Anche se elimini l'app.",
   "notAdvice": "L'app calcola con i dati che inserisci. Non è consulenza finanziaria.",
@@ -410,7 +410,7 @@
   "cmdDay": "Il {day} di ogni mese",
   "ecoTitle": "Chiedi al tuo economista",
   "ecoHint": "Chiedi quello che vuoi sui tuoi soldi",
-  "ecoIntro": "Guardo il tuo piano e rispondo con parole semplici.",
+  "ecoIntro": "Ogni giorno guardo il tuo piano una volta e ti dico cosa conta. Se chiedi, rispondo.",
   "ecoQ1": "Come sta andando il mese?",
   "ecoQ2": "Dove posso tagliare?",
   "ecoQ3": "Quale pagamento viene prima?",
@@ -423,5 +423,8 @@
   "ecoCaution": "L'IA può sbagliare. Gli importi vengono dal tuo piano.",
   "ecoSetting": "Economista IA",
   "privacy5": "Se consenti l'economista IA, la tua domanda e gli importi e le date del tuo piano passano dal nostro server a Groq, che scrive la risposta. Al nostro server arriva anche la prova dell'abbonamento firmata da Apple. Conserviamo solo quante domande sono state fatte quel giorno, per 3 giorni al massimo.",
-  "willRemain": "ti resterà"
+  "willRemain": "ti resterà",
+  "ecoDaily": "Qual è la cosa più importante da sapere oggi?",
+  "ecoQ4": "Quali sono le mie abitudini di spesa?",
+  "ecoQ5": "Quanto posso risparmiare?"
 }

@@ -115,7 +115,7 @@
   "manageSubscription": "Abo verwalten",
   "eraseAll": "Alle meine Daten löschen",
   "eraseConfirm": "Kontostand, Rechnungen und Plan werden von diesem Handy gelöscht. Das lässt sich nicht rückgängig machen. Dein Abo wird nicht gekündigt.",
-  "privacy1": "Kontostand, Gehalt und Rechnungen werden nur auf diesem Handy gespeichert. Es gibt kein Konto. Sie verlassen das Handy nur, wenn du den KI-Ökonomen einschaltest und ihn etwas fragst.",
+  "privacy1": "Kontostand, Gehalt und Rechnungen werden nur auf diesem Handy gespeichert. Es gibt kein Konto. Sie verlassen das Handy nur, wenn du den KI-Ökonomen einschaltest: einmal am Tag und wenn du etwas fragst.",
   "privacy2": "Apple verwaltet dein Abo und die Zahlung. Deine Zahlen schicken wir nie an Apple.",
   "privacy3": "Wenn du deine Daten in den Einstellungen löschst, sind deine Zahlen weg. Auch beim Löschen der App.",
   "notAdvice": "Die App rechnet mit den Zahlen, die du eingibst. Das ist keine Finanzberatung.",
@@ -410,7 +410,7 @@
   "cmdDay": "Am {day}. jedes Monats",
   "ecoTitle": "Frag deinen Ökonomen",
   "ecoHint": "Frag alles rund um dein Geld",
-  "ecoIntro": "Ich schaue auf deinen Plan und antworte in einfachen Worten.",
+  "ecoIntro": "Jeden Tag schaue ich einmal auf deinen Plan und sage dir, was zählt. Fragst du, antworte ich.",
   "ecoQ1": "Wie läuft mein Monat?",
   "ecoQ2": "Wo kann ich sparen?",
   "ecoQ3": "Welche Zahlung kommt zuerst?",
@@ -423,5 +423,8 @@
   "ecoCaution": "KI kann sich irren. Die Beträge kommen aus deinem eigenen Plan.",
   "ecoSetting": "KI-Ökonom",
   "privacy5": "Wenn du den KI-Ökonomen erlaubst, gehen deine Frage sowie die Beträge und Termine aus deinem Plan über unseren Server an Groq, das die Antwort schreibt. Auch Apples signierter Nachweis deines Abos geht an unseren Server. Wir behalten nur die Zahl der Fragen pro Tag, höchstens 3 Tage lang.",
-  "willRemain": "bleibt übrig"
+  "willRemain": "bleibt übrig",
+  "ecoDaily": "Was ist heute das Wichtigste für mich?",
+  "ecoQ4": "Wie sind meine Ausgabengewohnheiten?",
+  "ecoQ5": "Wie viel kann ich sparen?"
 }

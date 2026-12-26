@@ -304,7 +304,7 @@
   "manageSubscription": "Manage subscription",
   "eraseAll": "Delete all my data",
   "eraseConfirm": "This removes your balance, bills and plan from this phone. It can't be undone. It doesn't cancel your subscription.",
-  "privacy1": "Your balance, pay and bills are saved only on this phone. There is no account. They leave the phone only if you turn on the AI economist and ask it something.",
+  "privacy1": "Your balance, pay and bills are saved only on this phone. There is no account. They leave the phone only if you turn on the AI economist: once a day, and when you ask something.",
   "privacy2": "Apple handles your subscription and payment. Apple never receives your numbers from us.",
   "privacy3": "Deleting your data in Settings removes your numbers. So does deleting the app.",
   "notAdvice": "The app calculates from the numbers you enter. It is not financial advice.",
@@ -1195,7 +1195,7 @@
   },
   "ecoTitle": "Ask your economist",
   "ecoHint": "Ask anything about your money",
-  "ecoIntro": "I look at your plan and answer in plain words.",
+  "ecoIntro": "Every day I look at your plan once and tell you what matters. Ask, and I answer.",
   "ecoQ1": "How is my month going?",
   "ecoQ2": "Where can I cut back?",
   "ecoQ3": "Which payment comes first?",
@@ -1208,5 +1208,8 @@
   "ecoCaution": "AI can be wrong. The amounts come from your own plan.",
   "ecoSetting": "AI economist",
   "privacy5": "If you allow the AI economist, your question and the amounts and dates in your plan go through our server to Groq, which writes the answer. Apple's signed proof of your subscription goes to our server too. We keep only how many questions were asked that day, for up to 3 days.",
-  "willRemain": "left in account"
+  "willRemain": "left in account",
+  "ecoDaily": "What is the most important thing for me to know today?",
+  "ecoQ4": "What are my spending habits?",
+  "ecoQ5": "How much can I save?"
 }

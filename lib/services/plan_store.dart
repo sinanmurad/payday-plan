@@ -465,12 +465,15 @@ class PlanStore extends ChangeNotifier {
     _data = _load(_dataKey) ?? _load(_backupKey);
     _remindersOn = _prefs.getBool(_remindersKey);
     _economistOn = _prefs.getBool(_economistKey);
+    _insight = Insight.tryParse(_prefs.getString(_insightKey));
   }
 
   static const _dataKey = 'plan_v1';
   static const _backupKey = 'plan_v1_prev';
   static const _remindersKey = 'reminders';
-  static const _economistKey = 'economist';
+  // "2": günde bir kez bakmayı da söyleyen izin; eskisi geçmez.
+  static const _economistKey = 'economist2';
+  static const _insightKey = 'insight';
 
   /// Okunan veriyle plan gerçekten kurulabiliyor mu, onu da dener.
   PlanData? _load(String key) {
@@ -496,6 +499,40 @@ class PlanStore extends ChangeNotifier {
   /// Yapay zeka izni; null: henüz sorulmadı.
   bool? _economistOn;
   bool? get economistOn => _economistOn;
+
+  /// Ekonomistin günlük sözü.
+  Insight? _insight;
+  Insight? get insight => _insight;
+  bool _insightBusy = false;
+  bool get insightBusy => _insightBusy;
+
+  /// Alınamadıysa bu gün, uygulama yeniden açılana dek bir daha denenmez.
+  Day? _insightFailed;
+
+  bool wantsInsight(String lang) =>
+      _economistOn == true &&
+      _data != null &&
+      !_insightBusy &&
+      _insightFailed != today &&
+      (_insight == null || _insight!.day != today || _insight!.lang != lang);
+
+  void insightStarted() {
+    _insightBusy = true;
+    notifyListeners();
+  }
+
+  /// null: alınamadı; varsa önceki söz kalır.
+  Future<void> insightDone(Insight? x) async {
+    _insightBusy = false;
+    final keep = x != null && _economistOn == true && _data != null;
+    if (keep) {
+      _insight = x;
+    } else {
+      _insightFailed = today;
+    }
+    notifyListeners();
+    if (keep) await _prefs.setString(_insightKey, jsonEncode(x.toJson()));
+  }
 
   Day get today => _today();
 
@@ -745,8 +782,14 @@ class PlanStore extends ChangeNotifier {
 
   Future<void> setEconomist(bool on) async {
     _economistOn = on;
+    if (on) {
+      _insightFailed = null;
+    } else {
+      _insight = null;
+    }
     notifyListeners();
     await _prefs.setBool(_economistKey, on);
+    if (!on) await _prefs.remove(_insightKey);
   }
 
   /// Bu faturanın ödenecek bir günü var mı?
@@ -1433,11 +1476,14 @@ class PlanStore extends ChangeNotifier {
     _data = null;
     _remindersOn = null;
     _economistOn = null;
+    _insight = null;
+    _insightFailed = null;
     notifyListeners();
     await _prefs.remove(_dataKey);
     await _prefs.remove(_backupKey);
     await _prefs.remove(_remindersKey);
     await _prefs.remove(_economistKey);
+    await _prefs.remove(_insightKey);
   }
 
   static Map<String, int> _keepFrom(Map<String, int> paid, Day day) => {
@@ -1446,4 +1492,46 @@ class PlanStore extends ChangeNotifier {
               when d >= day)
             e.key: e.value,
       };
+}
+
+/// Ekonomistin bir güne ait sözü. [raw] kayıt kodlarıyla, ertesi gün aynı şeyi
+/// söylememesi için.
+class Insight {
+  const Insight({
+    required this.day,
+    required this.lang,
+    required this.raw,
+    required this.text,
+  });
+
+  final Day day;
+  final String lang;
+  final String raw;
+  final String text;
+
+  Map<String, Object?> toJson() =>
+      {'day': '$day', 'lang': lang, 'raw': raw, 'text': text};
+
+  static Insight? tryParse(String? s) {
+    if (s == null) return null;
+    try {
+      final j = jsonDecode(s);
+      if (j is! Map) return null;
+      final day = Day.tryParse(j['day']);
+      if (day == null ||
+          j['lang'] is! String ||
+          j['raw'] is! String ||
+          j['text'] is! String) {
+        return null;
+      }
+      return Insight(
+        day: day,
+        lang: j['lang'] as String,
+        raw: j['raw'] as String,
+        text: j['text'] as String,
+      );
+    } on FormatException {
+      return null;
+    }
+  }
 }

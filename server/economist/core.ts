@@ -12,7 +12,7 @@ export const LANGS: Record<string, string> = {
 };
 
 const VOICE: Record<string, string> = {
-  tr: 'Turkish: always "sen" (hesabında, öde, yapabilirsin), never "siz". Money that is left: "elinde ₺100 kalıyor", never "artıyorsun".',
+  tr: 'Turkish: always "sen" (hesabında, öde, yapabilirsin), never "siz". Money that is left: "elinde ₺100 kalıyor", never "artıyorsun". Unlisted spending: "yazmadığın harcamalar", never "listelenmemiş".',
   de: 'German: always "du", never "Sie".',
   es: 'Spanish: always "tú", never "usted".',
   it: 'Italian: always "tu", never "Lei".',
@@ -392,8 +392,9 @@ export function check(answer: string, facts: any, question: string, lang: string
       out.push({ text: "Never attach a suffix to a code. Put a word after it that carries the suffix: [B1] ödemesini, [D1] borcuna, [L1] harcamanı, [C1] için.", hard: false });
     }
   }
+  if (/ikiye katla|katlar|katlan|double|verdoppel/i.test(answer)) out.push({ text: "Do not say anything doubles or multiplies.", hard: true });
   if (/[*#•]|\n\s*-/.test(answer)) out.push({ text: "No markdown, no lists.", hard: false });
-  if (answer.length > 520) out.push({ text: "Too long; at most 3 short sentences.", hard: false });
+  if (answer.length > 520) out.push({ text: "Too long; at most 4 short sentences.", hard: false });
   return out;
 }
 
@@ -401,6 +402,9 @@ export function check(answer: string, facts: any, question: string, lang: string
 export function tidy(answer: string, sample: string, lang: string): string {
   const sym = sample.replace(/[\d.,\s\u00a0\u202f'’]/g, "");
   let s = answer.replace(/[*#`]+/g, "").replace(/\s+/g, " ").trim();
+  if (lang === "tr") {
+    s = s.replace(/liste(?:len|de ol)mayan|listelenmemiş|liste dışı/gi, "yazmadığın").replace(/listelenen|listelenmiş/gi, "yazdığın");
+  }
   if (!sym) return s;
   const e = sym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const n = "\\d[\\d.,]*\\d|\\d";

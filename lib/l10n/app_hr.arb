@@ -115,7 +115,7 @@
   "manageSubscription": "Upravljaj pretplatom",
   "eraseAll": "Izbriši sve moje podatke",
   "eraseConfirm": "Stanje, računi i plan brišu se s ovog telefona. To se ne može poništiti. Pretplata se time ne otkazuje.",
-  "privacy1": "Stanje, plaća i računi spremljeni su samo na ovom telefonu. Nema korisničkog računa. S telefona odlaze samo ako uključiš AI ekonomista i nešto ga pitaš.",
+  "privacy1": "Stanje, plaća i računi spremljeni su samo na ovom telefonu. Nema korisničkog računa. S telefona odlaze samo ako uključiš AI ekonomista: jednom dnevno i kad nešto pitaš.",
   "privacy2": "Pretplatom i plaćanjem upravlja Apple. Tvoje iznose nikad ne šaljemo Appleu.",
   "privacy3": "Brisanjem podataka u Postavkama brišu se tvoji iznosi. Isto vrijedi i ako izbrišeš aplikaciju.",
   "notAdvice": "Aplikacija računa s iznosima koje upišeš. To nije financijski savjet.",
@@ -410,7 +410,7 @@
   "cmdDay": "{day}. dan svakog mjeseca",
   "ecoTitle": "Pitaj svog ekonomista",
   "ecoHint": "Pitaj što god želiš o svom novcu",
-  "ecoIntro": "Pogledam tvoj plan i odgovorim jednostavnim riječima.",
+  "ecoIntro": "Svaki dan jednom pogledam tvoj plan i kažem ti što je važno. Pitaš li, odgovorim.",
   "ecoQ1": "Kako mi ide ovaj mjesec?",
   "ecoQ2": "Gdje mogu uštedjeti?",
   "ecoQ3": "Koje plaćanje ide prvo?",
@@ -423,5 +423,8 @@
   "ecoCaution": "AI može pogriješiti. Iznosi dolaze iz tvog plana.",
   "ecoSetting": "AI ekonomist",
   "privacy5": "Ako dopustiš AI ekonomista, tvoje pitanje te iznosi i datumi iz plana idu preko našeg poslužitelja do usluge Groq, koja piše odgovor. Našem poslužitelju stiže i Appleov potpisani dokaz o pretplati. Čuvamo samo broj pitanja postavljenih tog dana, najviše 3 dana.",
-  "willRemain": "ostat će"
+  "willRemain": "ostat će",
+  "ecoDaily": "Što je danas najvažnije da znam?",
+  "ecoQ4": "Kakve su moje navike trošenja?",
+  "ecoQ5": "Koliko mogu uštedjeti?"
 }
