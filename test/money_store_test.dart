@@ -76,6 +76,9 @@ void main() {
     test('bölgeden para birimi', () {
       expect(currencyForRegion('US', 'es'), 'USD');
       expect(currencyForRegion('MX', 'es'), 'MXN');
+      expect(Money('MXN', 'es').format(129600), r'$1,296');
+      expect(Money('MXN', 'es').parse('1,296.50'), 129650);
+      expect(Money('EUR', 'es').format(129600), contains('1296'));
       expect(currencyForRegion('BG', 'bg'), 'EUR');
       expect(currencyForRegion('CH', 'de'), 'CHF');
       expect(currencyForRegion('TR', 'tr'), 'TRY');

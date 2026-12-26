@@ -43,7 +43,7 @@ const _talk = {
   'en': ('Once you confirm, this is added as a daily cost.', 'confirm'),
   'es': ('Si lo confirmas, se añade como gasto diario.', 'confirmo'),
   'pt': ('Se você confirmar, isso entra como gasto diário.', 'confirmo'),
-  'fr': ("Si vous confirmez, c'est ajouté aux dépenses du jour.", 'je confirme'),
+  'fr': ("Si vous confirmez, c'est ajouté comme dépense quotidienne.", 'je confirme'),
   'de': ('Wenn du bestätigst, wird das als tägliche Ausgabe eingetragen.', 'bestätigen'),
   'it': ('Se confermi, lo aggiungo come spesa giornaliera.', 'confermo'),
   'nl': ('Als je bevestigt, komt dit erbij als dagelijkse uitgave.', 'bevestig'),

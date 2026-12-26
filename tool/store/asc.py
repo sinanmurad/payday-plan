@@ -17,7 +17,9 @@ REFERENCE_BUNDLE = 'com.famira.app'  # yalnızca iletişim bilgisi kopyalanır
 SHOTS = pathlib.Path(__file__).parent / 'shots'
 PRICE = '5.99'
 # Alım gücüne göre ayrı fiyat (o ülkenin parasıyla). smd onaylamadan eklenmez.
-LOCAL = {'TUR': '99.99'}
+LOCAL = {'TUR': '99.99', 'GBR': '4.99', 'AUS': '8.99', 'CHE': '6', 'SAU': '19.99', 'ARE': '19.99', 'BRA': '19.90', 'MEX': '79'}
+# İlk satış ülkeleri (26 Aralık 2026, smd onayı)
+SALE = 'USA GBR CAN AUS TUR CHE SAU ARE BRA MEX'.split()
 EU = 'AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE'.split()
 # Ek belge/lisans isteyen ya da sonraya bırakılan yerler
 LATER = ['CHN', 'RUS', 'BLR', 'ISL', 'NOR']
@@ -194,7 +196,7 @@ def setup():
     app = get_app() or sys.exit('HATA: App Store Connect kaydı yok')
     aid, meta = app['id'], build()
     call('PATCH', f'/v1/apps/{aid}', data('apps', {'contentRightsDeclaration': 'DOES_NOT_USE_THIRD_PARTY_CONTENT'}, id_=aid), soft='içerik hakları')
-    sale = [t['id'] for t in pages('/v1/territories', {'limit': 200}) if t['id'] not in EU + LATER]
+    sale = SALE
     print('satış ülkesi sayısı:', len(sale))
 
     # --- ülkeler
@@ -216,12 +218,11 @@ def setup():
     upsert_locs('subscriptionGroupLocalizations', call('GET', f'/v1/subscriptionGroups/{gid}/subscriptionGroupLocalizations', params={'limit': 50})['data'],
                 {'subscriptionGroup': ('subscriptionGroups', gid)}, {l: {'name': 'Saldovero'} for l in meta})
     subs = [s for s in call('GET', f'/v1/subscriptionGroups/{gid}/subscriptions')['data'] if s['attributes']['productId'] == PRODUCT]
-    note = 'Monthly auto-renewable subscription. No free trial and no introductory offer. It unlocks the daily safe-to-spend number, the paycheck plan and shortage warnings.'
+    note = 'Monthly auto-renewable subscription. No free trial and no introductory offer. It unlocks the daily safe-to-spend number, the paycheck plan, shortage warnings and the optional AI economist (questions have a daily and monthly limit, stated on the subscription screen).'
     sid = subs[0]['id'] if subs else call('POST', '/v1/subscriptions', data('subscriptions', {'name': 'Monthly', 'productId': PRODUCT, 'subscriptionPeriod': 'ONE_MONTH', 'familySharable': False, 'groupLevel': 1, 'reviewNote': note}, {'group': ('subscriptionGroups', gid)}))['data']['id']
     upsert_locs('subscriptionLocalizations', call('GET', f'/v1/subscriptions/{sid}/subscriptionLocalizations', params={'limit': 50})['data'],
                 {'subscription': ('subscriptions', sid)}, {l: {'name': m['productName'], 'description': m['productDescription']} for l, m in meta.items()})
     call('POST', '/v1/subscriptionAvailabilities', data('subscriptionAvailabilities', {'availableInNewTerritories': False}, {'subscription': ('subscriptions', sid), 'availableTerritories': [('territories', t) for t in sale]}), soft='abonelik ülkeleri')
-    prices()
     subshot()
 
     # --- uygulama bilgisi
@@ -244,7 +245,7 @@ def setup():
         set_id = s['id'] if s else (call('POST', '/v1/appScreenshotSets', data('appScreenshotSets', {'screenshotDisplayType': 'APP_IPHONE_67'}, {'appStoreVersionLocalization': ('appStoreVersionLocalizations', lid)}), soft=f'görsel seti {loc}') or {'data': {'id': None}})['data']['id']
         if not set_id: continue
         for old in call('GET', f'/v1/appScreenshotSets/{set_id}/appScreenshots')['data']: call('DELETE', f"/v1/appScreenshots/{old['id']}", soft='eski görsel')
-        for i in range(1, 6): upload('appScreenshots', {'appScreenshotSet': ('appScreenshotSets', set_id)}, SHOTS / f'{LOCALES[loc]}_{i}.jpg')
+        for i in range(1, 7): upload('appScreenshots', {'appScreenshotSet': ('appScreenshotSets', set_id)}, SHOTS / f'{LOCALES[loc]}_{i}.jpg')
         print('görseller', loc)
 
     # --- inceleme notu; iletişim bilgisi mevcut uygulamadan kopyalanır, yazdırılmaz
@@ -256,9 +257,10 @@ def setup():
             if d and d.get('data') and d['data']['attributes'].get('contactPhone'):
                 contact = {k: d['data']['attributes'][k] for k in ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail')}; break
     print('iletişim bilgisi bulundu:', bool(contact))
-    notes = ('No account or login is needed. All data stays on the device; the app has no server.\n\nHow to test: enter any balance (e.g. 412), a paycheck (e.g. 1140), pick a next payday within two weeks, add a bill such as Rent 1420, then tap "Check my next paydays". The result screen leads to the subscription screen. '
+    notes = ('No account or login is needed. The plan is stored only on the device.\n\nHow to test: enter any balance (e.g. 412), a paycheck (e.g. 1140), pick a next payday within two weeks, add a bill such as Rent 1420, then tap "Check my next paydays". The result screen leads to the subscription screen. '
              'After subscribing (sandbox) the home screen shows the safe-to-spend number.\n\nThe app requires a monthly auto-renewable subscription (com.saldovero.app.monthly) with no free trial. Price, renewal and cancellation terms, Restore, Terms of Use (EULA) and Privacy are on the subscription screen. '
-             'The app does calculations on numbers the user types in. It does not connect to banks, move money, lend money or give financial advice.')
+             'AI economist (optional): on the home screen tap "Ask your economist". A consent screen first explains what is sent (the question and the amounts and dates in the plan, without bill or card names), to whom (our server, then Groq) and why. Nothing is sent before the user taps Allow, and it can be turned off in Settings. Try: "How is my month going?" or "coffee 5 a day", then "confirm". A change is made only after the user confirms it and can be undone. AI output is text about the user\'s own plan; the app shows that it can be wrong.\n\n'
+             'The app does calculations on numbers the user types in. It does not connect to banks, move money, lend money, sell financial products or give investment advice.')
     attrs = {**contact, 'demoAccountRequired': False, 'notes': notes}
     d = call('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail', soft='-')
     if d and d.get('data'): call('PATCH', f"/v1/appStoreReviewDetails/{d['data']['id']}", data('appStoreReviewDetails', attrs, id_=d['data']['id']), soft='inceleme bilgisi')

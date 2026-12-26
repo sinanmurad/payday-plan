@@ -8,15 +8,21 @@ class Money {
   Money(this.currency, this.locale)
       : digits = digitsOf(currency),
         _withCents = NumberFormat.simpleCurrency(
-          locale: locale,
+          locale: _style(currency, locale),
           name: currency,
           decimalDigits: digitsOf(currency),
         ),
         _whole = NumberFormat.simpleCurrency(
-          locale: locale,
+          locale: _style(currency, locale),
           name: currency,
           decimalDigits: 0,
         );
+
+  /// Latin Amerika'da ve ABD'de İspanyolca tutar "$1,296" yazılır.
+  static String _style(String currency, String locale) =>
+      locale == 'es' && const {'MXN', 'USD', 'PEN', 'GTQ', 'DOP'}.contains(currency)
+          ? 'es_MX'
+          : locale;
 
   final String currency;
   final String locale;
