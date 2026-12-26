@@ -97,8 +97,11 @@ export function compute(asked: unknown, f: any, left: number, money: (v: number)
         (x.paidFrom !== "account" ? " It is paid by card: the money appears as a lower card bill, so it is really saved only if the same amount is put aside or paid off the card." : ""));
     } else if (c?.kind === "daily" && v > 0) {
       const lasts = Math.floor(free / v);
+      // Günlük giderlerini kartla ödeyenin hesabı şimdi azalmaz; para yine gider.
+      const costs = list(f.living);
+      const byCard = costs.length > 0 && costs.every((x) => x.paidFrom && x.paidFrom !== "account");
       out.push(`SPENDING ${money(v)} A DAY on unlisted things: until the salary (${until} days) that is ${a(v * until)}; ` +
-        (lasts >= until ? `it fits, ${a(free - v * until)} of the free money is still there on salary day.` : `it does NOT fit, the free money of ${a(free)} is used up after ${lasts} days.`) +
+        (lasts >= until ? `it fits. ` + (byCard ? `This person pays everyday costs by card: the account does not go down now, the ${a(v * until)} is added to the card and has to be paid later. So ${a(free - v * until)} of the money in the account is really theirs. Say it exactly so; never say both that the money leaves the account and that it does not.` : `${a(free - v * until)} of the free money is still there on salary day.`) : `it does NOT fit, the free money of ${a(free)} is used up after ${lasts} days.`) +
         ` In a normal month it is ${a(v * MONTH)}; that leaves ${left - v * MONTH >= 0 ? `${a(left - v * MONTH)} that can really be saved` : `the month ${a(v * MONTH - left)} short`}.`);
     } else if (c?.kind === "income" && v > 0 && salary > 0) {
       freed += Math.max(0, v - salary);

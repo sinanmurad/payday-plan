@@ -93,7 +93,12 @@ Deno.serve(async (req) => {
 
   try {
     const r = await advise({ key, lang, question, raw, past, linked });
-    if (r.ok) return json(200, { answer: r.answer, actions: r.actions });
+    if (r.ok) {
+      // Eski uygulama yeni günlük gideri "ödeme ekle" olarak tanır.
+      const actions = b.v === 2 ? r.actions : r.actions.map((x: any) =>
+        x?.kind === "addLiving" ? { ...x, kind: "addBill" } : x);
+      return json(200, { answer: r.answer, actions });
+    }
     return json(r.status, { error: r.status === 429 ? "busy" : "model" });
   } catch (e) {
     console.error("advise", (e as Error).name);

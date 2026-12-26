@@ -61,6 +61,7 @@ class ServerEconomist implements EconomistService {
       if (proof == null) throw AskFailed('proof');
       return await _send(client, {
         'jws': proof,
+        'v': 2,
         'lang': lang,
         'question': question,
         'facts': facts,
