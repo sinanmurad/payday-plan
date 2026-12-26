@@ -212,3 +212,5 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Ekonomist poundlu planda "paycheck" demez (yalnızca sunucu)
 - [x] `asc.py listing`: yalnızca sürüm no, metin, görsel; incelemedeyken kendini durdurur
 - [ ] Apple 1.0.0'ı onaylayınca: smd'nin bulduğu hatalar → main → testflight dalı → smd testi → 1.0.0'ı geri çek → `asc.py listing` + `attach` → incelemeye gönder (en geç 11 Ocak 2027) → 18 Ocak yayın
+- [x] 1.0.1 TestFlight'a yüklendi (26 Aralık 22:30). M işlemcili Mac'ler dolu olduğundan Intel Mac kullanılıyor (macos-26-intel, ~15 dk)
+- [ ] Nisan 2027'den sonraki sürümler iOS 27 SDK ile derlenmeli (Apple uyarısı)
