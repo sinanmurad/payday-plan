@@ -183,3 +183,13 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] "her gün yemek 300" yazınca günlük gider önerilir (15 dil); "günde 700 ... maaşa" maaş sanılmaz
 - [x] Klavye açılınca son mesaj yazı kutusunun üstünde kalır
 - [ ] smd'nin telefonda denemesi
+
+## Sohbetten yönetim (26 Aralık 2026 15:22)
+- [x] "onaylıyorum / evet / vazgeç / geri al" telefonda işlenir, yapay zekaya gitmez (15 dil)
+- [x] Kayıt olmadan "yazıldı" denmez (sunucu denetimi + telefon)
+- [x] Sonuç planla aynı anda: yeni rakam ya da kart açıklaması, Geri al
+- [x] Sohbetten: günlük gider, harcama, hedef, birikim, borç formu, tutar değiştirme, silme, maaş, bakiye, limit
+- [x] Ana ekrandaki söz plan değişince yenilenir (günde en çok 4)
+- [x] Kartla ödenen günlük tutar hesaptan düşmüş gibi anlatılmaz
+- [x] Yan menü: yeni, arama, gün grupları, ad, sil; mesajı ve sohbeti kopyala / paylaş
+- [ ] Ülkeye göre fiyat: rakam onayı bekliyor
