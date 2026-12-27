@@ -403,7 +403,7 @@ void main() {
           limit: 5000000, free: 3000000));
       await t.pumpAndSettle();
       final loc = await AppLocalizations.delegate.load(_locale(l));
-      final all = find.text(loc.seeAll);
+      final all = find.text(loc.seeAll).first;
       if (all.evaluate().isNotEmpty) {
         await t.ensureVisible(all);
         await t.pumpAndSettle();
@@ -654,6 +654,7 @@ void main() {
     expect(d().living, hasLength(costs));
     expect(d().spends.last.note, 'Kahve');
     expect(d().spends.last.amount, 15000);
+    expect(d().spends.last.cat, Cat.eatingOut); // addan anlaşıldı
     final id = d().spends.last.id;
 
     // Ana ekranda görünür; dokununca açılır, tutar düzelir.
@@ -691,9 +692,8 @@ void main() {
         id: 'kahve', name: 'Kahve', cat: Cat.eatingOut, amount: 15000,
         every: Every.day, pay: 'k1'));
     await t.pumpAndSettle();
-    await tap(find.descendant(
-        of: find.byType(SingleChildScrollView),
-        matching: find.text(l.seeAll)).last);
+    // Sırası: harcamalar, ödemeler, düzenli giderler.
+    await tap(find.text(l.seeAll).last);
     await tap(find.text('Kahve'));
     await tap(find.text(l.everyOnce));
     await tap(find.text(l.save));

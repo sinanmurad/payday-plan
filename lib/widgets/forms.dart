@@ -426,6 +426,20 @@ class _LivingSheetState extends State<LivingSheet> {
           ? widget.pay
           : widget.item!.pay;
 
+  /// Tür elle seçilmediyse yazılan addan anlaşılır: "kahve", "benzin".
+  late bool _catPicked = widget.item != null || widget.spend != null;
+  void _named(String name) => setState(() {
+        if (_catPicked) return;
+        final l = context.l10n;
+        final found = readSpend(
+          name,
+          money: Money('USD', context.lang),
+          learned: AppScope.read(context).store.data?.words ?? const {},
+          names: {for (final c in spendCats) c: catLabel(l, c)},
+        ).cat;
+        if (found != null) _cat = found;
+      });
+
   /// null: tek sefer.
   late Every? _every = widget.item?.every ??
       widget.every ??
@@ -513,12 +527,15 @@ class _LivingSheetState extends State<LivingSheet> {
           selected: _cat,
           label: (c) => catLabel(l, c),
           icon: catIcon,
-          onPick: (c) => setState(() => _cat = c),
+          onPick: (c) => setState(() {
+            _cat = c;
+            _catPicked = true;
+          }),
         ),
         NameField(
           controller: _name,
           hint: catLabel(l, _cat),
-          onChanged: (_) => setState(() {}),
+          onChanged: _named,
         ),
         FilledButton(onPressed: _save, child: Text(l.save)),
         if (widget.item != null || widget.spend != null)
