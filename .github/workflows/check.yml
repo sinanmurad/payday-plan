@@ -41,6 +41,8 @@ jobs:
           run "preflight" dart tool/preflight.dart --strict
           run "analyze" flutter analyze --no-fatal-infos
           run "test" flutter test --reporter expanded --no-color
+          # Uzun kayıtta kaybolmasın: ilk hatalar ve hatalı testlerin adları.
+          { grep -aE "\[E\]" out.txt | head -80; grep -aE -A45 "EXCEPTION CAUGHT" out.txt | head -260; } > report/first.txt
           run "store shots" flutter test --dart-define=STORE_SHOTS=true test/store_shots_test.dart
           cp -r build/store report/ 2>/dev/null
           cp pubspec.lock report/ 2>/dev/null
