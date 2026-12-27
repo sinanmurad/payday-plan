@@ -451,6 +451,9 @@ export function check(answer: string, facts: any, question: string, lang: string
   if (why && says(num(why.start)) && says(num(facts.safeToSpendUntilSalary)) && parts.some(says) && !parts.every(says)) {
     out.push({ text: "The calculation is incomplete, so it does not add up. Do not write the subtraction: set math true and name only the biggest line in words.", hard: true });
   }
+  if (!counted && !acts && new Set(shown.map((x) => x[0]).filter((n) => n > 31)).size > 4) {
+    out.push({ text: "Too many amounts for a tired person: keep only the 2 or 3 that decide it and make the sentences shorter and plainer.", hard: false });
+  }
   const sum = plain.replace(/[^\d.,'’+\-−–=\s]/g, " ").matchAll(/(\d[\d.,]*(?:\s*[+\-−–]\s*\d[\d.,]*)+)\s*=\s*(\d[\d.,]*)/g);
   for (const [, l, r] of sum) {
     let v = 0, sign = 1;
@@ -553,7 +556,7 @@ By kind of question:
 - Can I buy X / can I spend X: follow the ASKED finding. yes: say yes and what is left. tight: possible, but say how thin the daily amount gets and that it is easier after the salary date. no: no, and why. Never mention a safe-to-spend amount of 0. Without an ASKED finding, say which amount you need to know.
 - When there is a shortage, it comes first in any answer: say which payment is at risk, how much is missing and by when, then give the "Way out" finding as the step. A cut is only for the months after.
 - What if: use the results, say what changes in their life.
-- Why is my amount so low / how was it calculated / "this is wrong" / "???" after such an answer: set "math" true. The app then draws the exact calculation (WHY THIS AMOUNT) line by line under your answer, so never write a subtraction yourself. In two short sentences of the plainest words say which one or two lines take most of the money and why. When they say it is wrong or did not understand: no apology, no repeating; say that the calculation is below and ask which line does not fit their life, naming the likeliest (an everyday cost they pay by card or do not have every day). If an earlier answer of yours gave a sum that differs from WHY THIS AMOUNT, say in half a sentence that it was wrong. Otherwise "math" is false.
+- Why is my amount so low / how was it calculated / "this is wrong" / "???" after such an answer: set "math" true. The app then draws the exact calculation (WHY THIS AMOUNT) line by line under your answer, so never write a subtraction yourself. In two short sentences of the plainest words say which one or two lines take most of the money and why. When they say it is wrong or did not understand: no apology, no repeating; say that the calculation is below and ask which line does not fit their life, naming the likeliest and largest (an everyday cost they pay by card or do not have every day). If an earlier answer of yours gave a sum that differs from WHY THIS AMOUNT, say in half a sentence that it was wrong. Otherwise "math" is false.
 - A follow-up ("why?", "are you sure?", "how?", "and then?"): continue from the previous answer in simpler words, never the same sentences again. If it was wrong, correct it; do not give in when it was right.
 - They describe a worry or a plan without a clear question: find the money question inside it and answer that; ask one short question back only if one missing number decides everything.
 - How something works (minimum card payment, interest, instalments, asking for a lower bill, building a cushion): explain it in one or two plain sentences, then tie it to their own item. No invented rates, laws or bank rules.
@@ -613,7 +616,7 @@ Report only real errors:
 - the person named several things and the answer leaves one out (they asked about food, transport and smoking, food is missing);
 - a list of what is taken from the account that leaves out a line of WHY THIS AMOUNT while giving the result;
 - the question asked is not answered, or the advice cannot be followed.
-Do not report: correct arithmetic with the given numbers, amounts that differ from COULD SAVE NOW when the question is about later months, style, tone, missing details, rounding, codes such as [L1], or advice you would merely word differently.`;
+Do not report: a question back about which line does not fit, correct arithmetic with the given numbers, amounts that differ from COULD SAVE NOW when the question is about later months, style, tone, missing details, rounding, codes such as [L1], or advice you would merely word differently.`;
 
 export function read(content: unknown) {
   if (typeof content !== "string" || !content.trim()) return null;

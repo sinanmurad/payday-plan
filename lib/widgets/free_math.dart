@@ -94,6 +94,7 @@ class FreeMath extends StatelessWidget {
                     FreeKind.held when part!.key != null => () =>
                         Navigator.of(context).push(MaterialPageRoute<void>(
                             builder: (_) => FixScreen(target: part.key!))),
+                    FreeKind.living => () => _costs(context),
                     _ => null,
                   },
           ),
@@ -101,6 +102,42 @@ class FreeMath extends StatelessWidget {
     );
   }
 }
+
+/// Hesaptan sayılan günlük giderler; yanlış olan burada düzelir.
+Future<void> _costs(BuildContext context) => showFormSheet<void>(
+      context,
+      Builder(
+        builder: (context) {
+          final l = context.l10n;
+          final m = context.planMoney;
+          final d = AppScope.of(context).store.data!;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              Heading(l.regularCosts, size: 24),
+              Panel(
+                children: [
+                  for (final (i, x) in d.living.indexed)
+                    LookRow(
+                      first: i == 0,
+                      look: catLook(x.cat),
+                      title: livingName(l, x),
+                      below: [
+                        everyLabel(l, x.every),
+                        if (x.pay case final String p)
+                          payLabel(l, d.cards, d.onCard(p) ? p : Living.cash),
+                      ].join(' · '),
+                      amount: m.format(x.amount),
+                      onTap: () => editLiving(context, x),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
 
 /// Ana ekrandaki rakama dokununca: nasıl çıktığı.
 Future<void> showFreeMath(BuildContext context) => showFormSheet<void>(

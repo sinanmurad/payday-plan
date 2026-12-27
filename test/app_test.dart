@@ -1184,6 +1184,12 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(FreeMath), findsOneWidget);
       await _shot(t, '${lang}_80_nasil_hesaplandi');
+      await t.tap(find.textContaining(l.essentialsRow).last);
+      await t.pumpAndSettle();
+      expect(find.text(l.regularCosts), findsWidgets);
+      await _shot(t, '${lang}_82_giderler');
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
       t.state<NavigatorState>(find.byType(Navigator).first).pop();
       await t.pumpAndSettle();
 
@@ -1198,7 +1204,7 @@ void main() {
       await t.testTextInput.receiveAction(TextInputAction.send);
       await t.pumpAndSettle();
       expect(app.economist.asked.last.$2['whyFree'], isNotNull);
-      expect(find.text(l.essentialsRow), findsOneWidget);
+      expect(find.textContaining(l.essentialsRow), findsOneWidget);
       expect(find.text(l.safeRow), findsOneWidget);
       await _shot(t, '${lang}_81_sohbette_hesap');
       // Sohbet kapanıp açılınca hesap yerinde durur.
