@@ -615,8 +615,12 @@ class _Costs extends StatelessWidget {
                 first: first,
                 look: catLook(x.cat),
                 title: livingName(l, x),
-                below: '${everyLabel(l, x.every)} · '
-                    '${payLabel(l, data.cards, data.onCard(x.pay) ? x.pay! : Living.cash)}',
+                // Neyle ödendiği henüz sorulmadıysa tahmin yazılmaz.
+                below: [
+                  everyLabel(l, x.every),
+                  if (x.pay case final String p)
+                    payLabel(l, data.cards, data.onCard(p) ? p : Living.cash),
+                ].join(' · '),
                 amount: m.format(x.amount),
                 onTap: () => editLiving(context, x),
               ),

@@ -226,3 +226,10 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 ## Analiz satırları (27 Aralık 2026 00:40, smd buldu)
 - [x] Günlük gider satırı açılınca hangi gider, ne sıklıkta, ne kadar yazar; bakiye kontrolünde bulunan da görünür
 - [x] Test: her satırın içi toplam tutarı eksiksiz açıklar
+
+## Tek seferlik harcama (27 Aralık 2026 08:07, smd: "her gün kahve içmiyorum", düzeltmeyi 1 saat aradı)
+- [x] "Gider ekle" formunda "Tek sefer" baştan seçili; yanlış yazılan günlük gider tek sefere çevrilir
+- [x] Tür addan anlaşılır ("Kahve" → Dışarıda yemek, kahve)
+- [x] Ana ekranda "Son harcamaların" ve "Düzenli giderlerin": dokununca değişir, silinir
+- [x] Analiz'deki satırlar da dokununca aynı formu açar
+- [x] 15 dil; baştan sona test

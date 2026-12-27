@@ -1019,6 +1019,8 @@ void main() {
     _size(tester, const Size(390, 1400));
     final app = await _smd(tester, 'en');
     expect(find.text('How do you pay for everyday costs?'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Credit card'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Credit card'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Credit card').last);
@@ -1061,7 +1063,7 @@ void main() {
     _size(tester, const Size(390, 2400));
     final app = await _smd(tester, 'en', pay: 'k1');
     final account = app.store.plan!.accountNow;
-    await tester.tap(find.text('See all'));
+    await tester.tap(find.text('See all').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Telefon'));
     await tester.pumpAndSettle();
@@ -1439,7 +1441,7 @@ void main() {
         statementDue: c.statementDue, due: c.due, asOf: c.asOf, //
         limit: 5000000, free: 10000));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('See all'));
+    await tester.tap(find.text('See all').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Telefon'));
     await tester.pumpAndSettle();
