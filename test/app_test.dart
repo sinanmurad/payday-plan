@@ -12,6 +12,7 @@ import 'package:payday_plan/app_scope.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/money.dart';
 import 'package:payday_plan/engine/cards.dart';
+import 'package:payday_plan/engine/chats.dart';
 import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/l10n/app_localizations.dart';
@@ -34,6 +35,7 @@ import 'package:payday_plan/screens/chats_screen.dart';
 import 'package:payday_plan/widgets/command_rows.dart';
 import 'package:payday_plan/widgets/economist_card.dart';
 import 'package:payday_plan/widgets/forms.dart';
+import 'package:payday_plan/widgets/free_math.dart';
 import 'package:payday_plan/widgets/spend_sheet.dart';
 import 'package:payday_plan/services/backup_files.dart';
 import 'package:payday_plan/services/economist_service.dart';
@@ -1167,6 +1169,41 @@ void main() {
       expect(d.bills, hasLength(bills));
       expect(d.living, hasLength(living + 1));
       expect((d.living.last.name, d.living.last.every), ('Yemek', Every.day));
+    });
+  }
+
+  for (final lang in ['tr', 'de', 'ar']) {
+    testWidgets('rakamın hesabı: sohbette kart, ana ekranda dokununca ($lang)',
+        (t) async {
+      _size(t, const Size(390, 844));
+      final app = await _smd(t, lang, pay: '');
+      final l = await AppLocalizations.delegate.load(_locale(lang));
+      final parts = app.store.plan!.freeParts;
+      expect(parts, isNotEmpty);
+      await t.tap(find.byKey(const ValueKey('number')));
+      await t.pumpAndSettle();
+      expect(find.byType(FreeMath), findsOneWidget);
+      await _shot(t, '${lang}_80_nasil_hesaplandi');
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+
+      app.economist.answer = const Answer(
+          'Paranın çoğu günlük giderlere gidiyor. Hangi satır yanlış?',
+          <Object?>[],
+          true);
+      await app.store.setEconomist(true);
+      await t.pumpAndSettle();
+      await _open(t, const AskScreen());
+      await t.enterText(find.byType(TextField), '???');
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      await t.pumpAndSettle();
+      expect(app.economist.asked.last.$2['whyFree'], isNotNull);
+      expect(find.text(l.essentialsRow), findsOneWidget);
+      expect(find.text(l.safeRow), findsOneWidget);
+      await _shot(t, '${lang}_81_sohbette_hesap');
+      // Sohbet kapanıp açılınca hesap yerinde durur.
+      final saved = ChatTurn.parse(app.store.chats.last.turns.last.toJson())!;
+      expect(saved.math, hasLength(parts.length + 3));
     });
   }
 

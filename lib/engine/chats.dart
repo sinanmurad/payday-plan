@@ -12,7 +12,11 @@ class ChatTurn {
     this.refs = const {},
     this.commands = const [],
     this.done = false,
+    this.math = const [],
   });
+
+  /// Uygulamanın hesabı: ad, alt satır, tutar. Yazıldığı günkü haliyle kalır.
+  final List<(String, String, String)> math;
 
   /// Onay bekleyen değişiklikler; sohbet kapanıp açılınca da durur.
   final List<Command> commands;
@@ -27,6 +31,7 @@ class ChatTurn {
         refs: refs,
         commands: left,
         done: done,
+        math: math,
       );
 
   final String question;
@@ -57,6 +62,10 @@ class ChatTurn {
         if (commands.isNotEmpty)
           'commands': [for (final c in commands) c.toJson()],
         if (done) 'done': true,
+        if (math.isNotEmpty)
+          'math': [
+            for (final (a, b, c) in math) [a, b, c],
+          ],
       };
 
   static ChatTurn? parse(Object? j) {
@@ -82,6 +91,12 @@ class ChatTurn {
           for (final c in all) ?Command.parse(c),
       ],
       done: j['done'] == true,
+      math: [
+        if (j['math'] case final List<Object?> all)
+          for (final x in all)
+            if (x case [final String a, final String b, final String c])
+              (a, b, c),
+      ],
     );
   }
 }

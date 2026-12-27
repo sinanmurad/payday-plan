@@ -317,6 +317,7 @@ Brief briefOf(
       if (_mentions(folded, foldText(e.value.name))) e.key,
   ];
 
+  final parts = plan.freeParts;
   return Brief({
     'today': '$today',
     'currency': money.currency,
@@ -332,6 +333,35 @@ Brief briefOf(
     'safeToSpendUntilSalary': n(plan.safeToSpend ~/ unit * unit),
     'safeToSpendToday':
         n((todayLeft(plan, f.spends).clamp(0, Money.maxAmount)) ~/ unit * unit),
+    if (parts.isNotEmpty)
+      'whyFree': {
+        'start': n(plan.accountNow),
+        'minus': [
+          for (final p in parts)
+            {
+              'amount': n(-p.amount),
+              ...switch (p.kind) {
+                FreeKind.living => {
+                    'what': 'everyday costs paid from the account',
+                    'days': plan.daysLeft,
+                  },
+                FreeKind.bill => {
+                    'id': codes[p.due!.bill.id],
+                    'date': '${p.due!.date}',
+                  },
+                FreeKind.held => {
+                    'what': 'kept for payments of a coming salary that the '
+                        'salary alone does not cover',
+                    if (p.key != null) 'salaryOf': '${p.key}',
+                  },
+                FreeKind.reserved => {'what': 'savings in the same account'},
+                FreeKind.extra => {'what': 'other income added'},
+                FreeKind.notYet => {'what': 'income that has not arrived yet'},
+              },
+            },
+        ],
+        'leaves': n(plan.safeToSpend),
+      },
     if (gap != null)
       'shortage': {'amount': n(gap.openGap), 'before': '${gap.end}'},
     'typicalMonth': {

@@ -39,7 +39,7 @@ async function lab(b: any) {
   for (const c of b.cases) {
     const from = Date.now();
     const r = await advise({ key: Deno.env.get("GROQ_API_KEY")!, lang: c.lang ?? "tr", question: c.q, raw: { ...b.raw, ...c.raw }, past: c.past ?? [], linked: c.linked });
-    out.push([c.q, r.ok ? r.answer : r.status, r.ok ? r.actions : [], Date.now() - from, r.trace]);
+    out.push([c.q, r.ok ? r.answer : r.status, r.ok ? [r.math, ...r.actions] : [], Date.now() - from, r.trace]);
     if (Date.now() > end) break;
   }
   return json(200, out);
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
       // Eski uygulama yeni günlük gideri "ödeme ekle" olarak tanır.
       const actions = b.v === 2 ? r.actions : r.actions.map((x: any) =>
         x?.kind === "addLiving" ? { ...x, kind: "addBill" } : x);
-      return json(200, { answer: r.answer, actions });
+      return json(200, { answer: r.answer, actions, math: r.math });
     }
     return json(r.status, { error: r.status === 429 ? "busy" : "model" });
   } catch (e) {

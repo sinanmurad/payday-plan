@@ -37,9 +37,10 @@ const nullable = (type: string) => ({ type: [type, "null"] });
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["answer", "actions"],
+  required: ["answer", "math", "actions"],
   properties: {
     answer: { type: "string" },
+    math: { type: "boolean" },
     actions: {
       type: "array",
       items: {
@@ -175,6 +176,13 @@ export function enrich(raw: any, lang: string, question = "") {
     out.push(`URGENT: before ${say(f.shortage.before)} the plan is short by ${money(num(f.shortage.amount))}.`);
   } else {
     out.push("Every planned payment is covered. No payment is at risk.");
+  }
+  const why = f.whyFree;
+  if (why) {
+    // Tek doğru döküm; toplamı telefonda tutturulmuştur.
+    const parts = list(why.minus).map((x) =>
+      `${x.amount < 0 ? "+" : "-"} ${money(Math.abs(num(x.amount)))} ${x.id ? `[${x.id}] on ${say(x.date)}` : x.what}${x.days ? ` for ${x.days} days` : ""}${x.salaryOf ? ` (the salary of ${say(x.salaryOf)})` : ""}`);
+    out.push(`WHY THIS AMOUNT, complete and exact: ${money(num(why.start))} in the account ${parts.join(" ")} = ${money(num(why.leaves))} free until the salary. Nothing else is taken from it: a payment after the salary that is not in this line does not reduce it.`);
   }
   const risk = f.nextPayments.find((p: any) => !p.moneyIsReady);
   if (f.shortage && risk) {
@@ -434,6 +442,24 @@ export function check(answer: string, facts: any, question: string, lang: string
     if (rs.some((n) => keys.some((a) => keys.some((b) => near(a + b, n) || near(Math.abs(a - b), n))))) continue;
     out.push({ text: `The number ${t.trim()} is not in FACTS; use only numbers from FACTS.`, hard: true });
   }
+  // "32.610 − 15.330 − 7.500 = 2.070": yazılan her işlem tutmalı, eksik kalem
+  // varken sonuç verilmemeli.
+  const shown = (plain.match(DIGITS) ?? []).map(readings);
+  const says = (n: number) => shown.some((rs) => rs.some((x) => near(x, n)));
+  const why = facts.whyFree;
+  const parts = list(why?.minus).map((x) => Math.abs(num(x.amount)));
+  if (why && says(num(why.start)) && says(num(facts.safeToSpendUntilSalary)) && parts.some(says) && !parts.every(says)) {
+    out.push({ text: "The calculation is incomplete, so it does not add up. Do not write the subtraction: set math true and name only the biggest line in words.", hard: true });
+  }
+  const sum = plain.replace(/[^\d.,'’+\-−–=\s]/g, " ").matchAll(/(\d[\d.,]*(?:\s*[+\-−–]\s*\d[\d.,]*)+)\s*=\s*(\d[\d.,]*)/g);
+  for (const [, l, r] of sum) {
+    let v = 0, sign = 1;
+    for (const t of l.match(/\d[\d.,]*|[+\-−–]/g) ?? []) {
+      if (/\d/.test(t)) v += sign * readings(t)[0];
+      else sign = t === "+" ? 1 : -1;
+    }
+    if (!readings(r).some((x) => near(x, v))) out.push({ text: `"${l.trim()} = ${r}" is false arithmetic.`, hard: true });
+  }
   const buying = counted || facts.check && facts.check.verdict !== "yes";
   if (ready && !buying && !question.match(/\d/) &&
     /ödeyemez|ödeyemi|karşılayamaz|yetmiyor|yetmez|yeterli değil|can.?t (pay|afford)|cannot (pay|afford)|not enough|nicht bezahlen|reicht nicht|no puedes pagar/i.test(answer)) {
@@ -527,7 +553,8 @@ By kind of question:
 - Can I buy X / can I spend X: follow the ASKED finding. yes: say yes and what is left. tight: possible, but say how thin the daily amount gets and that it is easier after the salary date. no: no, and why. Never mention a safe-to-spend amount of 0. Without an ASKED finding, say which amount you need to know.
 - When there is a shortage, it comes first in any answer: say which payment is at risk, how much is missing and by when, then give the "Way out" finding as the step. A cut is only for the months after.
 - What if: use the results, say what changes in their life.
-- A follow-up ("why?", "are you sure?", "how?", "and then?"): continue from the previous answer. Explain the calculation step by step with their numbers. If the previous answer was wrong, say so and correct it; do not simply repeat it, and do not give in when it was right.
+- Why is my amount so low / how was it calculated / "this is wrong" / "???" after such an answer: set "math" true. The app then draws the exact calculation (WHY THIS AMOUNT) line by line under your answer, so never write a subtraction yourself. In two short sentences of the plainest words say which one or two lines take most of the money and why. When they say it is wrong or did not understand: no apology, no repeating; say that the calculation is below and ask which line does not fit their life, naming the likeliest (an everyday cost they pay by card or do not have every day). If an earlier answer of yours gave a sum that differs from WHY THIS AMOUNT, say in half a sentence that it was wrong. Otherwise "math" is false.
+- A follow-up ("why?", "are you sure?", "how?", "and then?"): continue from the previous answer in simpler words, never the same sentences again. If it was wrong, correct it; do not give in when it was right.
 - They describe a worry or a plan without a clear question: find the money question inside it and answer that; ask one short question back only if one missing number decides everything.
 - How something works (minimum card payment, interest, instalments, asking for a lower bill, building a cushion): explain it in one or two plain sentences, then tie it to their own item. No invented rates, laws or bank rules.
 - Something FACTS does not contain: say plainly what is missing and ask for the amount; when they write it here, you can add it.
@@ -556,7 +583,7 @@ If they say a listed everyday cost was a one-time thing ("kahveyi her gün içmi
 pay, for spend, addLiving, and change of an everyday cost or an S code: "cash" when they say cash or bank card, the card code when they name a credit card, otherwise null. Speak of cash or a card only when pay says so.
 When the person asks for a change, always return the action with exactly what they said. They know their own records better than FACTS: never refuse, argue or ask back because a number looks odd; they still confirm it with a tap.
 
-Reply with one JSON object and nothing else: {"answer": string, "actions": array}. Each action is {"kind": one of ${KINDS.join(", ")}, "item": string or null, "amount": number or null, "day": integer or null, "name": string or null, "every": "day", "week", "month" or null, "pay": "cash", a card code or null}.`;
+Reply with one JSON object and nothing else: {"answer": string, "math": boolean, "actions": array}. Each action is {"kind": one of ${KINDS.join(", ")}, "item": string or null, "amount": number or null, "day": integer or null, "name": string or null, "every": "day", "week", "month" or null, "pay": "cash", a card code or null}.`;
 
 const PLAN_PROMPT =
   `You decide which calculations an app must run before a household economist answers a question in any language. You never answer the question. Return {"calc": [...]}, up to 4, or an empty list.
@@ -584,12 +611,14 @@ Report only real errors:
 - money for unlisted spending is called saved or left over by itself. (Putting a part of it aside on purpose is right, as long as nothing says that this happens by itself.);
 - money of a cost paid by card is said to be in the account or in hand without saying that it has to be put aside;
 - the person named several things and the answer leaves one out (they asked about food, transport and smoking, food is missing);
+- a list of what is taken from the account that leaves out a line of WHY THIS AMOUNT while giving the result;
 - the question asked is not answered, or the advice cannot be followed.
 Do not report: correct arithmetic with the given numbers, amounts that differ from COULD SAVE NOW when the question is about later months, style, tone, missing details, rounding, codes such as [L1], or advice you would merely word differently.`;
 
 export function read(content: unknown) {
   if (typeof content !== "string" || !content.trim()) return null;
   let answer = content.trim();
+  let math = false;
   let actions: unknown[] = [];
   const from = content.indexOf("{"), to = content.lastIndexOf("}");
   if (from >= 0) {
@@ -597,6 +626,7 @@ export function read(content: unknown) {
       const out = JSON.parse(content.slice(from, to + 1));
       if (typeof out.answer !== "string") return null;
       answer = out.answer.trim();
+      math = out.math === true;
       // Eski sürüm telefon `pay` bilmez; kartı `item` alanından okur.
       if (Array.isArray(out.actions)) actions = out.actions.slice(0, 4).map((a: any) =>
         /^(spend|addLiving)$/.test(a?.kind) && !a.item && /C\d+/.test(a.pay ?? "") ? { ...a, item: a.pay } : a);
@@ -604,12 +634,12 @@ export function read(content: unknown) {
       return null;
     }
   }
-  return answer ? { answer: answer.slice(0, 900), actions } : null;
+  return answer ? { answer: answer.slice(0, 900), actions, math } : null;
 }
 
 export type Said = { role: "user" | "assistant"; content: string };
 export type Result =
-  | { ok: true; answer: string; actions: unknown[]; trace: any }
+  | { ok: true; answer: string; actions: unknown[]; math: boolean; trace: any }
   | { ok: false; status: 429 | 502; trace: any };
 
 const GROQ = "https://api.groq.com/openai/v1/chat/completions";
@@ -695,7 +725,7 @@ export async function advise(o: {
   let model = 0;
   let extra: any[] = [];
   /** Rakamı doğru ama kusuru olan son cevap. */
-  let spare: { answer: string; actions: unknown[] } | null = null;
+  let spare: { answer: string; actions: unknown[]; math: boolean } | null = null;
   while (trace.calls < 4 && end - Date.now() > 3000) {
     trace.calls++;
     let r: Response;

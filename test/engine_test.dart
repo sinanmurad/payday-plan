@@ -258,6 +258,36 @@ void main() {
       expect(plan.perDay * plan.daysLeft,
           lessThanOrEqualTo(plan.safeToSpend));
 
+      // Ekranda ve ekonomiste giden hesap kuruşu kuruşuna tutar.
+      for (final (day, extra) in [(today, false), (today, true)]) {
+        final i = input(keys);
+        final p = extra
+            ? Plan.build(
+                PlanInput(
+                  balance: i.balance + 30000,
+                  asOf: i.asOf,
+                  paycheck: i.paycheck,
+                  pay: i.pay,
+                  nextPay: i.nextPay,
+                  essentialsPerWeek: i.essentialsPerWeek,
+                  bills: i.bills,
+                  accepted: i.accepted,
+                  reserved: n * 7 % 20000,
+                  incomes: [
+                    bill('x', 5000 + n, today.addDays(1 + n % 9),
+                        Repeat.monthly),
+                  ],
+                ),
+                day)
+            : plan;
+        if (p.current.openGap > 0) continue;
+        expect(
+          p.freeParts.fold(p.accountNow, (sum, x) => sum + x.amount),
+          p.safeToSpend,
+          reason: 'hesap n=$n $extra',
+        );
+      }
+
       // Önizlemede gösterilen ile kabul edilince olan birebir aynı.
       for (final p in base.openGaps.where((p) => p.index > 0).take(2)) {
         final fix = base.fixFor(p);

@@ -17,6 +17,7 @@ import '../widgets/card_forms.dart';
 import '../widgets/common.dart';
 import '../widgets/economist_card.dart';
 import '../widgets/forms.dart';
+import '../widgets/free_math.dart';
 import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
 import 'buy_screen.dart';
@@ -267,6 +268,7 @@ class HomeScreen extends StatelessWidget {
                 label: short ? l.shortRow : l.todayLabel,
                 number: big,
                 note: note?.tidy,
+                onNumber: short ? null : () => showFreeMath(context),
                 top: Row(
                   children: [
                     Expanded(

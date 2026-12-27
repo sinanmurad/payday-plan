@@ -233,3 +233,10 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Ana ekranda "Son harcamaların" ve "Düzenli giderlerin": dokununca değişir, silinir
 - [x] Analiz'deki satırlar da dokununca aynı formu açar
 - [x] 15 dil; baştan sona test
+
+## Yapay zekanın yanlış hesabı (28 Aralık 2026 01:05, smd: "3 dk'da nefret ettirdi")
+- [x] Kök neden: "güvenle harca"nın dökümü yapay zekaya gitmiyordu; eksik kalemle toplam uyduruyordu
+- [x] Döküm telefonda hesaplanır (`Plan.freeParts`); 3000 rastgele planda kuruşu kuruşuna tutar (test)
+- [x] Sohbette ve ana ekrandaki büyük rakama dokununca aynı hesap satır satır görünür; yapay zeka toplama yapmaz
+- [x] Sunucu tutmayan ya da eksik kalemli hesabı kullanıcıya göndermez (sunucu 30)
+- [x] "yanlış", "???" denince özür ve tekrar yok: hesap gösterilir, hangi satırın yanlış olduğu sorulur

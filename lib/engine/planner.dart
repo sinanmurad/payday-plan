@@ -352,6 +352,19 @@ class Fix {
   int get stillShort => target.openGap - total;
 }
 
+/// "Güvenle harca"nın bir satırı; eksi, paradan düşen demektir.
+enum FreeKind { bill, living, reserved, extra, notYet, held }
+
+class FreePart {
+  const FreePart(this.kind, this.amount, {this.due, this.key});
+  final FreeKind kind;
+  final int amount;
+  final DueBill? due;
+
+  /// Ayrılan para hangi maaşın ödemeleri için.
+  final Day? key;
+}
+
 class Plan {
   Plan._(this.input, this.today, this.periods, this.passedBills);
 
@@ -374,6 +387,36 @@ class Plan {
   }
 
   int get safeToSpend => current.free;
+
+  /// [accountNow] ile başlayıp [safeToSpend]'e varan hesap: toplamı her zaman
+  /// tutar (açık varken "güvenle harca" yoktur, liste de boştur).
+  List<FreePart> get freeParts {
+    final now = current;
+    if (now.openGap > 0) return const [];
+    var held = now.held;
+    return [
+      if (now.essentials > 0) FreePart(FreeKind.living, -now.essentials),
+      for (final b in upcomingBills)
+        FreePart(FreeKind.bill, -b.bill.amount, due: b),
+      for (final e in acceptedSteps.entries)
+        for (final s in e.value)
+          if (s.from == now && s.amount > 0)
+            FreePart(FreeKind.held, -_take(s.amount, held, (x) => held -= x),
+                key: e.key),
+      if (held > 0) FreePart(FreeKind.held, -held),
+      if (input.reserved > 0) FreePart(FreeKind.reserved, -input.reserved),
+      for (final x in now.extras)
+        FreePart(FreeKind.extra, x.bill.amount, due: x),
+      if (now.left > now.free)
+        FreePart(FreeKind.notYet, now.free - now.left),
+    ];
+  }
+
+  static int _take(int want, int have, void Function(int) taken) {
+    final x = want < have ? want : have;
+    taken(x);
+    return x;
+  }
   int get perDay => safeToSpend ~/ daysLeft;
 
   List<DueBill> get upcomingBills =>

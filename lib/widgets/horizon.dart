@@ -34,7 +34,11 @@ class Horizon extends StatefulWidget {
     required this.number,
     required this.top,
     this.note,
+    this.onNumber,
   });
+
+  /// Rakama dokununca: nasıl hesaplandığı.
+  final VoidCallback? onNumber;
 
   final Plan plan;
 
@@ -172,7 +176,11 @@ class _HorizonState extends State<Horizon> {
                           spacing: 12,
                           children: [
                             Expanded(
-                              child: SizedBox(
+                              child: GestureDetector(
+                                key: const ValueKey('number'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: widget.onNumber,
+                                child: SizedBox(
                                 height: 84,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -192,6 +200,7 @@ class _HorizonState extends State<Horizon> {
                                           offset: Offset(0, 2)),
                                     ]),
                                   ),
+                                ),
                                 ),
                               ),
                             ),

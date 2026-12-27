@@ -16,9 +16,12 @@ class Said {
 }
 
 class Answer {
-  const Answer(this.text, [this.actions]);
+  const Answer(this.text, [this.actions, this.math = false]);
   final String text;
   final Object? actions;
+
+  /// Cevabın altında uygulamanın kendi hesabı gösterilsin.
+  final bool math;
 }
 
 /// Soru hakkı doldu: günlük ya da aylık.
@@ -105,6 +108,7 @@ class ServerEconomist implements EconomistService {
         (json['answer'] as String).trim().isEmpty) {
       throw AskFailed(response.statusCode);
     }
-    return Answer(json['answer'] as String, json['actions']);
+    return Answer(
+        json['answer'] as String, json['actions'], json['math'] == true);
   }
 }

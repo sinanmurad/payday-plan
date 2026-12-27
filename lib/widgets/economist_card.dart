@@ -17,7 +17,11 @@ import 'labels.dart';
 
 /// Ekonomistin cevabı: [raw] kodlu hali (sonraki soruya bağlam), [text] adlı.
 class Told {
-  const Told(this.raw, this.text, this.commands, this.refs);
+  const Told(this.raw, this.text, this.commands, this.refs,
+      {this.math = false});
+
+  /// Altına uygulamanın kendi hesabı çizilsin.
+  final bool math;
   final String raw;
   final String text;
   final List<Command> commands;
@@ -86,6 +90,7 @@ Future<Told> askEconomist({
     text,
     commands,
     {for (final e in brief.items.entries) e.key: e.value.id},
+    math: a.math,
   );
 }
 

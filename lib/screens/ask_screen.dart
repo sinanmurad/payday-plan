@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/command_rows.dart';
 import '../widgets/common.dart';
 import '../widgets/economist_card.dart';
+import '../widgets/free_math.dart';
 import 'chats_screen.dart';
 
 /// Ekonomistine sor: önce açık izin, sonra tek satır. Rakamlar telefonda
@@ -338,6 +339,10 @@ class _AskScreenState extends State<AskScreen> {
             text: told.text,
             refs: told.refs,
             commands: told.commands,
+            math: [
+              if (told.math && mounted)
+                for (final (a, b, c, _) in freeLines(context)) (a, b, c),
+            ],
           ),
           store);
       // Yeni öneri eskisinin yerine geçer; aynı iş iki kez onaylanmasın.
@@ -597,6 +602,23 @@ class _AskScreenState extends State<AskScreen> {
             ),
           ),
         ),
+        // Hesap yapay zekadan değil, uygulamadan: toplamı her zaman tutar.
+        if (t.saved?.math case final List<(String, String, String)> math
+            when math.isNotEmpty)
+          Panel(
+            children: [
+              for (final (i, (label, below, amount)) in math.indexed)
+                AmountRow(
+                  first: i == 0,
+                  label: label,
+                  below: below.isEmpty ? null : below,
+                  amount: amount,
+                  total: i > 0 && label == l.safeRow,
+                  actionIcon: Icons.chevron_right_rounded,
+                  onTap: () => showFreeMath(context),
+                ),
+            ],
+          ),
         if (t.commands.isNotEmpty) ...[
           Panel(
             children: [
