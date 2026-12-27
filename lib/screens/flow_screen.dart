@@ -14,6 +14,7 @@ import '../l10n/app_localizations.dart';
 import '../services/plan_store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/forms.dart';
 import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
 import 'analysis_screen.dart';
@@ -282,7 +283,6 @@ class _FlowScreenState extends State<FlowScreen> {
                     final key = x.cat ?? x.kind;
                     _open = _open == key ? null : key;
                   }),
-                  onRemove: _remove,
                 ),
             ],
           ),
@@ -325,16 +325,6 @@ class _FlowScreenState extends State<FlowScreen> {
           ),
       ],
     );
-  }
-
-  Future<void> _remove(Spend s) async {
-    final l = context.l10n;
-    final store = AppScope.read(context).store;
-    final before = store.data!;
-    await store.removeSpend(s);
-    if (!mounted) return;
-    showNote(context, l.removedNote,
-        action: l.undo, onAction: () => store.restore(before));
   }
 
   static const _muted =
@@ -559,7 +549,6 @@ class _Row extends StatelessWidget {
     required this.most,
     required this.open,
     required this.onTap,
-    required this.onRemove,
   });
 
   final FlowItem item;
@@ -569,7 +558,6 @@ class _Row extends StatelessWidget {
   final double most;
   final bool open;
   final VoidCallback onTap;
-  final ValueChanged<Spend> onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -656,14 +644,16 @@ class _Row extends StatelessWidget {
                   ? dates.short(x.day)
                   : context.pair(x.name!, dates.short(x.day)),
               amount: m.format(x.amount),
-              actionIcon: Icons.delete_outline_rounded,
-              onTap: x.spend == null ? null : () => onRemove(x.spend!),
+              onTap: x.spend == null || x.spend!.bill != null
+                  ? null
+                  : () => editSpend(context, x.spend!),
             ),
           if (item.found >= m.unit)
             AmountRow(label: l.catAuto, amount: _whole(m, item.found)),
           for (final (x, amount) in item.plans)
             AmountRow(
               label: livingName(l, x),
+              onTap: () => editLiving(context, x),
               below: '${switch (x.every) {
                 Every.day => l.repeatDaily,
                 Every.week => l.repeatWeekly,

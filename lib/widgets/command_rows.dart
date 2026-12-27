@@ -125,10 +125,18 @@ Future<void> addLiving(BuildContext context,
       name: name,
       amount: amount,
       every: every ?? (name == null ? null : Every.day),
+      once: true,
     ),
   );
   final saved = result?.value;
   if (saved == null) return;
+  if (result is Once) {
+    if (instead != null) await store.removeBill(instead.id);
+    if (context.mounted) {
+      await recordSpend(context, saved, before: before, quiet: quiet);
+    }
+    return;
+  }
   await store.saveLiving(saved);
   if (instead != null) await store.removeBill(instead.id);
   if (!quiet && context.mounted) _done(context, before);
@@ -430,18 +438,19 @@ Future<void> runCommand(BuildContext context, Command c,
       return payBill(context, _due(store, id!)!, amount: c.amount);
     case CommandKind.change when c.item!.kind == ItemKind.spend:
       final s = _spentOf(before, c)!;
-      final pay = c.pay ?? s.card ?? Living.cash;
-      final amount = c.amount ?? s.amount;
-      await store.removeSpend(s);
-      final now = store.data!;
-      if (limitShort(store.cardsLeft[pay], amount) && context.mounted) {
-        await fixLimit(context, now.cards.firstWhere((x) => x.id == pay));
-        if (limitShort(store.cardsLeft[pay], amount)) {
-          // Limit yetmedi: harcama eski haliyle kalır.
-          return store.restore(before);
-        }
-      }
-      await _spendOn(store, now, amount, s.cat, pay, s.note);
+      await recordSpend(
+        context,
+        Living(
+          id: '',
+          name: s.note ?? '',
+          cat: s.cat,
+          amount: c.amount ?? s.amount,
+          every: Every.day,
+          pay: c.pay ?? s.card ?? Living.cash,
+        ),
+        old: s,
+        quiet: true,
+      );
     case CommandKind.change:
       await _change(store, c);
     case CommandKind.open:

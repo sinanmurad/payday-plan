@@ -451,5 +451,10 @@
   "ecoByCard": "Het wordt met de kaart betaald, dus je bedrag van vandaag blijft gelijk; het komt bij je kaartbetaling.",
   "benefit6Body": "Schrijf het en je plan verandert. Vraag het en je krijgt antwoord.",
   "aiLimits": "Voor AI-vragen geldt een limiet per dag en per maand.",
-  "ecoLimitMonth": "Je vragen voor deze maand zijn op. Je plan blijft werken en er komen dag voor dag weer vragen vrij."
+  "ecoLimitMonth": "Je vragen voor deze maand zijn op. Je plan blijft werken en er komen dag voor dag weer vragen vrij.",
+  "everyOnce": "Eenmalig",
+  "onceHint": "Telt alleen als uitgave van vandaag. Het herhaalt zich niet.",
+  "recentSpends": "Je laatste uitgaven",
+  "regularCosts": "Je vaste uitgaven",
+  "tapToEdit": "Tik erop om het te wijzigen of te verwijderen."
 }

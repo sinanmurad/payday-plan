@@ -451,5 +451,10 @@
   "ecoByCard": "Es wird mit Karte bezahlt, deshalb bleibt deine heutige Zahl gleich; der Betrag kommt zu deiner Kartenzahlung dazu.",
   "benefit6Body": "Schreib es, und dein Plan ändert sich. Frag, und du bekommst eine Antwort.",
   "aiLimits": "Für KI-Fragen gibt es ein Tages- und ein Monatslimit.",
-  "ecoLimitMonth": "Deine Fragen für diesen Monat sind aufgebraucht. Dein Plan läuft weiter, und Tag für Tag werden wieder Fragen frei."
+  "ecoLimitMonth": "Deine Fragen für diesen Monat sind aufgebraucht. Dein Plan läuft weiter, und Tag für Tag werden wieder Fragen frei.",
+  "everyOnce": "Einmalig",
+  "onceHint": "Zählt nur als heutige Ausgabe und wiederholt sich nicht.",
+  "recentSpends": "Deine letzten Ausgaben",
+  "regularCosts": "Deine regelmäßigen Kosten",
+  "tapToEdit": "Tippe darauf, um es zu ändern oder zu löschen."
 }

@@ -34,6 +34,7 @@ import 'package:payday_plan/screens/chats_screen.dart';
 import 'package:payday_plan/widgets/command_rows.dart';
 import 'package:payday_plan/widgets/economist_card.dart';
 import 'package:payday_plan/widgets/forms.dart';
+import 'package:payday_plan/widgets/spend_sheet.dart';
 import 'package:payday_plan/services/backup_files.dart';
 import 'package:payday_plan/services/economist_service.dart';
 import 'package:payday_plan/services/plan_store.dart';
@@ -621,6 +622,85 @@ void main() {
       }
     });
   }
+
+  testWidgets('tek seferlik harcama: ekle, ana ekrandan bul, düzelt, sil',
+      (t) async {
+    final app = await _smd(t, 'tr', pay: 'k1');
+    final l = await AppLocalizations.delegate.load(const Locale('tr'));
+    PlanData d() => app.store.data!;
+    final costs = d().living.length;
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    // "+ → Gider ekle": baştan tek sefer seçili, her güne yazılmaz.
+    await tap(find.byTooltip(l.spentSomething));
+    await tap(find.descendant(
+        of: find.byType(SpendSheet), matching: find.text(l.addCost)));
+    expect(find.text(l.onceHint), findsOneWidget);
+    await t.enterText(
+        find.descendant(
+            of: find.byType(LivingSheet), matching: find.byType(TextField)).first,
+        '150');
+    await t.enterText(
+        find.descendant(
+            of: find.byType(LivingSheet), matching: find.byType(TextField)).last,
+        'Kahve');
+    await _shot(t, 'tr_80_tek_sefer');
+    await tap(find.text(l.save));
+    expect(d().living, hasLength(costs));
+    expect(d().spends.last.note, 'Kahve');
+    expect(d().spends.last.amount, 15000);
+    final id = d().spends.last.id;
+
+    // Ana ekranda görünür; dokununca açılır, tutar düzelir.
+    await t.pump(const Duration(seconds: 8));
+    await t.pumpAndSettle();
+    expect(find.text(l.recentSpends), findsOneWidget);
+    await t.ensureVisible(find.text(l.regularCosts));
+    await t.pumpAndSettle();
+    await _shot(t, 'tr_81_son_harcamalar');
+    await tap(find.text('Kahve'));
+    await t.enterText(
+        find.descendant(
+            of: find.byType(LivingSheet), matching: find.byType(TextField)).first,
+        '90');
+    await tap(find.text(l.payCash));
+    final other = d().spentOther + d().spentEssentials;
+    await tap(find.text(l.save));
+    expect(d().spends.last.id, id);
+    expect(d().spends.last.amount, 9000);
+    expect(d().spends.last.card, isNull);
+    expect(d().spentOther + d().spentEssentials, other + 9000);
+
+    // Silinince para geri gelir.
+    await t.pump(const Duration(seconds: 8));
+    await t.pumpAndSettle();
+    await tap(find.text('Kahve'));
+    await tap(find.text(l.delete));
+    expect(d().spends.where((x) => x.id == id), isEmpty);
+    expect(d().spentOther + d().spentEssentials, other);
+
+    // Yanlışlıkla her güne yazılan gider tek sefere çevrilir.
+    await t.pump(const Duration(seconds: 8));
+    await t.pumpAndSettle();
+    await app.store.saveLiving(const Living(
+        id: 'kahve', name: 'Kahve', cat: Cat.eatingOut, amount: 15000,
+        every: Every.day, pay: 'k1'));
+    await t.pumpAndSettle();
+    await tap(find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.text(l.seeAll)).last);
+    await tap(find.text('Kahve'));
+    await tap(find.text(l.everyOnce));
+    await tap(find.text(l.save));
+    expect(d().living, hasLength(costs));
+    expect(d().spends.last.note, 'Kahve');
+    expect(d().spends.last.card, 'k1');
+  });
 
   test('telefonun dili: İngiltere İngilizcesi, ABD İngilizcesi ve diğerleri', () {
     Locale pick(List<Locale> wanted) =>

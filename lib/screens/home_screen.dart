@@ -8,6 +8,7 @@ import '../engine/cards.dart';
 import '../engine/day.dart';
 import '../engine/planner.dart';
 import '../engine/flow.dart';
+import '../engine/ledger.dart';
 import '../widgets/horizon.dart';
 import '../widgets/income_sheet.dart';
 import 'plan_screen.dart';
@@ -20,6 +21,7 @@ import '../widgets/labels.dart';
 import '../widgets/tip_card.dart';
 import 'buy_screen.dart';
 import 'cards_screen.dart' show cardFaces;
+import '../widgets/command_rows.dart' show addLiving;
 import 'settings_screen.dart';
 
 /// Açık olan dönemin kısa anlatımı ("Kira: 280 $ eksik, 1 Şubat").
@@ -153,7 +155,9 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
+      const _Spent(),
       if (next.isNotEmpty) _Next(next),
+      const _Costs(),
       if (tip == null || !tip.warns) step,
       IntrinsicHeight(
         child: Row(
@@ -499,6 +503,123 @@ class _NextState extends State<_Next> {
                 fontSize: 14.5, height: 1.4, color: AppColors.muted),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Başlık, dokununca açılan satırlar ve ne yapılacağı; ilk üçü görünür.
+class _Tappable extends StatefulWidget {
+  const _Tappable(this.title, this.rows, {this.action});
+  final String title;
+  final List<Widget Function(bool first)> rows;
+  final Widget? action;
+
+  @override
+  State<_Tappable> createState() => _TappableState();
+}
+
+class _TappableState extends State<_Tappable> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final rows = _all ? widget.rows : widget.rows.take(3);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Heading(widget.title, size: 21)),
+            ?widget.action,
+          ],
+        ),
+        Panel(
+          children: [
+            for (final (i, row) in rows.indexed) row(i == 0),
+            if (!_all && widget.rows.length > 3)
+              TextButton(
+                onPressed: () => setState(() => _all = true),
+                child: Text(l.seeAll),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            l.tapToEdit,
+            style: const TextStyle(
+                fontSize: 14.5, height: 1.4, color: AppColors.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Son yedi günde yazılan harcamalar, en yenisi üstte.
+class _Spent extends StatelessWidget {
+  const _Spent();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = context.planMoney;
+    final store = AppScope.of(context).store;
+    final today = store.today;
+    final cards = store.data!.cards;
+    final list = store.data!.spends.reversed
+        .where((s) =>
+            !s.auto &&
+            s.bill == null &&
+            s.day <= today &&
+            s.day > today.addDays(-7))
+        .toList();
+    if (list.isEmpty) return const SizedBox.shrink();
+    return _Tappable(l.recentSpends, [
+      for (final s in list)
+        (first) => LookRow(
+              first: first,
+              look: catLook(s.cat),
+              title: s.note ?? catLabel(l, s.cat),
+              below: '${context.dates.near(s.day, today)} · '
+                  '${payLabel(l, cards, s.card ?? Living.cash)}',
+              amount: m.format(s.amount),
+              onTap: () => editSpend(context, s),
+            ),
+    ]);
+  }
+}
+
+/// Her gün, hafta ya da ay tekrarlanan giderler.
+class _Costs extends StatelessWidget {
+  const _Costs();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = context.planMoney;
+    final data = AppScope.of(context).store.data!;
+    if (data.living.isEmpty) return const SizedBox.shrink();
+    return _Tappable(
+      l.regularCosts,
+      action: TextButton(
+        onPressed: () => addLiving(context),
+        child: Text(l.addCost),
+      ),
+      [
+        for (final x in data.living)
+          (first) => LookRow(
+                first: first,
+                look: catLook(x.cat),
+                title: livingName(l, x),
+                below: '${everyLabel(l, x.every)} · '
+                    '${payLabel(l, data.cards, data.onCard(x.pay) ? x.pay! : Living.cash)}',
+                amount: m.format(x.amount),
+                onTap: () => editLiving(context, x),
+              ),
       ],
     );
   }

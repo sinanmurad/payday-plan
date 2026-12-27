@@ -26,6 +26,11 @@ class FormResult<T> {
   final T? value;
 }
 
+/// Tek seferlik: günlük gider olmaz, harcama olarak yazılır.
+class Once extends FormResult<Living> {
+  const Once(super.value);
+}
+
 Widget _delete(BuildContext context, VoidCallback onTap) => TextButton(
       style: TextButton.styleFrom(foregroundColor: AppColors.warnText),
       onPressed: onTap,
@@ -272,13 +277,98 @@ Future<void> editLiving(BuildContext context, Living item) async {
       money: context.money(store.data!.currency),
       item: item,
       cards: store.data!.cards,
+      once: true,
     ),
   );
   if (result == null) return;
   final value = result.value;
+  if (result is Once) {
+    // Yanlışlıkla her güne yazılmış: günlük gider silinir, harcama kalır.
+    final before = store.data!;
+    await store.removeLiving(item.id);
+    if (context.mounted) await recordSpend(context, value!, before: before);
+    return;
+  }
   await (value == null
       ? store.removeLiving(item.id)
       : store.saveLiving(value));
+}
+
+/// [x] tek seferlik harcama olarak yazılır; [old] verilirse o düzeltilir.
+/// Kartın limiti yetmezse hiçbir şey değişmez ve false döner.
+Future<bool> recordSpend(BuildContext context, Living x,
+    {Spend? old, PlanData? before, bool quiet = false}) async {
+  final l = context.l10n;
+  final m = context.planMoney;
+  final dates = context.dates;
+  final store = AppScope.read(context).store;
+  before ??= store.data!;
+  final pay = store.data!.onCard(x.pay) ? x.pay : null;
+  // Aynı karttaysa eski tutarın yeri zaten ayrılmış.
+  int? left() => store.cardsLeft[pay] == null
+      ? null
+      : store.cardsLeft[pay]! +
+          (old != null && old.card == pay && !old.counted ? old.amount : 0);
+  if (limitShort(left(), x.amount)) {
+    await fixLimit(context, store.data!.cards.firstWhere((c) => c.id == pay));
+    if (limitShort(left(), x.amount)) {
+      await store.restore(before);
+      return false;
+    }
+  }
+  final note = x.name.isEmpty ? null : x.name;
+  final d = store.data!;
+  await (old == null
+      ? store.spend(
+          x.amount,
+          essentials: d.living.any((y) =>
+              y.cat == x.cat && (d.onCard(y.pay) ? y.pay : null) == pay),
+          cat: x.cat,
+          card: pay,
+          note: note,
+        )
+      : store.editSpend(old,
+          amount: x.amount, cat: x.cat, card: pay, note: note));
+  if (quiet || !context.mounted) return true;
+  final due = d.cards.where((c) => c.id == pay).firstOrNull?.dueFor(store.today);
+  showNote(
+    context,
+    due == null
+        ? l.takenOff(m.format(x.amount))
+        : l.onCard(m.format(x.amount), dates.short(due)),
+    action: l.undo,
+    onAction: () => store.restore(before!),
+  );
+  return true;
+}
+
+/// Yazılmış bir harcamayı değiştirir ya da siler.
+Future<void> editSpend(BuildContext context, Spend s) async {
+  final l = context.l10n;
+  final store = AppScope.read(context).store;
+  final before = store.data!;
+  final result = await showFormSheet<FormResult<Living>>(
+    context,
+    LivingSheet(
+      money: context.money(before.currency),
+      spend: s,
+      cards: before.cards,
+      once: true,
+    ),
+  );
+  if (result == null || !context.mounted) return;
+  final value = result.value;
+  if (value == null) {
+    await store.removeSpend(s);
+    if (!context.mounted) return;
+    showNote(context, l.removedNote,
+        action: l.undo, onAction: () => store.restore(before));
+  } else if (result is Once) {
+    await recordSpend(context, value, old: s);
+  } else {
+    // Artık düzenli: bugün yazılan da yerinde kalır.
+    await store.saveLiving(value);
+  }
 }
 
 class LivingSheet extends StatefulWidget {
@@ -292,7 +382,15 @@ class LivingSheet extends StatefulWidget {
     this.name,
     this.amount,
     this.every,
+    this.once = false,
+    this.spend,
   });
+
+  /// "Tek sefer" de seçilebilir; yeni giderde baştan seçilidir.
+  final bool once;
+
+  /// Düzeltilen harcama.
+  final Spend? spend;
 
   /// Yeni gider için bilinenler.
   final String? name;
@@ -312,22 +410,31 @@ class LivingSheet extends StatefulWidget {
 
 class _LivingSheetState extends State<LivingSheet> {
   late final _name =
-      TextEditingController(text: widget.item?.name ?? widget.name ?? '');
+      TextEditingController(text: widget.item?.name ?? widget.spend?.note ?? widget.name ?? '');
   late final _amount = TextEditingController(
-    text: switch (widget.item?.amount ?? widget.amount) {
+    text: switch (
+        widget.item?.amount ?? widget.spend?.amount ?? widget.amount) {
       null => '',
       final int v => widget.money.toField(v),
     },
   );
-  late Cat _cat = widget.item?.cat ?? widget.cat;
-  late String? _pay = widget.item == null ? widget.pay : widget.item!.pay;
-  late Every _every = widget.item?.every ??
+  late Cat _cat = widget.item?.cat ?? widget.spend?.cat ?? widget.cat;
+  late String? _pay = widget.spend != null
+      ? widget.spend!.card ?? Living.cash
+      : widget.item == null
+          ? widget.pay
+          : widget.item!.pay;
+
+  /// null: tek sefer.
+  late Every? _every = widget.item?.every ??
       widget.every ??
-      switch (widget.cat) {
-        Cat.food => Every.week,
-        Cat.subs => Every.month,
-        _ => Every.day,
-      };
+      (widget.once
+          ? null
+          : switch (widget.cat) {
+              Cat.food => Every.week,
+              Cat.subs => Every.month,
+              _ => Every.day,
+            });
   bool _tried = false;
 
   @override
@@ -346,14 +453,16 @@ class _LivingSheetState extends State<LivingSheet> {
     setState(() => _tried = true);
     final amount = _value;
     if (amount == null) return;
-    Navigator.of(context).pop(FormResult(Living(
+    final value = Living(
       id: widget.item?.id ?? newId(),
       name: _name.text.trim(),
       cat: _cat,
       amount: amount,
-      every: _every,
+      every: _every ?? Every.day,
       pay: _pay,
-    )));
+    );
+    Navigator.of(context)
+        .pop(_every == null ? Once(value) : FormResult(value));
   }
 
   @override
@@ -364,23 +473,34 @@ class _LivingSheetState extends State<LivingSheet> {
       spacing: 16,
       children: [
         Heading(
-          widget.item == null ? l.addCost : livingName(l, widget.item!),
+          switch ((widget.item, widget.spend)) {
+            (final Living x, _) => livingName(l, x),
+            (_, final Spend s) => context.pair(
+                s.note ?? catLabel(l, s.cat), context.dates.short(s.day)),
+            _ => l.addCost,
+          },
           size: 24,
         ),
         MoneyField(
           label: l.billAmount,
           controller: _amount,
           money: widget.money,
-          autofocus: widget.item == null && widget.amount == null,
+          autofocus: widget.item == null &&
+              widget.spend == null &&
+              widget.amount == null,
           error: _tried && _value == null ? l.errAmount : null,
           onChanged: (_) => setState(() {}),
         ),
-        Choices<Every>(
-          options: Every.values,
+        Choices<Every?>(
+          options: [if (widget.once) null, ...Every.values],
           selected: _every,
-          label: (e) => everyLabel(l, e),
+          label: (e) => e == null ? l.everyOnce : everyLabel(l, e),
           onPick: (e) => setState(() => _every = e),
         ),
+        if (_every == null && widget.spend == null)
+          Text(l.onceHint,
+              style: const TextStyle(
+                  fontSize: 15, height: 1.4, color: AppColors.muted)),
         if (widget.cards.isNotEmpty)
           PayChoice(
             cards: widget.cards,
@@ -400,7 +520,7 @@ class _LivingSheetState extends State<LivingSheet> {
           onChanged: (_) => setState(() {}),
         ),
         FilledButton(onPressed: _save, child: Text(l.save)),
-        if (widget.item != null)
+        if (widget.item != null || widget.spend != null)
           _delete(context,
               () => Navigator.of(context).pop(const FormResult<Living>(null))),
       ],

@@ -451,5 +451,10 @@
   "ecoByCard": "Det betalas med kort, så dagens siffra är oförändrad; beloppet läggs till på kortbetalningen.",
   "benefit6Body": "Skriv, så ändras din plan. Fråga, så får du svar.",
   "aiLimits": "AI-frågor har en gräns per dag och per månad.",
-  "ecoLimitMonth": "Du har använt månadens frågor. Din plan fungerar som vanligt, och nya frågor blir lediga dag för dag."
+  "ecoLimitMonth": "Du har använt månadens frågor. Din plan fungerar som vanligt, och nya frågor blir lediga dag för dag.",
+  "everyOnce": "En gång",
+  "onceHint": "Räknas bara som dagens utgift. Den upprepas inte.",
+  "recentSpends": "Dina senaste utgifter",
+  "regularCosts": "Dina återkommande utgifter",
+  "tapToEdit": "Tryck på en rad för att ändra eller ta bort den."
 }

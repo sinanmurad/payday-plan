@@ -451,5 +451,10 @@
   "ecoByCard": "É pago com cartão, então seu número de hoje não muda; o valor entra no pagamento do cartão.",
   "benefit6Body": "Escreva e seu plano muda. Pergunte e ele responde.",
   "aiLimits": "As perguntas à IA têm limite diário e mensal.",
-  "ecoLimitMonth": "Você usou as perguntas deste mês. Seu plano continua funcionando, e as perguntas voltam aos poucos, dia a dia."
+  "ecoLimitMonth": "Você usou as perguntas deste mês. Seu plano continua funcionando, e as perguntas voltam aos poucos, dia a dia.",
+  "everyOnce": "Uma vez",
+  "onceHint": "Conta só como gasto de hoje. Não se repete.",
+  "recentSpends": "Seus últimos gastos",
+  "regularCosts": "Seus gastos regulares",
+  "tapToEdit": "Toque em um para alterar ou apagar."
 }

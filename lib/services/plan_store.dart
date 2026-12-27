@@ -1427,6 +1427,36 @@ class PlanStore extends ChangeNotifier {
     ));
   }
 
+  /// Yazılmış harcamayı düzeltir; günü ve sırası değişmez.
+  Future<void> editSpend(Spend s,
+      {required int amount, required Cat cat, String? card, String? note}) async {
+    if (amount <= 0 || !_data!.spends.any((x) => x.id == s.id)) return;
+    await removeSpend(s);
+    var d = _data!;
+    final counted = s.counted && card == s.card;
+    final living = d.living.any((x) =>
+        x.cat == cat && (d.onCard(x.pay) ? x.pay : null) == card);
+    if (card != null && !counted) d = _use(d, card, amount);
+    // Son bakiye kontrolünden öncekiler bakiyenin içindedir.
+    final open = card == null && s.id > d.checkAt;
+    await _set(d.copyWith(
+      spends: [
+        ...d.spends,
+        Spend(
+            id: s.id,
+            day: s.day,
+            amount: amount,
+            cat: cat,
+            living: living,
+            card: card,
+            note: note,
+            counted: counted),
+      ]..sort((a, b) => a.id.compareTo(b.id)),
+      spentEssentials: open && living ? d.spentEssentials + amount : null,
+      spentOther: open && !living ? d.spentOther + amount : null,
+    ));
+  }
+
   static List<T> _upsert<T>(List<T> list, T item, String Function(T) id) {
     final i = list.indexWhere((x) => id(x) == id(item));
     return i < 0 ? [...list, item] : ([...list]..[i] = item);
