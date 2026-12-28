@@ -203,7 +203,10 @@ void main() {
           for (final x in d.living)
             if (x.every == Every.day &&
                 !d.spends.any((y) =>
-                    y.living && !y.auto && y.cat == x.cat && y.id > d.checkAt))
+                    y.living &&
+                    !y.auto &&
+                    d.planOf(y) == x.id &&
+                    y.id > d.checkAt))
               x,
         ];
         // Bugünkü payı zaten sayılmış olanın bir günü eksiktir.

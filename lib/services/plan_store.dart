@@ -72,6 +72,14 @@ class PlanData {
   int get spentOther =>
       _open.where((s) => s.auto ? s.closed : !s.living).fold(0, _add);
 
+  /// Bu harcama hangi günlük giderin içinden; eski kayıtta türünden bulunur.
+  String? planOf(Spend s) =>
+      s.plan ??
+      living
+          .where((x) => x.cat == s.cat && !onCard(x.pay))
+          .firstOrNull
+          ?.id;
+
   Iterable<Spend> get _open => spends
       .where((s) => s.id > checkAt && s.card == null && s.bill == null);
   static int _add(int sum, Spend s) => sum + s.amount;
@@ -167,29 +175,31 @@ class PlanData {
         saving.add(Pace(g.perPay, g.remaining));
       }
     }
-    // Günlük giderler tür tür: kahveye yazılan, yemeğin payını azaltmaz.
+    // Her günlük gider ayrı: kahveye yazılan, yemeğin payını azaltmaz.
     var adj = 0;
-    final planned = <Cat, int>{};
-    final gone = <Cat, int>{};
+    final planned = <String, int>{};
+    final gone = <String, int>{};
     for (final x in living) {
       if (onCard(x.pay)) continue;
       final since = x.from(asOf);
       final all = x.between(since, payday);
       adj += all - (x.perWeek * since.daysUntil(payday) + 6) ~/ 7;
       adj -= x.perWeek * asOf.daysUntil(since) ~/ 7;
-      planned[x.cat] = (planned[x.cat] ?? 0) + all;
-      gone[x.cat] = (gone[x.cat] ?? 0) +
-          x.between(since, today < payday ? today : payday) +
+      planned[x.id] = all;
+      gone[x.id] = x.between(since, today < payday ? today : payday) +
           (x.every == Every.day ? x.actual[today] ?? 0 : 0);
     }
     var inside = 0;
     var over = 0;
     for (final s in _open) {
       if (!s.living || s.auto) continue;
-      final left = planned[s.cat] ?? 0;
+      final id = planOf(s);
+      final left = planned[id] ?? 0;
       final take = s.amount < left ? s.amount : left;
-      planned[s.cat] = left - take;
-      gone[s.cat] = (gone[s.cat] ?? 0) - take;
+      if (id != null && take > 0) {
+        planned[id] = left - take;
+        gone[id] = (gone[id] ?? 0) - take;
+      }
       inside += take;
       over += s.amount - take;
     }
@@ -712,7 +722,7 @@ class PlanStore extends ChangeNotifier {
               s.card == null &&
               s.living &&
               !s.auto &&
-              s.cat == x.cat)
+              old.planOf(s) == x.id)
             () {
               gone -= s.amount;
               return s.asExtra();
@@ -1565,6 +1575,7 @@ class PlanStore extends ChangeNotifier {
           amount: amount,
           cat: cat,
           living: essentials,
+          plan: essentials ? planFor(cat, null)?.id : null,
           note: note),
     ];
     return _set(d.copyWith(spends: spends));
@@ -1626,6 +1637,11 @@ class PlanStore extends ChangeNotifier {
             amount: amount,
             cat: cat,
             living: living,
+            plan: !living || card != null
+                ? null
+                : s.plan != null && s.cat == cat
+                    ? s.plan
+                    : planFor(cat, null)?.id,
             card: card,
             note: note,
             counted: counted),
