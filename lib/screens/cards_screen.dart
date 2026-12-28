@@ -46,33 +46,37 @@ class CardsScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.ground,
         body: SingleChildScrollView(
-          child: Stack(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                height: inset + 250,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF173F5A), Color(0xFF1F7480)],
+              // Koyu alan içeriği kadar uzar; altındaki başlığa hiç değmez.
+              Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 40,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF173F5A), Color(0xFF1F7480)],
+                        ),
+                      ),
+                      foregroundDecoration: const BoxDecoration(
+                        gradient: RadialGradient(
+                          center: Alignment(.8, -1),
+                          radius: .9,
+                          colors: [Color(0xA6FFB489), Color(0x00FFB489)],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                foregroundDecoration: const BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(.8, -1),
-                    radius: .9,
-                    colors: [Color(0xA6FFB489), Color(0x00FFB489)],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, inset + 8, 16,
-                    24 + MediaQuery.paddingOf(context).bottom),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 24,
-                  children: [
-                    Column(
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, inset + 8, 16, 0),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (back != null) const BackRow(color: Colors.white),
@@ -122,6 +126,16 @@ class CardsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                    16, 24, 16, 24 + MediaQuery.paddingOf(context).bottom),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 24,
+                  children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 12,
@@ -372,7 +386,7 @@ class _GoalRow extends StatelessWidget {
     final m = context.planMoney;
     final g = goal;
     final plan = AppScope.of(context).store.plan!;
-    final day = g.remaining == 0
+    final day = g.remaining == 0 || g.target < m.unit
         ? null
         : reachDay(plan, g.remaining, g.perPay);
     return InkWell(
@@ -400,10 +414,13 @@ class _GoalRow extends StatelessWidget {
                       size: 18, color: AppColors.muted),
                 ],
               ),
-              Meter(g.saved / g.target),
+              Meter(g.target < m.unit ? 0 : g.saved / g.target),
               Text(
                 [
-                  l.savedOf(m.format(g.saved), m.format(g.target)),
+                  // Gider yazılmadan güvenlik payının hedefi bilinmez.
+                  g.target < m.unit
+                      ? m.format(g.saved)
+                      : l.savedOf(m.format(g.saved), m.format(g.target)),
                   if (day != null) l.stepEta(context.dates.month(day)),
                 ].join(' · '),
                 style: const TextStyle(fontSize: 15, color: AppColors.muted),

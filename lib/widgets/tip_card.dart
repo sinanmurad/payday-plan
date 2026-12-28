@@ -247,7 +247,8 @@ Future<void> addToCushion(BuildContext context,
       Goal(
         id: Goal.cushionId,
         name: '',
-        target: month > 0 ? month : (saved > 0 ? saved : 1),
+        target: month > 0 ? month : 1,
+        auto: true,
       );
   return store.saveGoal(goal.copyWith(
     saved: goal.saved + saved,

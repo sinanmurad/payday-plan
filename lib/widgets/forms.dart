@@ -902,7 +902,9 @@ class GoalSheet extends StatefulWidget {
 class _GoalSheetState extends State<GoalSheet> {
   late final _name = TextEditingController(text: widget.goal?.name ?? '');
   late final _target = TextEditingController(
-    text: widget.goal == null ? '' : widget.money.toField(widget.goal!.target),
+    text: widget.goal == null || widget.goal!.target < widget.money.unit
+        ? ''
+        : widget.money.toField(widget.goal!.target),
   );
   late final _saved = TextEditingController(
     text: widget.goal == null || widget.goal!.saved == 0
@@ -949,6 +951,10 @@ class _GoalSheetState extends State<GoalSheet> {
       saved: saved,
       perPay: perPay,
       inAccount: _inAccount,
+      // Hedefi elle değiştiren kendi hedefini koymuş olur.
+      auto: widget.goal != null &&
+          widget.goal!.auto &&
+          widget.goal!.target == target,
     )));
   }
 

@@ -1214,6 +1214,43 @@ void main() {
     });
   }
 
+  for (final lang in ['tr', 'de', 'ar']) {
+    testWidgets('yalnızca maaş yazılıyken kartlar ve ana ekran ($lang)',
+        (t) async {
+      _size(t, const Size(390, 844));
+      final app = await _pump(t, lang: lang, withPlan: false);
+      final l = await AppLocalizations.delegate.load(_locale(lang));
+      final s = app.store;
+      await s.saveSetup(
+        currency: 'TRY',
+        balance: 3000000,
+        paycheck: 8000000,
+        pay: Recurrence(Repeat.monthly, s.today.addDays(21)),
+        bills: const [],
+      );
+      await t.pumpAndSettle();
+      expect(find.text(l.allGoodTitle), findsNothing);
+      expect(find.text(l.livingHint), findsOneWidget);
+      await _shot(t, '${lang}_85_gidersiz_ana');
+      // Eski sürümün 0,01'lik hedefi de düzelir.
+      await s.saveGoal(Goal.tryParse({
+        'id': Goal.cushionId, 'name': '', 'target': 1, 'perPay': 100000,
+      })!);
+      await _open(t, const CardsScreen());
+      expect(find.textContaining('0,01'), findsNothing);
+      final panel = t.getBottomLeft(find.byType(Panel).first).dy;
+      final head = t.getTopLeft(find.text(l.cardsTitle)).dy;
+      expect(head, greaterThan(panel));
+      await _shot(t, '${lang}_86_gidersiz_kartlar');
+      await s.saveLiving(const Living(
+          id: 'y', name: '', cat: Cat.food, amount: 50000, every: Every.day,
+          pay: Living.cash));
+      await t.pumpAndSettle();
+      expect(s.data!.goals.single.target, greaterThan(1400000));
+      await _shot(t, '${lang}_87_giderli_kartlar');
+    });
+  }
+
   testWidgets('klavye açılınca son mesaj görünür kalır', (t) async {
     _size(t, const Size(390, 844));
     final app = await _smd(t, 'tr', pay: 'k1');

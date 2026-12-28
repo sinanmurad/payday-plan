@@ -257,3 +257,8 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] 14 Tek seferlik ve geciken maaş doğru gider
 - [x] Senkron testi: 250 kişi, 12.000 rastgele işlem (`test/sync_test.dart`)
 - [ ] Eski `economist` sunucusu 1.0.0 mağazadan kalkana kadar silinmez
+
+## Boş plan (28 Aralık 2026 14:01, smd buldu)
+- [x] Kartlar ekranında koyu alan içeriğe göre uzar, "Kredi kartları" başlığı kesilmez
+- [x] Güvenlik payının hedefi "0,01" değil; giderler yazıldıkça bir aylık gidere göre kendisi değişir
+- [x] Hiç gider yokken "Yolundasın" denmez, gider eklemesi istenir

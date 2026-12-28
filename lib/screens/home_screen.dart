@@ -105,6 +105,16 @@ class HomeScreen extends StatelessWidget {
         Heading(l.nextStep, size: 21),
         if (tip != null)
           TipCard(tip)
+        else if (store.data!.living.isEmpty &&
+            store.data!.bills.isEmpty &&
+            store.data!.cards.isEmpty)
+          // Gider yokken "yolundasın" demek yanıltır.
+          NoteCard(
+            title: l.addCost,
+            body: l.livingHint,
+            action: l.addCost,
+            onAction: () => addLiving(context),
+          )
         else if (start)
           NoteCard(
             title: l.stepCushion,

@@ -284,7 +284,11 @@ class Goal {
     this.saved = 0,
     this.perPay = 0,
     this.inAccount = true,
+    this.auto = false,
   });
+
+  /// Hedefi uygulama belirler: bir aylık gider, giderler değiştikçe değişir.
+  final bool auto;
 
   static const cushionId = 'cushion';
 
@@ -300,8 +304,9 @@ class Goal {
   bool get isCushion => id == cushionId;
   int get remaining => saved >= target ? 0 : target - saved;
 
-  Goal copyWith({int? target, int? saved, int? perPay, bool? inAccount}) =>
+  Goal copyWith({int? target, int? saved, int? perPay, bool? inAccount, bool? auto}) =>
       Goal(
+        auto: auto ?? this.auto,
         id: id,
         name: name,
         target: target ?? this.target,
@@ -323,6 +328,7 @@ class Goal {
         'saved': saved,
         'perPay': perPay,
         'inAccount': inAccount,
+        if (auto) 'auto': true,
       };
 
   static Goal? tryParse(Object? j) {
@@ -335,6 +341,8 @@ class Goal {
       saved: _count(j['saved']),
       perPay: _count(j['perPay']),
       inAccount: j['inAccount'] != false,
+      // Eski sürüm gider yokken hedefi 0,01 yazmıştı.
+      auto: j['auto'] == true || j['id'] == cushionId && j['target'] == 1,
     );
   }
 }

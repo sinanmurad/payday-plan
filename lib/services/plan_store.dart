@@ -665,6 +665,7 @@ class PlanStore extends ChangeNotifier {
             ? changed
             : _logged(_closed(changed, old), old);
     _data = next;
+    if (!exact) _followCosts();
     notifyListeners();
     if (old != null) {
       await _prefs.setString(_backupKey, jsonEncode(old.toJson()));
@@ -673,6 +674,22 @@ class PlanStore extends ChangeNotifier {
     final last = _data;
     if (last == null) return;
     await _prefs.setString(_dataKey, jsonEncode(last.toJson()));
+  }
+
+  /// Güvenlik payının kendi hedefi yoksa bir aylık gideri izler.
+  void _followCosts() {
+    final d = _data!;
+    if (!d.goals.any((g) => g.isCushion && g.auto)) return;
+    final month = pathFor(facts!)
+        .firstWhere((s) => s.kind == StepKind.monthAhead)
+        .need;
+    final target = month > 0 ? month : 1;
+    if (d.goals.any((g) => g.isCushion && g.target != target)) {
+      _data = d.copyWith(goals: [
+        for (final g in d.goals)
+          g.isCushion ? g.copyWith(target: target) : g,
+      ]);
+    }
   }
 
   /// Günlük gider eklendi, değişti ya da silindi: bugüne kadarki payı olduğu
