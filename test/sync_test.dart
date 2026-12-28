@@ -69,8 +69,7 @@ void main() {
             question: '', cardsLeft: s.cardsLeft, livingNames: const {}),
         date: (d) => '$d',
         cardsLeft: s.cardsLeft);
-    expect(t.values['account']!.$1.replaceAll(RegExp(r',\d\d$'), ''),
-        lira.formatFloor(p.inAccount).replaceAll(RegExp(r',\d\d$'), ''),
+    expect(t.values['account']!.$1, lira.format(p.inAccount),
         reason: 'yapay zeka hesap: $why');
     if (p.current.openGap == 0) {
       expect(t.fill('{free}'), contains(lira.formatFloor(p.safeToSpend)),

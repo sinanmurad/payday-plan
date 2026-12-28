@@ -54,7 +54,7 @@ class Talk {
   }
 
   String _money(String key, int v, String means) => _put(
-      key, v % _m.unit == 0 ? _m.format(v) : _m.formatFloor(v), means);
+      key, v < 0 || v % _m.unit == 0 ? _m.format(v) : _m.formatFloor(v), means);
   String _day(String key, Day d, String means) => _put(key, _date(d), means);
   String _count(String key, int n, String means) => _put(key, '$n', means);
 }
@@ -85,7 +85,7 @@ Talk talkOf(
 
   // ---- Maaşa kadar
   final short = now.openGap > 0;
-  t._money('account', plan.inAccount,
+  t._put('account', money.format(plan.inAccount),
       'money in the account now');
   final payday =
       t._day('salary_date', plan.nextPayday, 'the day the next salary comes');
