@@ -1,0 +1,467 @@
+Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision fd84ba6db8 (9 days ago) • 2026-12-18 15:50:26 -0800
+Engine • hash 6aa67838bbe1e919781ec2a6ce134be17d726f7e (revision 9cd60c2018) (12 days ago) • 2026-12-15 23:03:13.000Z
+Tools • Dart 3.14.4 • DevTools 2.61.0
+== pub get
+Resolving dependencies...
+Downloading packages...
++ args 2.7.0
++ async 2.13.1
++ boolean_selector 2.1.2
++ characters 1.4.1
++ cli_util 0.6.2
++ clock 1.1.3
++ code_assets 2.2.0
++ collection 1.19.1
++ cross_file 0.3.5+5 (0.4.1 available)
++ crypto 3.0.8
++ dbus 0.8.1
++ equatable 3.0.0
++ fake_async 1.3.3
++ ffi 2.2.0
++ ffi_leak_tracker 0.1.2
++ file 7.0.1
++ file_selector 1.1.0
++ file_selector_android 0.5.2+13
++ file_selector_ios 0.5.3+7
++ file_selector_linux 0.9.4+1
++ file_selector_macos 0.9.5+2
++ file_selector_platform_interface 2.7.0
++ file_selector_web 0.9.5
++ file_selector_windows 0.9.3+6
++ fixnum 1.1.1
++ flutter 0.0.0 from sdk flutter
++ flutter_lints 6.0.0
++ flutter_local_notifications 23.2.0
++ flutter_local_notifications_linux 9.0.0
++ flutter_local_notifications_platform_interface 13.0.0
++ flutter_local_notifications_web 2.1.1
++ flutter_local_notifications_windows 4.1.0
++ flutter_localizations 0.0.0 from sdk flutter
++ flutter_test 0.0.0 from sdk flutter
++ flutter_timezone 5.1.1
++ flutter_web_plugins 0.0.0 from sdk flutter
++ hooks 2.2.0
++ http 1.7.0
++ http_parser 4.1.3
++ in_app_purchase_platform_interface 1.4.1
++ in_app_purchase_storekit 0.4.17+1
++ intl 0.20.3
++ jni 1.3.0
++ jni_flutter 1.1.1
++ jni_util 1.0.1
++ json_annotation 4.12.0
++ leak_tracker 11.0.2
++ leak_tracker_flutter_testing 3.0.10
++ leak_tracker_testing 3.0.2
++ lints 6.1.0
++ listen 1.0.1
++ logging 1.3.0
++ matcher 0.12.20
++ material_color_utilities 0.13.0 (0.13.1 available)
++ meta 1.19.0
++ mime 2.1.0
++ objective_c 9.6.4
++ package_config 3.0.0
++ path 1.9.1
++ path_provider 2.1.7
++ path_provider_android 2.3.2
++ path_provider_foundation 2.6.1
++ path_provider_linux 2.2.3
++ path_provider_platform_interface 2.1.3
++ path_provider_windows 2.3.1
++ petitparser 7.4.0
++ platform 3.2.0
++ plugin_platform_interface 2.1.8
++ pub_semver 2.2.1
++ record_use 1.1.1
++ share_plus 13.3.1
++ share_plus_platform_interface 7.2.0
++ shared_preferences 2.5.6
++ shared_preferences_android 2.5.5
++ shared_preferences_foundation 2.6.2
++ shared_preferences_linux 2.4.1
++ shared_preferences_platform_interface 2.4.2
++ shared_preferences_web 2.4.3
++ shared_preferences_windows 2.4.1
++ sky_engine 0.0.0 from sdk flutter
++ source_span 1.10.2
++ stack_trace 1.12.2
++ stream_channel 2.1.4
++ string_scanner 1.4.1
++ term_glyph 1.2.2
++ test_api 0.7.14 (0.7.16 available)
++ timezone 0.11.2
++ typed_data 1.4.0
++ url_launcher 6.3.3
++ url_launcher_android 6.3.35
++ url_launcher_ios 6.4.2
++ url_launcher_linux 3.2.3
++ url_launcher_macos 3.2.6
++ url_launcher_platform_interface 2.3.2
++ url_launcher_web 2.4.3
++ url_launcher_windows 3.1.7
++ uuid 4.7.0
++ vector_math 2.4.4
++ vm_service 15.4.0
++ web 1.1.2
++ win32 6.4.0
++ xdg_directories 1.1.0
++ xml 7.4.0
++ yaml 3.1.4
+Changed 104 dependencies!
+3 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+exit 0
+== l10n
+Because l10n.yaml exists, the options defined there will be used instead.
+To use the command line arguments, delete the l10n.yaml file in the Flutter project.
+
+
+exit 0
+== preflight
+▶ ARB anahtar eşitliği
+  ✅ app_ar.arb (464 anahtar)
+  ✅ app_bg.arb (464 anahtar)
+  ✅ app_de.arb (464 anahtar)
+  ✅ app_el.arb (464 anahtar)
+  ✅ app_en.arb (464 anahtar)
+  ✅ app_en_GB.arb (464 anahtar)
+  ✅ app_es.arb (464 anahtar)
+  ✅ app_fr.arb (464 anahtar)
+  ✅ app_hr.arb (464 anahtar)
+  ✅ app_it.arb (464 anahtar)
+  ✅ app_ja.arb (464 anahtar)
+  ✅ app_ko.arb (464 anahtar)
+  ✅ app_nl.arb (464 anahtar)
+  ✅ app_pt.arb (464 anahtar)
+  ✅ app_sv.arb (464 anahtar)
+  ✅ app_tr.arb (464 anahtar)
+▶ Hardcoded string taraması (lib/)
+  ✅ hardcoded UI metni yok
+▶ Şablon yer tutucusu
+  ✅ bundle ID ayarlanmış
+
+✅ Preflight geçti (0 uyarı). Sırada: flutter analyze
+exit 0
+== analyze
+Analyzing payday-plan...                                        
+
+   info • Use an initializing formal to assign a parameter to a field. Try using an initializing formal ('this._goal') to initialize the field • lib/engine/planner.dart:259:9 • prefer_initializing_formals
+   info • Use an initializing formal to assign a parameter to a field. Try using an initializing formal ('this._early') to initialize the field • lib/engine/planner.dart:260:9 • prefer_initializing_formals
+   info • 'GlobalMaterialLocalizations' is deprecated and shouldn't be used. Use GlobalMaterialLocalizations from package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/l10n/app_localizations.dart:102:12 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/main.dart:4:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/analysis_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/ask_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/buy_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/calendar_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/cards_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/chats_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/fix_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/flow_screen.dart:3:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/found_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/home_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/payday_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/plan_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/privacy_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/settings_screen.dart:2:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/setup_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/shell_screen.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/subscribe_screen.dart:2:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/theme.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/backup.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/balance_chart.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/balance_form.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/card_forms.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/command_rows.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/common.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/economist_card.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/forms.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/free_math.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/horizon.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/income_sheet.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/labels.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/scene.dart:3:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/spend_sheet.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets/tip_card.dart:1:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • test/app_test.dart:6:1 • deprecated_member_use
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • test/store_shots_test.dart:8:1 • deprecated_member_use
+
+39 issues found. (ran in 7.4s)
+exit 0
+== test
+00:00 +0: loading /home/runner/work/payday-plan/payday-plan/test/engine_test.dart
+00:00 +0: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: gün ay sonu ve artık yıl
+00:00 +1: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: gün yaz saati günü kaydırmaz
+00:00 +2: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: tekrar ayın 31i her ay son güne çekilir, sonra 31e döner
+00:00 +3: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: tekrar iki haftada bir, başlangıçtan önce üretmez
+00:00 +4: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: tekrar ayda iki kez
+00:00 +5: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: tekrar ayda iki kez: 29 ve 31 Şubatta tek gün olur
+00:00 +6: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: tekrar yılda bir 29 Şubat ve tek sefer
+00:00 +7: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan market payı tam paraya yukarı yuvarlanır
+00:00 +8: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan tasarımdaki örnek, market parası olmadan
+00:00 +9: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan market ve yakıt gün sayısıyla, yukarı yuvarlanarak ayrılır
+00:00 +10: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan ayırma kabul edilince serbest azalır, açık kapanır
+00:00 +11: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan maaştan önce yetmiyorsa sıfır, açık ilk dönemde
+00:00 +12: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan kapanmayan açık sonraki maaştan düşer
+00:00 +13: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan eksi bakiye
+00:00 +14: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan vadesi geçen fatura hesaptan çıkmış sayılır, serbest değişmez
+00:00 +15: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan maaş günü gelince onay ister ve bakiyeyi tahmin eder
+00:00 +16: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan geciken maaş: dönem uzar, arada düşen faturalar eklenir
+00:00 +17: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: plan market harcaması önce ayrılan paradan düşer
+00:00 +18: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: rastgele 3000 plan: ayrılan para gerçekten yetiyor
+00:00 +19: /home/runner/work/payday-plan/payday-plan/test/engine_test.dart: hatırlatmalar: maaş günleri, ayırma ve bir hafta önce uyarı
+00:02 +20: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: smd'nin bulduğu hatalar iş yemeği 500 iken arkadaşlarla 1.000: tamamı serbest paradan
+00:02 +21: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: smd'nin bulduğu hatalar 10 gün sonra eklenen gider geçmiş günler için düşmez
+00:02 +22: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: smd'nin bulduğu hatalar silinen gider iz bırakmaz, geçen günleri yerinde kalır
+00:02 +23: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: smd'nin bulduğu hatalar bugün farklı tuttu: yalnızca fark
+00:02 +24: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: smd'nin bulduğu hatalar gün geçince güvenle harca değişmez, hesaptaki para iner
+00:02 +25: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: smd'nin bulduğu hatalar ödenen faturanın günü aynı ay ikinci kez gelmez
+00:02 +26: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:03 +27: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:03 +28: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:03 +29: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +30: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +31: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +32: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +33: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +34: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +35: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +36: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +37: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +38: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +39: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +40: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +41: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +42: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +43: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +44: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +45: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +46: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +47: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +48: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +49: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +50: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +51: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +52: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +53: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +54: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +55: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +56: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +57: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:04 +58: /home/runner/work/payday-plan/payday-plan/test/sync_test.dart: rastgele 250 kişi, 12.000 işlem: her ekran aynı rakam
+00:08 +59: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +60: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +61: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +62: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +63: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +64: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +65: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +66: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +67: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:08 +68: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~1: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~2: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~3: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~4: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~5: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~6: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~7: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~8: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~9: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~10: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~11: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~12: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~13: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~14: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:10 +68 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +69 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +70 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +71 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +72 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +73 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +74 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +75 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +76 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +77 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +78 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +79 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:11 +80 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:12 +81 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +82 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +83 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +84 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +85 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +86 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +87 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +88 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:13 +89 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:14 +90 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:14 +91 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:14 +92 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:14 +93 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:14 +94 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:14 +95 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:14 +96 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:17 +97 ~15: /home/runner/work/payday-plan/payday-plan/test/advisor_test.dart: kayıt 150 kullanıcı, 150 gün: borç, birikim ve bakiye kontrolüyle uyarısız eksiye düşmez
+00:25 +98 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +99 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +100 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +101 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +102 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +103 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +104 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +105 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +106 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +107 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +108 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +109 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +110 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +111 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +112 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +113 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:25 +114 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:26 +115 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:26 +116 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:26 +117 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:26 +118 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: bütün ekranlar taşmadan açılır
+00:26 +119 ~15: /home/runner/work/payday-plan/payday-plan/test/cards_test.dart: 120 kart kullanıcısı, 200 gün: banka uyarısız eksiye düşmez
+00:29 +120 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +121 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +122 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +123 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +124 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +125 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +126 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +127 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +128 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +129 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +130 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +131 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +132 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +133 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +134 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +135 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +136 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +137 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +138 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:30 +139 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en_GB: küçük telefon ve büyük yazı
+00:31 +140 ~15: /home/runner/work/payday-plan/payday-plan/test/money_store_test.dart: kayıt 200 kullanıcı, 120 gün: gerçek banka hesabı uyarısız eksiye düşmez
+00:36 +141 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en: bütün ekranlar taşmadan açılır
+00:36 +142 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en: bütün ekranlar taşmadan açılır
+00:37 +143 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: en: küçük telefon ve büyük yazı
+00:41 +144 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: es: bütün ekranlar taşmadan açılır
+00:44 +145 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: es: küçük telefon ve büyük yazı
+00:48 +146 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: pt: bütün ekranlar taşmadan açılır
+00:51 +147 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: pt: küçük telefon ve büyük yazı
+00:54 +148 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: fr: bütün ekranlar taşmadan açılır
+00:57 +149 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: fr: küçük telefon ve büyük yazı
+01:01 +150 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: de: bütün ekranlar taşmadan açılır
+01:07 +151 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: de: küçük telefon ve büyük yazı
+01:11 +152 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: it: bütün ekranlar taşmadan açılır
+01:14 +153 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: it: küçük telefon ve büyük yazı
+01:17 +154 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: nl: bütün ekranlar taşmadan açılır
+01:20 +155 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: nl: küçük telefon ve büyük yazı
+01:23 +156 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sv: bütün ekranlar taşmadan açılır
+01:26 +157 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sv: küçük telefon ve büyük yazı
+01:29 +158 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: hr: bütün ekranlar taşmadan açılır
+01:32 +159 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: hr: küçük telefon ve büyük yazı
+01:35 +160 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: el: bütün ekranlar taşmadan açılır
+01:43 +161 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: el: küçük telefon ve büyük yazı
+01:46 +162 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: bg: bütün ekranlar taşmadan açılır
+01:49 +163 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: bg: küçük telefon ve büyük yazı
+01:53 +164 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: tr: bütün ekranlar taşmadan açılır
+02:00 +165 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: tr: küçük telefon ve büyük yazı
+02:03 +166 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ja: bütün ekranlar taşmadan açılır
+02:12 +167 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ja: küçük telefon ve büyük yazı
+02:15 +168 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ko: bütün ekranlar taşmadan açılır
+02:19 +169 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ko: küçük telefon ve büyük yazı
+02:22 +170 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ar: bütün ekranlar taşmadan açılır
+02:31 +171 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ar: küçük telefon ve büyük yazı
+02:34 +172 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: tek seferlik harcama: ekle, ana ekrandan bul, düzelt, sil
+02:35 +173 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: telefonun dili: İngiltere İngilizcesi, ABD İngilizcesi ve diğerleri
+02:35 +174 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: İngiltere: paund, gün-ay sırası ve Amerikan kelimesi yok
+02:35 +175 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: baştan sona: kurulum → açık → abonelik → plan → ayırma
+02:35 +176 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: abonelik yoksa plan ekranı açılmaz; bitince kapanır
+02:35 +177 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: iptal, bekleyen ödeme ve kapalı mağaza
+02:36 +178 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: harcama girişi, geri alma ve veri silme
+02:36 +179 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: hatırlatma: izin verilince kurulur, reddedilince kapalı
+02:36 +180 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ayda iki maaşta ikinci günde düzenleme kaydedilebilir
+02:36 +181 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ayırma ekranında kalan para doğru, kabulden sonra da aynı
+02:36 +182 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sekmeler, bakiye kontrolü, borç ve birikim girişi
+02:37 +183 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: neyle ödüyorsun: iki dokunuşta çift sayım kalkar
+02:37 +184 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: kurulum: neyle ödediği sorulmadan kaydedilmez
+02:38 +185 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: fatura ödendi: kart seçilir, limit düşer, geri alınır
+02:38 +186 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: tek kapı: yazarak sil, ekle, maaş; üstten gelir
+02:38 +187 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ödeme formunda "her gün" günlük gidere geçer (tr)
+02:39 +188 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ödeme formunda "her gün" günlük gidere geçer (ar)
+02:40 +189 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ödeme formunda "her gün" günlük gidere geçer (de)
+02:40 +190 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: rakamın hesabı: sohbette kart, ana ekranda dokununca (tr)
+02:41 +191 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: rakamın hesabı: sohbette kart, ana ekranda dokununca (de)
+02:41 +192 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: rakamın hesabı: sohbette kart, ana ekranda dokununca (ar)
+02:42 +193 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: yalnızca maaş yazılıyken kartlar ve ana ekran (tr)
+02:43 +194 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: yalnızca maaş yazılıyken kartlar ve ana ekran (de)
+02:43 +195 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: yalnızca maaş yazılıyken kartlar ve ana ekran (ar)
+02:44 +196 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: klavye açılınca son mesaj görünür kalır
+02:44 +197 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sohbetten kaydetme: yazarak onay, düğme, geri al (tr)
+02:45 +198 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sohbetten kaydetme: yazarak onay, düğme, geri al (ar)
+02:46 +199 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sohbetten kaydetme: yazarak onay, düğme, geri al (de)
+02:47 +200 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: mesaj gönderince sohbet zıplamaz, eski öneri kalkar
+02:47 +201 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ana ekran: söz iki satır, dokununca açılır; saat okunur
+02:48 +202 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: anlaşılmayan değişiklik için "yazıldı" denmez
+02:48 +203 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: plan değişince ana ekrandaki söz yenilenir
+02:48 +204 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: yapay zekanın sözündeki rakam canlıdır, kendi rakamı gösterilmez
+02:49 +205 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: limiti yetmeyen kartla kaydedilmez, limit düzeltilince olur
+02:49 +206 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: yazıyla harcama: tür ve kart anlaşılır, seçim öğrenilir
+02:49 +207 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: takvimden fatura ödenir ve maaş değiştirilir
+02:50 +208 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maaş ekranında zam yazılır
+02:50 +209 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: eş maaşı eklenir, geldiğinde onaylanır
+02:50 +210 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: yedek al, sil, ilk ekrandan geri yükle
+02:50 +211 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: yıllık seçenek yalnızca mağazada varsa çıkar
+02:50 +212 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: abone olmayan da ayarlara ulaşır
+02:50 +213 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maymun testi en/1: rastgele 400 dokunuş
+02:56 +214 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maymun testi ar/2: rastgele 400 dokunuş
+03:02 +215 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maymun testi tr/3: rastgele 400 dokunuş
+03:09 +216 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maymun testi ja/4: rastgele 400 dokunuş
+03:14 +217 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maymun testi de/5: rastgele 400 dokunuş
+03:21 +218 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maymun testi en/6: rastgele 400 dokunuş
+03:26 +219 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist: izin, soru, öneri (tr)
+03:26 +220 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist: izin, soru, öneri (ar)
+03:26 +221 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist: izin, soru, öneri (de)
+03:26 +222 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist: klavye açılınca kutu yerinde kalır Size(390.0, 844.0)
+03:26 +223 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist: klavye açılınca kutu yerinde kalır Size(375.0, 667.0)
+03:26 +224 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ufuk: noktanın altındaki gün hep yazılır
+03:26 +225 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist ana ekranda: günde bir kez, kişiye özel (tr)
+03:26 +226 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist ana ekranda: günde bir kez, kişiye özel (ar)
+03:27 +227 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist ana ekranda: günde bir kez, kişiye özel (de)
+03:27 +228 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sohbetler: sıra, kayıt, yeni, bağlama, silme (tr)
+03:27 +229 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sohbetler: sıra, kayıt, yeni, bağlama, silme (ar)
+03:28 +230 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: sohbetler: sıra, kayıt, yeni, bağlama, silme (de)
+03:29 +231 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: ekonomist: boş ekran ve + satırından soru
+03:29 +232 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: maaş günü: onay yeni dönemi açar
+03:29 +233 ~15: /home/runner/work/payday-plan/payday-plan/test/app_test.dart: (tearDownAll)
+03:29 +233 ~15: All tests passed!
+exit 0
+== store shots
+
+::group::✅ Passing tests
+✅ mağaza görselleri en
+✅ mağaza görselleri en_GB
+✅ mağaza görselleri es
+✅ mağaza görselleri pt
+✅ mağaza görselleri fr
+✅ mağaza görselleri de
+✅ mağaza görselleri it
+✅ mağaza görselleri nl
+✅ mağaza görselleri sv
+✅ mağaza görselleri hr
+✅ mağaza görselleri el
+✅ mağaza görselleri tr
+✅ mağaza görselleri ja
+✅ mağaza görselleri ko
+✅ mağaza görselleri ar
+::endgroup::
+
+🎉 15 tests passed.
+exit 0
