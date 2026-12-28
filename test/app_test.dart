@@ -33,6 +33,7 @@ import 'package:payday_plan/widgets/scene.dart';
 import 'package:payday_plan/screens/ask_screen.dart';
 import 'package:payday_plan/screens/chats_screen.dart';
 import 'package:payday_plan/widgets/command_rows.dart';
+import 'package:payday_plan/widgets/common.dart';
 import 'package:payday_plan/widgets/economist_card.dart';
 import 'package:payday_plan/widgets/forms.dart';
 import 'package:payday_plan/widgets/free_math.dart';
