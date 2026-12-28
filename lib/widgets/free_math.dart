@@ -50,9 +50,11 @@ List<(String, String, String, FreePart?)> freeLines(BuildContext context) {
         p.amount < 0 ? m.formatMinus(-p.amount) : m.formatPlus(p.amount),
         p,
       ),
-    (l.safeRow, '', m.format(plan.safeToSpend), null),
+    plan.current.openGap > 0
+        ? (l.shortRow, '', m.formatMinus(plan.current.openGap), null)
+        : (l.safeRow, '', m.format(plan.safeToSpend), null),
     // Ana ekrandaki rakamın aynısı.
-    if (plan.daysLeft > 1)
+    if (plan.daysLeft > 1 && plan.current.openGap == 0)
       (
         l.todayLabel,
         '÷ ${plan.daysLeft}',

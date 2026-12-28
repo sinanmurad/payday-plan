@@ -1,14 +1,12 @@
 import 'advisor.dart';
 import 'command.dart';
 import 'day.dart';
-import 'economist.dart';
-import 'habits.dart';
 import 'ledger.dart';
 import 'money.dart';
 import 'planner.dart';
 
-/// EKONOMİSTE GİDEN ÖZET. Bütün hesap telefonda yapılır; yapay zeka yalnızca
-/// yorumlar. Kayıtların adı, notlar ve kimlik gitmez: her kayıt [B1], [C2]
+/// EKONOMİSTE GİDEN KAYIT LİSTESİ: ne istendiği bundan anlaşılır. Rakamlı
+/// sonuçlar talk.dart'tadır. Kayıtların adı, notlar ve kimlik gitmez: her kayıt [B1], [C2]
 /// gibi bir kodla anılır, ad cevap gelince telefonda yerine konur.
 class Brief {
   const Brief(this.facts, this.items, this.money);
@@ -35,13 +33,14 @@ class Brief {
       if (a is! Map) continue;
       final kind = CommandKind.values.asNameMap()[a['kind']];
       final code = a['item'];
-      final item = code is String ? _find(code) : null;
+      final item = code is String ? find(code) : null;
       final n = a['amount'];
-      final minor = n is num && n.isFinite && n > 0
+      final minor = n is num && n.isFinite && n >= 0
           ? (n * money.unit).round()
           : null;
-      final amount =
-          minor != null && minor > 0 && minor <= Money.maxAmount ? minor : null;
+      final whole =
+          minor != null && minor <= Money.maxAmount ? minor : null;
+      final amount = whole == 0 ? null : whole;
       final d = a['day'];
       final day = d is int && d >= 1 && d <= 31 ? d : null;
       var name = a['name'] is String ? (a['name'] as String).trim() : '';
@@ -55,7 +54,7 @@ class Brief {
       final card = item?.kind == ItemKind.card ? item : null;
       final pay = switch (a['pay']) {
         'cash' => Living.cash,
-        final String p when _find(p)?.kind == ItemKind.card => _find(p)!.id,
+        final String p when find(p)?.kind == ItemKind.card => find(p)!.id,
         _ => null,
       };
       // Aynı adlı günlük gider varsa ikincisi açılmaz.
@@ -109,6 +108,9 @@ class Brief {
                       ? pay
                       : null)
               : Command(CommandKind.open, item: item),
+        CommandKind.todayCost
+            when item?.kind == ItemKind.living && whole != null =>
+          Command(kind!, item: item, amount: whole),
         CommandKind.open
             when item != null && item.kind != ItemKind.spend =>
           Command(kind!, item: item),
@@ -128,7 +130,8 @@ class Brief {
     return out.take(4).toList();
   }
 
-  Item? _find(String s) {
+  /// Kod ya da ad.
+  Item? find(String s) {
     final code = _code.firstMatch(s)?[1];
     if (code != null) return items[code];
     final name = foldText(s.trim());
@@ -156,7 +159,7 @@ bool _mentions(String text, String name) {
       .hasMatch(text);
 }
 
-/// [asked]: soruda geçen tutar. [livingNames]: gider kimliği → görünen ad.
+/// [livingNames]: gider kimliği → görünen ad.
 Brief briefOf(
   Facts f,
   Money money, {
@@ -164,7 +167,6 @@ Brief briefOf(
   required Map<String, int> cardsLeft,
   required Map<String, String> livingNames,
   Map<Cat, String> catNames = const {},
-  int? asked,
 }) {
   final plan = f.plan;
   final today = plan.today;
@@ -195,9 +197,6 @@ Brief briefOf(
         'id': code('C', i, ItemKind.card, c.id, c.name),
         if (c.limit > 0) 'limit': n(c.limit),
         if (cardsLeft[c.id] case final int left) 'available': n(left),
-        'paidPerMonth': n(c.monthly(f.loadOf(c))),
-        if (c.growth(f.loadOf(c)) > 0)
-          'debtGrowsPerMonth': n(c.growth(f.loadOf(c))),
       },
   ];
   String from(String? pay) => pay == Living.anyCard
@@ -223,7 +222,6 @@ Brief briefOf(
         'type': x.cat.name,
         'amount': n(x.amount),
         'per': x.every.name,
-        'perMonth': n(x.perYear ~/ 12 ~/ unit * unit),
         'paidFrom': from(x.pay),
       },
   ];
@@ -274,42 +272,6 @@ Brief briefOf(
       },
   ];
 
-  Map<String, num> spent(int days) {
-    final sums = <Cat, int>{};
-    for (final s in f.spends) {
-      if (s.auto || s.day > today || s.day.daysUntil(today) >= days) continue;
-      sums[s.cat] = (sums[s.cat] ?? 0) + s.amount;
-    }
-    return {for (final e in sums.entries) e.key.name: n(e.value)};
-  }
-
-  final report = reportFor(f);
-  final month = report.month;
-  final gap = plan.openGaps.firstOrNull;
-  final buy =
-      asked != null && asked > 0 ? checkBuy(plan, asked) : null;
-
-  // Sıradaki ödemeler: parası hazır mı, motor söyler.
-  for (final c in f.cards) {
-    if (codes[c.id] case final String k) codes[c.billId] = k;
-  }
-  for (final d in f.debts) {
-    if (codes[d.id] case final String k) codes[d.bill.id] = k;
-  }
-  final short = {
-    for (final p in plan.periods)
-      for (final b in p.unpaidBills) b.key,
-  };
-  final payments = [
-    for (final p in plan.periods)
-      for (final b in p.bills)
-        if (codes[b.bill.id] != null) b,
-  ]..sort((a, b) => a.date.compareTo(b.date));
-  final habits = f.living.where((x) => x.cat.isHabit).toList()
-    ..sort((a, b) => b.perYear.compareTo(a.perYear));
-
-  final habit = habitsOf(f);
-
   // Soruda adı geçen kayıtlar: ad değil kodu gider.
   final folded = foldText(question);
   final about = [
@@ -317,92 +279,11 @@ Brief briefOf(
       if (_mentions(folded, foldText(e.value.name))) e.key,
   ];
 
-  final parts = plan.freeParts;
   return Brief({
     'today': '$today',
+    'salaryDate': '${plan.nextPayday}',
     'currency': money.currency,
-    'writeMoneyLike': money.format(1234 * unit),
     if (about.isNotEmpty) 'questionIsAbout': about,
-    'inAccount': n(plan.accountNow),
-    'nextSalary': {
-      'date': '${plan.input.nextPay}',
-      'daysLeft': plan.daysLeft,
-      'amount': n(plan.input.rateAt(plan.input.nextPay)),
-      'repeats': plan.input.pay.repeat.name,
-    },
-    'safeToSpendUntilSalary': n(plan.safeToSpend ~/ unit * unit),
-    'safeToSpendToday':
-        n((todayLeft(plan, f.spends).clamp(0, Money.maxAmount)) ~/ unit * unit),
-    if (parts.isNotEmpty)
-      'whyFree': {
-        'start': n(plan.accountNow),
-        'minus': [
-          for (final p in parts)
-            {
-              'amount': n(-p.amount),
-              ...switch (p.kind) {
-                FreeKind.living => {
-                    'what': 'everyday costs paid from the account',
-                    'days': plan.daysLeft,
-                  },
-                FreeKind.bill => {
-                    'id': codes[p.due!.bill.id],
-                    'date': '${p.due!.date}',
-                  },
-                FreeKind.held => {
-                    'what': 'kept for payments of a coming salary that the '
-                        'salary alone does not cover',
-                    if (p.key != null) 'salaryOf': '${p.key}',
-                  },
-                FreeKind.reserved => {'what': 'savings in the same account'},
-                FreeKind.extra => {'what': 'other income added'},
-                FreeKind.notYet => {'what': 'income that has not arrived yet'},
-              },
-            },
-        ],
-        'leaves': n(plan.safeToSpend),
-      },
-    if (gap != null)
-      'shortage': {'amount': n(gap.openGap), 'before': '${gap.end}'},
-    'typicalMonth': {
-      'comesIn': n(month.income),
-      'billsFromAccount': n(month.bills),
-      'livingFromAccount': n(month.living),
-      'cardPayments': n(month.cards),
-      'debtPayments': n(month.debts),
-      'leftOver': n(month.left),
-      'health': report.health.name,
-      if (report.sixMonths > 0) 'missingAfterSixMonths': n(report.sixMonths),
-    },
-    if (report.cuts.isNotEmpty)
-      'possibleCuts': [
-        for (final c in report.cuts)
-          {
-            'id': codes[c.item.id],
-            'to': n(c.to),
-            'savesPerMonth': n(c.saves),
-          },
-      ],
-    'nextPayments': [
-      for (final b in payments.take(6))
-        {
-          'id': codes[b.bill.id],
-          'date': '${b.date}',
-          'amount': n(b.bill.amount),
-          'paidOutOf': b.date < plan.nextPayday
-              ? 'money in the account now'
-              : 'a coming salary',
-          'moneyIsReady': !short.contains(b.key),
-        },
-    ],
-    if (habits.isNotEmpty)
-      'savingIdeas': [
-        for (final x in habits.take(3))
-          {
-            'id': codes[x.id],
-            'halvingItSavesPerMonth': n(x.perYear ~/ 24 ~/ unit * unit),
-          },
-      ],
     'bills': bills,
     'cards': cards,
     'living': living,
@@ -410,32 +291,5 @@ Brief briefOf(
     'goals': goals,
     'otherIncome': incomes,
     if (done.isNotEmpty) 'todaySpending': done,
-    'spentLast7Days': spent(7),
-    'spentLast30Days': spent(30),
-    'habits': {
-      'daysWithRecords': habit.daysWithRecords,
-      'weekendPerDay': n(habit.weekendPerDay ~/ unit * unit),
-      'weekdayPerDay': n(habit.weekdayPerDay ~/ unit * unit),
-      'previous7Days': n(habit.previous7Days),
-      'cardShare': habit.cardShare,
-      'realVersusListed': [
-        for (final (cat, listed, real) in habit.real.take(3))
-          {
-            'type': cat.name,
-            'listedPerMonth': n(listed ~/ unit * unit),
-            'recordedIn30Days': n(real),
-          },
-      ],
-      'savedPerPeriod': n(habit.savedPerPeriod ~/ unit * unit),
-    },
-    if (buy != null)
-      'check': {
-        'ifSpentTodayFromAccount': n(asked!),
-        'verdict': buy.verdict.name,
-        'dailyBefore': n(buy.before ~/ unit * unit),
-        'dailyAfter': n(buy.after ~/ unit * unit),
-        if (buy.gapAmount > 0) 'causesShortage': n(buy.gapAmount),
-        if (buy.earliest != null) 'affordableFrom': '${buy.earliest}',
-      },
   }, items, money);
 }

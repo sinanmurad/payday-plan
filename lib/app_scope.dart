@@ -59,6 +59,8 @@ class Dates {
   static void setUp() => DateFormat.useNativeDigitsByDefaultFor('ar', false);
 
   String short(Day d) => DateFormat.MMMd(locale).format(d.toLocal(12));
+  /// Cümle içinde: "18 Ocak".
+  String day(Day d) => DateFormat.MMMMd(locale).format(d.toLocal(12));
   String month(Day d) => DateFormat.yMMM(locale).format(d.toLocal(12));
   String fullMonth(Day d) =>
       DateFormat.yMMMM(locale).format(d.toLocal(12));

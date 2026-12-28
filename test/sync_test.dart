@@ -3,11 +3,14 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:payday_plan/engine/advisor.dart';
+import 'package:payday_plan/engine/brief.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/flow.dart';
 import 'package:payday_plan/engine/ledger.dart';
+import 'package:payday_plan/engine/money.dart';
 import 'package:payday_plan/engine/planner.dart';
 import 'package:payday_plan/engine/recurrence.dart';
+import 'package:payday_plan/engine/talk.dart';
 import 'package:payday_plan/services/plan_store.dart';
 import 'package:payday_plan/widgets/horizon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,6 +20,7 @@ import 'support.dart';
 /// SENKRON TESTİ: her işlemden sonra rakam tam gerektiği kadar değişmeli ve
 /// bütün ekranlar aynı rakamı vermeli.
 void main() {
+  final lira = Money('TRY', 'tr');
   late Day today;
   late SharedPreferences prefs;
   PlanStore open() => PlanStore(prefs, today: () => today);
@@ -56,6 +60,29 @@ void main() {
           p.safeToSpend, reason: 'hesap kartı: $why');
     }
     expect(eveningValues(p).first, p.inAccount, reason: 'manzara: $why');
+    // Yapay zekaya verilen rakam, ana ekrandakinin aynısı.
+    final f = s.facts!;
+    final t = talkOf(
+        f,
+        lira,
+        briefOf(f, lira,
+            question: '', cardsLeft: s.cardsLeft, livingNames: const {}),
+        date: (d) => '$d',
+        cardsLeft: s.cardsLeft);
+    expect(t.values['account']!.$1.replaceAll(RegExp(r',\d\d$'), ''),
+        lira.formatFloor(p.inAccount).replaceAll(RegExp(r',\d\d$'), ''),
+        reason: 'yapay zeka hesap: $why');
+    if (p.current.openGap == 0) {
+      expect(t.fill('{free}'), contains(lira.formatFloor(p.safeToSpend)),
+          reason: 'yapay zeka: $why');
+      final left = todayLeft(p, s.data!.spends);
+      if (left >= lira.unit) {
+        expect(t.fill('{today}'), contains(lira.formatFloor(left)));
+      }
+    }
+    for (final x in t.findings) {
+      expect(t.fill(x), isNotNull, reason: x);
+    }
     final again = PlanData.tryParse(jsonEncode(s.data!.toJson()))!;
     final q = Plan.build(again.inputAt(today), today);
     expect((q.safeToSpend, q.inAccount), (p.safeToSpend, p.inAccount),

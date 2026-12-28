@@ -14,9 +14,9 @@ abstract final class AppConfig {
   /// Yıllık abonelik. Mağazada tanımlı değilse uygulamada hiç görünmez.
   static const String yearlyId = 'com.saldovero.app.yearly';
 
-  /// Ekonomist: kendi sunucumuz (server/economist).
+  /// Ekonomist: kendi sunucumuz (server/saldo).
   static const String economistUrl =
-      'https://ngjreblajvtkyhlioyos.supabase.co/functions/v1/economist';
+      'https://ngjreblajvtkyhlioyos.supabase.co/functions/v1/saldo';
 
   static const String termsUrl =
       'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';

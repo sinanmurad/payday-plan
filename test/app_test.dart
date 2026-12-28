@@ -1203,7 +1203,8 @@ void main() {
       await t.enterText(find.byType(TextField), '???');
       await t.testTextInput.receiveAction(TextInputAction.send);
       await t.pumpAndSettle();
-      expect(app.economist.asked.last.$2['whyFree'], isNotNull);
+      expect((app.economist.told['values']! as Map)['free'],
+          isNotNull);
       expect(find.textContaining(l.essentialsRow), findsOneWidget);
       expect(find.text(l.safeRow), findsOneWidget);
       await _shot(t, '${lang}_81_sohbette_hesap');
@@ -1470,9 +1471,57 @@ void main() {
       await app.store.saveLiving(x.copyWith(amount: x.amount + i * 100));
       await t.pumpAndSettle();
     }
-    expect(find.text('İkinci söz.'), findsOneWidget);
-    expect(app.economist.asked, hasLength(4)); // günde en çok dört
+    // Günde en çok dört; sonrasında eski söz değil, hiç söz gösterilir.
+    expect(app.economist.asked, hasLength(4));
+    expect(find.text('Birinci söz.'), findsNothing);
+    expect(find.text('İkinci söz.'), findsNothing);
   });
+
+  testWidgets('yapay zekanın sözündeki rakam canlıdır, kendi rakamı gösterilmez',
+      (t) async {
+    _size(t, const Size(390, 844));
+    final app = await _smd(t, 'tr', pay: '');
+    final l = await AppLocalizations.delegate.load(_locale('tr'));
+    final m = Money('TRY', 'tr');
+    app.economist.answer = const Answer('Maaşa kadar {free} serbest.');
+    await app.store.setEconomist(true);
+    await t.pumpAndSettle();
+    String said() =>
+        'Maaşa kadar ${m.formatFloor(app.store.plan!.safeToSpend)} serbest.';
+    final first = said();
+    expect(find.text(first), findsOneWidget);
+    final asked = app.economist.asked.length;
+    await app.store.spend(100000, essentials: false, cat: Cat.eatingOut);
+    await t.pumpAndSettle();
+    expect(said(), isNot(first));
+    expect(find.text(said()), findsOneWidget);
+    expect(app.economist.asked, hasLength(asked));
+    await _shot(t, 'tr_83_canli_soz');
+
+    await _open(t, const AskScreen());
+    Future<void> say(String q) async {
+      await t.enterText(find.byType(TextField), q);
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      await t.pumpAndSettle();
+    }
+
+    // Kendi yazdığı rakam ya da uydurduğu ad: uygulamanın hesabı görünür.
+    for (final bad in ['Elinde 9.999 var.', 'Elinde {uydurma} var.']) {
+      app.economist.answer = Answer(bad);
+      await say('ne kadar');
+      expect(find.textContaining('9.999'), findsNothing);
+    }
+    expect(find.text(l.ecoMathOnly), findsNWidgets(2));
+    await _shot(t, 'tr_84_kendi_hesabi');
+    // Sorulan hesap telefonda, plan motoruyla yapılır.
+    app.economist
+      ..calc = const [
+        {'kind': 'buy', 'item': null, 'amount': 500, 'months': null, 'date': null},
+      ]
+      ..answer = const Answer('Olur, {r1_rest} kalır.');
+    final rest = app.store.plan!.safeToSpend - 50000;
+    await say('500 harcasam');
+    expect(find.text('Olur, ${m.formatFloor(rest)} kalır.'), findsOneWidget);  });
 
   testWidgets('limiti yetmeyen kartla kaydedilmez, limit düzeltilince olur',
       (tester) async {

@@ -552,7 +552,8 @@ class PlanStore extends ChangeNotifier {
           _insight!.lang != lang ||
           _insight!.stamp != stamp && _insight!.asks < 4);
 
-  /// Planın kendisi değişti mi? Harcama ve bakiye bunu değiştirmez.
+  /// Planın kendisi ya da durumu değişti mi? Sıradan harcama bunu değiştirmez;
+  /// sözün içindeki rakamlar zaten her çizimde yenilenir.
   String get stamp {
     final d = _data;
     if (d == null) return '';
@@ -564,6 +565,10 @@ class PlanStore extends ChangeNotifier {
       ])
         j[k],
       for (final c in d.cards) c.id,
+      // Söylenecek şeyi değiştiren durumlar: eksik açıldı, para bitti.
+      plan!.current.openGap > 0,
+      plan!.safeToSpend > 0,
+      '${plan!.nextPayday}',
     ]);
     var h = 7;
     for (final c in text.codeUnits) {

@@ -84,17 +84,23 @@ class FakeSubscription implements SubscriptionService {
 class FakeEconomist implements EconomistService {
   Answer answer = const Answer('');
   Object? error;
+  /// Sorudan anlaşılan hesaplar ve telefonun verdiği rakamlar.
+  List<Object?> calc = const [];
+  Map<String, Object?> told = const {};
   final asked = <(String, Map<String, Object?>, List<Said>)>[];
 
   @override
   Future<Answer> ask({
     required String question,
     required String lang,
-    required Map<String, Object?> facts,
+    required Map<String, Object?> records,
+    required Numbers numbers,
     List<Said> past = const [],
+    bool home = false,
   }) async {
-    asked.add((question, facts, past));
+    asked.add((question, records, past));
     if (error != null) throw error!;
+    told = numbers(calc);
     return answer;
   }
 }

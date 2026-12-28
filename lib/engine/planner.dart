@@ -401,10 +401,11 @@ class Plan {
   int get safeToSpend => current.free;
 
   /// [inAccount] ile başlayıp [safeToSpend]'e varan hesap: toplamı her zaman
-  /// tutar (açık varken "güvenle harca" yoktur, liste de boştur).
+  /// tutar (açık varken eksik olan tutara).
   List<FreePart> get freeParts {
     final now = current;
-    if (now.openGap > 0) return const [];
+    // Yolda gelir varken eksik, en dip güne göredir; tek toplamla yazılamaz.
+    if (now.openGap > 0 && now.extras.isNotEmpty) return const [];
     var held = now.held;
     return [
       if (now.essentials > livingSoFar)

@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:payday_plan/engine/brief.dart';
 import 'package:payday_plan/engine/command.dart';
+import 'package:payday_plan/engine/recurrence.dart';
 import 'package:payday_plan/engine/reply.dart';
 import 'package:payday_plan/engine/advisor.dart';
 import 'package:payday_plan/engine/day.dart';
 import 'package:payday_plan/engine/habits.dart';
+import 'package:payday_plan/engine/talk.dart';
 import 'package:payday_plan/engine/ledger.dart';
 import 'package:payday_plan/engine/money.dart';
 import 'package:payday_plan/services/plan_store.dart';
@@ -25,11 +27,13 @@ void main() {
     await store.spend(45000,
         essentials: false, cat: Cat.food, note: 'gizli not');
   });
-  Brief brief(String q, {int? asked}) => briefOf(store.facts!, money,
+  Brief brief(String q) => briefOf(store.facts!, money,
       question: q,
       cardsLeft: store.cardsLeft,
-      livingNames: const {'sigara': 'Sigara'},
-      asked: asked);
+      livingNames: const {'sigara': 'Sigara'});
+  Talk talk([List<Object?> calc = const []]) =>
+      talkOf(store.facts!, money, brief('x'),
+          date: (d) => '$d', cardsLeft: store.cardsLeft, calc: calc);
 
   test('adlar ve notlar özete girmez, özet küçüktür', () {
     final text = jsonEncode(brief('Doğalgazı ne yapayım?').facts);
@@ -54,21 +58,84 @@ void main() {
     expect(about('sigarayı bıraksam'), ['Sigara']);
   });
 
-  test('ödeme sırası: tarih sırası, kod ve paranın hazır olması', () {
-    final b = brief('x');
-    final list = (b.facts['nextPayments'] as List).cast<Map>();
-    expect(list, isNotEmpty);
-    final dates = [for (final p in list) p['date'] as String];
-    expect(dates, [...dates]..sort());
-    for (final p in list) {
-      expect(b.items.containsKey(p['id']), isTrue);
-      expect(p['moneyIsReady'], isA<bool>());
+  test('rakamlar: ana ekranla aynı, bulgudaki her ad tanımlı', () {
+    final t = talk();
+    final p = store.plan!;
+    expect(t.values['account']!.$1, money.format(p.inAccount));
+    expect(t.values['free']!.$1, money.formatFloor(p.safeToSpend));
+    expect(t.values['today']!.$1,
+        money.formatFloor(todayLeft(p, store.data!.spends)));
+    for (final f in t.findings) {
+      expect(t.fill(f), isNotNull, reason: f);
+      // Bulguda çıplak rakam yok: model ancak ad görür.
+      expect(
+          f.replaceAll(Talk.token, '').replaceAll(RegExp(r'\[\w+\]'), ''),
+          isNot(matches(RegExp(r'\d'))),
+          reason: f);
     }
-    final ideas = (b.facts['savingIdeas'] as List).cast<Map>();
+    for (final secret in ['Dogalgaz', 'Axess', 'Murat', 'Okul', 'gizli']) {
+      expect(jsonEncode(t.toJson()).contains(secret), isFalse, reason: secret);
+    }
     // Sigara günde 130: yılda 47.450, yarısı ayda 1.977.
-    expect(
-        ideas.map((i) => (b.items[i['id']]!.name, i['halvingItSavesPerMonth'])),
-        contains(('Sigara', 1977)));
+    expect(t.values.values.map((v) => v.$1), contains('₺1.977'));
+    expect(t.fill('{yok} var'), isNull);
+  });
+
+  test('hesaplar plan motorundan; tarih para sanılmaz', () {
+    Map<String, Object?> c(String kind,
+            {Object? amount, Object? item, Object? months, Object? date}) =>
+        {'kind': kind, 'amount': amount, 'item': item, 'months': months, 'date': date};
+    final p = store.plan!;
+    final t = talk([
+      c('buy', amount: 990000),
+      c('onDay', date: '${p.nextPayday}'),
+      c('save', amount: 60000, months: 6),
+      c('hack', amount: 5),
+      c('daily', amount: 100),
+    ]);
+    expect(t.results, hasLength(4));
+    expect(t.results[0], contains('verdict NO'));
+    expect(t.results[1], contains('a salary comes'));
+    for (final r in t.results) {
+      expect(t.fill(r), isNotNull, reason: r);
+    }
+    expect(t.values['r2_date']!.$1, '${p.nextPayday}');
+    expect(talk([c('onDay', date: '2030-01-01')]).results.single,
+        contains('too far'));
+    expect(talk([c('buy', amount: -5), c('buy'), 'çöp']).results, isEmpty);
+  });
+
+  test('iki haftada bir maaş ve tek seferlik maaş doğru anlatılır', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = PlanStore(await SharedPreferences.getInstance(),
+        today: () => Day(2026, 12, 28));
+    await s.saveSetup(
+      currency: 'USD',
+      balance: 90000,
+      paycheck: 200000,
+      pay: Recurrence(Repeat.biweekly, Day(2027, 1, 8)),
+      bills: [bill('Rent', 180000, Day(2027, 1, 10))],
+    );
+    final usd = Money('USD', 'en');
+    Talk of() {
+      final f = s.facts!;
+      return talkOf(
+          f,
+          usd,
+          briefOf(f, usd,
+              question: 'x', cardsLeft: const {}, livingNames: const {}),
+          date: (d) => '$d',
+          cardsLeft: const {});
+    }
+
+    final t = of();
+    // Bir maaş dönemi: 2.000 gelir, 1.800 kira, 200 kalır. Aylık değil.
+    expect(t.values['salary']!.$1, r'$2,000');
+    expect(t.values['next_bills']!.$1, r'$1,800');
+    expect(t.values['next_free']!.$1, r'$200');
+    expect(t.values['next_end']!.$1, '2027-01-22');
+    await s.setPay(Day(2027, 1, 8), 250000, onward: false);
+    expect(of().values['salary']!.$1, r'$2,500');
   });
 
   test('alışkanlık yalnızca kayıttan çıkar; az kayıtla hüküm verilmez', () {
@@ -100,13 +167,6 @@ void main() {
     expect(x.weekdayPerDay, (10 * 10000 + 40000) ~/ 10);
     expect(x.previous7Days, 2 * 30000 + 5 * 10000);
     expect(x.cardShare, 40000 * 100 ~/ 260000);
-  });
-
-  test('tutar sorulunca hüküm uygulamadan gelir', () {
-    expect(brief('x').facts.containsKey('check'), isFalse);
-    final check = brief('x', asked: 99000000).facts['check'] as Map;
-    expect(check['ifSpentTodayFromAccount'], 990000);
-    expect(check['verdict'], 'no');
   });
 
   test('cevap: kodlar ada döner, yapılamayan öneri atılır', () {

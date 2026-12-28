@@ -6,7 +6,7 @@ import '../engine/chats.dart';
 import '../engine/command.dart';
 import '../engine/ledger.dart';
 import '../engine/money.dart';
-import '../engine/quick.dart';
+import '../engine/talk.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/ask_screen.dart';
 import '../services/economist_service.dart';
@@ -41,16 +41,7 @@ Future<Told> askEconomist({
   List<Chat> linked = const [],
 }) async {
   final store = scope.store;
-  final data = store.data!;
-  final brief = briefOf(
-    store.facts!,
-    money,
-    question: question,
-    cardsLeft: store.cardsLeft,
-    livingNames: {for (final x in data.living) x.id: livingName(l, x)},
-    catNames: {for (final c in Cat.values) c: catLabel(l, c)},
-    asked: readSpend(question, money: money, cards: data.cards).amount,
-  );
+  final (brief, numbers) = readPlan(store, l, money, lang, question: question);
   final codes = {for (final e in brief.items.entries) e.value.id: e.key};
   List<Said> said(List<ChatTurn> turns, int last, [String? from]) => [
         for (final t in turns.skip(turns.length > last ? turns.length - last : 0))
@@ -58,41 +49,95 @@ Future<Told> askEconomist({
             if (t.question.isNotEmpty) Said(t.question, mine: true, from: from),
             Said(
               t.commands.isEmpty
-                  ? t.recoded(codes)
+                  ? _bare(t.recoded(codes))
                   : '${t.recoded(codes)} (WAITING: not saved yet)',
               mine: false,
               from: from,
             ),
           ],
       ];
+  Talk? talk;
+  final home = question == l.ecoDaily;
   final a = await scope.economist.ask(
     question: question,
     lang: lang.split(RegExp('[-_]')).first,
-    // Ana ekrandaki söz kısa olur.
-    facts: {...brief.facts, if (question == l.ecoDaily) 'homeCard': true},
+    records: brief.facts,
+    numbers: (calc) => (talk = numbers(calc)).toJson(),
     past: [
       for (final c in linked) ...said(c.turns, 4, '${c.day}'),
       ...said(past, 8),
     ],
+    home: home,
   );
-  final text = brief.named(a.text);
-  if (text.isEmpty) throw AskFailed('empty');
-  final commands = brief.commands(a.actions, canPay: store.canPay);
-  // Değişiklik önerisi hangi kayda ait anlaşılmadıysa söz verilmez.
-  if (question != l.ecoDaily &&
-      commands.isEmpty &&
-      a.actions is List && (a.actions as List).isNotEmpty) {
-    return Told('NOTHING CHANGED: the record was not understood.', l.ecoMissed,
-        const [], const {});
+  if (a.actions case final List<Object?> all when all.isNotEmpty && !home) {
+    final commands = brief.commands(all, canPay: store.canPay);
+    // Değişiklik önerisi hangi kayda ait anlaşılmadıysa söz verilmez.
+    return commands.isEmpty
+        ? Told('NOTHING CHANGED: the record was not understood.', l.ecoMissed,
+            const [], const {})
+        : Told(
+            'PROPOSED: ${[
+              for (final c in commands)
+                '${c.kind.name} ${c.item == null ? 'a new record' : '[${codes[c.item!.id]}]'}',
+            ].join(', ')}',
+            l.ecoConfirmAsk,
+            commands,
+            {for (final e in brief.items.entries) e.key: e.value.id},
+          );
+  }
+  final text = readAnswer(a.text, brief, talk ?? numbers(const []));
+  if (text == null) {
+    if (home || store.plan!.freeParts.isEmpty) throw AskFailed('empty');
+    return Told('ONLY THE CALCULATION WAS SHOWN.', l.ecoMathOnly, const [],
+        const {}, math: true);
   }
   return Told(
-    a.text,
+    a.text!,
     text,
-    commands,
+    const [],
     {for (final e in brief.items.entries) e.key: e.value.id},
     math: a.math,
   );
 }
+
+/// Kayıt listesi ve rakamlar, hep şu anki plandan.
+(Brief, Talk Function(List<Object?>)) readPlan(
+    PlanStore store, AppLocalizations l, Money money, String lang,
+    {String question = ''}) {
+  final data = store.data!;
+  final facts = store.facts!;
+  final brief = briefOf(
+    facts,
+    money,
+    question: question,
+    cardsLeft: store.cardsLeft,
+    livingNames: {for (final x in data.living) x.id: livingName(l, x)},
+    catNames: {for (final c in Cat.values) c: catLabel(l, c)},
+  );
+  return (
+    brief,
+    (calc) => talkOf(facts, money, brief,
+        date: Dates(lang).day, cardsLeft: store.cardsLeft, calc: calc),
+  );
+}
+
+/// Yapay zekanın cümlesi, rakamları ve adları yerinde. Kendi yazdığı bir rakam
+/// ya da bilinmeyen bir ad varsa null: ekrana çıkmaz.
+String? readAnswer(String? raw, Brief brief, Talk talk) {
+  if (raw == null || raw.trim().isEmpty) return null;
+  final own = raw
+      .replaceAll(Talk.token, '')
+      .replaceAll(RegExp(r'\[[BCDGILS]\d{1,2}\]'), '');
+  if (own.contains(RegExp(r'\p{N}', unicode: true))) return null;
+  final filled = talk.fill(raw);
+  if (filled == null) return null;
+  final text = brief.named(filled);
+  return text.isEmpty ? null : text;
+}
+
+/// Eski sürümün cevaplarındaki tutarlar bugün yanlış olabilir; gönderilmez.
+String _bare(String raw) =>
+    raw.replaceAll(RegExp(r'(?<![\[\w{])\d[\d.,]*'), '…');
 
 /// Ana ekrandaki ekonomist. İzin verildiyse günde bir kez plana bakar ve bu
 /// kişiye özel tek şeyi söyler; cevap telefonda durur, ertesi gün yenilenir.
@@ -161,6 +206,19 @@ class _EconomistCardState extends State<EconomistCard> {
           ));
   }
 
+  /// Söz, rakamları her çizimde yeniden konarak: harcama yazılınca o da
+  /// değişir. Plan değiştiyse eski söz gösterilmez.
+  String? _now(BuildContext context, PlanStore store, Insight? said) {
+    if (said == null ||
+        said.lang != context.lang ||
+        said.stamp != store.stamp) {
+      return null;
+    }
+    final (brief, numbers) =
+        readPlan(store, context.l10n, context.planMoney, context.lang);
+    return readAnswer(said.raw, brief, numbers(const []));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -169,13 +227,10 @@ class _EconomistCardState extends State<EconomistCard> {
     final said = store.insight;
     final text = store.economistOn != true
         ? l.ecoIntro
-        : said != null &&
-                said.lang == context.lang &&
-                !(store.insightBusy && said.stamp != store.stamp)
-            ? said.text
-            : store.insightBusy
+        : _now(context, store, said) ??
+            (store.insightBusy
                 ? l.ecoThinking
-                : l.ecoIntro;
+                : l.ecoIntro);
     void open() => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const AskScreen()));
     final long = text.runes.length > 70;
