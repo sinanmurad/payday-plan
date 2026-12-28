@@ -140,7 +140,7 @@ void main() {
     ]);
     expect(b.commands('x', canPay: (_) => true), isEmpty);
     expect(b.commands([a('paid', item: gas)], canPay: (_) => false), isEmpty);
-    expect(CommandKind.values, hasLength(14)); // sunucudaki liste ile aynı
+    expect(CommandKind.values, hasLength(15)); // sunucudaki liste ile aynı
   });
 
   test('sohbetten yönetim: günlük gider, harcama, hedef, borç', () {

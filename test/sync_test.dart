@@ -180,6 +180,10 @@ void main() {
                     y.living && !y.auto && y.cat == x.cat && y.id > d.checkAt))
               x,
         ];
+        // Bugünkü payı zaten sayılmış olanın bir günü eksiktir.
+        bool done(Living x) =>
+            x.actual[today] != null ||
+            x.since != null && x.since! > today;
         int? want; // güvenle harcanandaki beklenen değişim
         int? moved = 0; // hesaptaki paradaki beklenen değişim
         switch (rnd.nextInt(11)) {
@@ -208,20 +212,19 @@ void main() {
           case 5 when list.isNotEmpty:
             final x = list[rnd.nextInt(list.length)];
             await s.removeLiving(x.id);
-            want = x.amount * left -
-                (x.actual[today] == null ? 0 : x.amount);
+            want = x.amount * left - (done(x) ? x.amount : 0);
           case 6 when list.isNotEmpty:
             final x = list[rnd.nextInt(list.length)];
             final v = money(600);
             await s.saveLiving(x.copyWith(amount: v));
-            want = x.actual[today] == null
-                ? (x.amount - v) * left
-                : (x.amount - v) * (left - 1);
+            want = (x.amount - v) * (left - (done(x) ? 1 : 0));
           case 7 when list.isNotEmpty:
             final x = list[rnd.nextInt(list.length)];
             final v = rnd.nextInt(3) == 0 ? 0 : money(900);
             await s.setToday(x.id, v);
-            want = (x.actual[today] ?? x.amount) - v;
+            want = x.since != null && x.since! > today
+                ? 0
+                : (x.actual[today] ?? x.amount) - v;
             moved = null;
           case 8:
             final plan = d.living.isEmpty

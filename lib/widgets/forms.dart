@@ -534,6 +534,7 @@ class _LivingSheetState extends State<LivingSheet> {
       widget.item != null &&
       AppScope.read(context).store.data != null &&
       _every == Every.day &&
+      !(widget.item!.since != null && widget.item!.since! > _todayIs) &&
       !(AppScope.read(context).store.data?.onCard(_pay) ?? false);
 
   @override

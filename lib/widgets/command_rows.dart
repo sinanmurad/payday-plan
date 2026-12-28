@@ -134,7 +134,7 @@ Future<void> addLiving(BuildContext context,
     if (instead != null) await store.removeBill(instead.id);
     if (context.mounted) {
       await recordSpend(context, saved,
-          before: before, quiet: quiet, inside: (result! as Once).inside);
+          before: before, quiet: quiet, inside: result.inside);
     }
     return;
   }

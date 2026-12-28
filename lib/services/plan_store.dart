@@ -688,7 +688,9 @@ class PlanStore extends ChangeNotifier {
         continue;
       }
       if (y != null && (was || now)) {
-        put(y.copyWith(since: today, actual: {
+        // Bugünkü payı bakiyenin içindeyse yarından sürer.
+        final from = x.since != null && x.since! > today ? x.since! : today;
+        put(y.copyWith(since: from, actual: {
           if (y.actual[today] case final int v
               when now && y.every == Every.day)
             today: v,
@@ -728,6 +730,18 @@ class PlanStore extends ChangeNotifier {
     }
     return next.copyWith(living: living, spends: spends);
   }
+
+  /// "Bugün şu kadar tuttu" denen gider, az önce yazılan bakiyenin içindedir:
+  /// bugün bir daha düşmez.
+  static List<Living> _included(List<Living> all, Day today) => [
+        for (final x in all)
+          x.actual.containsKey(today)
+              ? x.copyWith(since: today.addDays(1), actual: {
+                  for (final e in x.actual.entries)
+                    if (e.key != today) e.key: e.value,
+                })
+              : x,
+      ];
 
   /// Kapanmış paylar bakiye kontrolünde gerçeğiyle değişir.
   static (PlanData, int) _reopened(PlanData d) {
@@ -776,7 +790,9 @@ class PlanStore extends ChangeNotifier {
   /// Bugün [id] gideri [spent] tuttu; yalnızca fark işlenir.
   Future<void> setToday(String id, int spent) => _set(_data!.copyWith(living: [
         for (final x in _data!.living)
-          x.id == id ? x.onDay(today, spent) : x,
+          x.id == id && !(x.since != null && x.since! > today)
+              ? x.onDay(today, spent)
+              : x,
       ]));
 
   /// Bu değişiklikle hesaptan çıkmış sayılan ödemeleri deftere yazar.
@@ -1384,6 +1400,7 @@ class PlanStore extends ChangeNotifier {
     final next = d.copyWith(
       balance: balance,
       asOf: today,
+      living: _included(d.living, today),
       billsPaid: _billsOut(d, alreadyPaid),
       spends: _trim(spends, today),
       lastDiff: diff,
@@ -1428,6 +1445,7 @@ class PlanStore extends ChangeNotifier {
     var fresh = d.copyWith(
       balance: balance,
       asOf: today,
+      living: _included(d.living, today),
       nextPay: next ?? day.addDays(14),
       paycheck: p.input.rateAt(day),
       raises: {
