@@ -240,3 +240,20 @@ Yayından 90 gün sonra 50 ödeyenden azsa bırak.
 - [x] Sohbette ve ana ekrandaki büyük rakama dokununca aynı hesap satır satır görünür; yapay zeka toplama yapmaz
 - [x] Sunucu tutmayan ya da eksik kalemli hesabı kullanıcıya göndermez (sunucu 30)
 - [x] "yanlış", "???" denince özür ve tekrar yok: hesap gösterilir, hangi satırın yanlış olduğu sorulur
+
+## Hesap ve yapay zeka yeniden yazıldı (28 Aralık 2026 12:31, smd onayı: "başla")
+- [x] 1 Harcama serbest paradan düşer, adı günlük giderle aynı olsa da ("içinden" ancak seçilirse)
+- [x] 2 Sonradan eklenen/değişen gider geçmiş günler için düşmez
+- [x] 3 Silinen gider iz bırakmaz; her giderin payı ayrı
+- [x] 4 Hesaptaki para tek: ana ekran, manzara, bakiye formu, yapay zeka (`Plan.inAccount`)
+- [x] 5 Hesap kartında gün sayısı ve tutar aynı döneme ait
+- [x] 6 Ana ekrandaki sözün rakamları her çizimde yenilenir; plan değiştiyse eski söz gizlenir
+- [x] 7 Ödenen faturanın günü değişince aynı ay ikinci kez gelmez
+- [x] 8, 9 Yapay zeka rakam yazamaz; adını yazar, rakamı telefon koyar; anlamı denetlenir (`talk.dart`, `server/saldo`)
+- [x] 10 Kusurlu cevap gönderilmez; uygulama kendi hesabını gösterir
+- [x] 11 Eski sohbetteki rakamlar gönderilmez
+- [x] 12 Tarih para sanılmaz: istek ayrı adımda anlaşılır
+- [x] 13 İki haftalık maaşta aylık giderle kıyas yok; sıradaki maaş dönemi plandan
+- [x] 14 Tek seferlik ve geciken maaş doğru gider
+- [x] Senkron testi: 250 kişi, 12.000 rastgele işlem (`test/sync_test.dart`)
+- [ ] Eski `economist` sunucusu 1.0.0 mağazadan kalkana kadar silinmez

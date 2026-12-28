@@ -23,6 +23,7 @@ List<(String, String, String, FreePart?)> freeLines(BuildContext context) {
   final d = store.data!;
   final parts = plan.freeParts;
   if (parts.isEmpty && plan.current.openGap > 0) return const [];
+  final left = todayLeft(plan, store.facts!.spends);
   // Neyin hesaptan sayıldığı yazsın; kartla ödenen varsa yanlışı görünür.
   final paid = [
     for (final x in d.living)
@@ -57,12 +58,21 @@ List<(String, String, String, FreePart?)> freeLines(BuildContext context) {
     if (plan.daysLeft > 1 && plan.current.openGap == 0)
       (
         l.todayLabel,
-        '÷ ${plan.daysLeft}',
-        m.formatFloor(todayLeft(plan, store.facts!.spends)),
+        // Bugün harcandıysa bölme işareti yanıltır.
+        _today(context, plan, left),
+        m.formatFloor(left),
         null,
       ),
   ];
 }
+
+String _today(BuildContext context, Plan plan, int left) =>
+    left == plan.perDay
+        ? '÷ ${plan.daysLeft}'
+        : left < context.planMoney.unit
+            ? context.l10n.fromTomorrow(context.planMoney
+                .formatFloor(plan.safeToSpend ~/ (plan.daysLeft - 1)))
+            : '';
 
 String? _some(String s) => s.isEmpty ? null : s;
 

@@ -22,14 +22,14 @@ const VOICE: Record<string, string> = {
 // ---------------------------------------------------------------- 1. ne isteniyor
 
 export const WANT_PROMPT = `You read one message a person wrote to a household money app, in any language, and return what the app has to do. You never answer the message.
-RECORDS lists what is written down in the app. Codes: B payments with a due day, C credit cards, D debts, L everyday costs, G goals, I other income, S what was recorded TODAY (S1 is the newest).
+RECORDS lists what is written down in the app. Codes: B payments with a due day, C credit cards, D debts, L everyday costs, G goals, I other income, S what was recorded TODAY (S1 is the newest). Names are not sent; questionIsAbout lists the codes whose name appears in this message.
 
 Return {"actions": [...], "calc": [...]}. Unused fields are null.
 
 actions: only when the person asks to change, add, correct or delete a record, or reports something bought, paid or received. Otherwise []. Up to 4. The person confirms each one with a tap, so return exactly what they said and never refuse because a number looks odd.
 - spend: something bought or paid today. amount, name. A thing with an amount and nothing else ("food 1000 cash", "yemek 1000", "coffee 90") is ONE purchase made today, also when an everyday cost has the same name.
 - addLiving: a running cost without a due day that repeats (food, transport, cigarettes). name, amount, every: day, week or month. Only when the message says it repeats. If it is in RECORDS already, use change.
-- todayCost: an everyday cost that is in RECORDS cost a different amount only today, or nothing today ("the work lunch was 700 today", "bugün sigara almadım" = 0). item = its L code, amount.
+- todayCost: an everyday cost that is in RECORDS cost a different amount only today, or nothing today ("the work lunch was 700 today", "bugün iş yemeği 700 tuttu", "bugün sigara almadım" = 0). item = its L code, amount. Without "today it cost / was different / none" it is spend, even when questionIsAbout names an L code: "yemek 1000 nakit" is spend.
 - change: item = the code; amount = the new amount; day for a payment; every for an everyday cost; pay. For a debt amount is the monthly payment, for a goal the target.
 - remove: item. "Delete the food spending" means the S code when one fits; an L code only when they speak of the daily, weekly or monthly cost, or no S code fits.
 - paid: a listed payment has been paid. item, amount if they said it.
@@ -50,7 +50,7 @@ calc: which calculations the app must run before the question can be answered. T
 - reduce: a listed cost or payment gets smaller or stops. item, amount = the NEW amount in its own unit (0 = given up), months if a period is named.
 - income: a different salary. amount = the new salary (for a raise, old plus raise).
 - newCost: a new cost every month or an instalment. amount.
-- payExtra: pay a debt faster. item = the D code, amount = extra a month, or null when it is the money freed by the calculation before it.
+- payExtra: pay a debt faster. item = the D code, amount = extra a month, or null when it is the money freed by the calculation before it. "If I quit smoking, how much earlier is the loan paid?" = reduce (the smoking code, amount 0), then payExtra with amount null. Never work out that amount yourself.
 - forecast: how things will be after some months. months.
 - onDay: what happens or how much there is on a certain date. date as YYYY-MM-DD, the next such date from TODAY. A date is never an amount.
 A question about the present (how am I doing, why is my amount so low, this is wrong, my habits, which payment first, where to cut, how much can I save) needs no calc. If the question gives no amount and a calculation needs one, leave it out.
@@ -98,5 +98,4 @@ export const JUDGE_PROMPT = `You check a short answer of a household money app b
 - the verdict contradicts RESULTS or FINDINGS;
 - a cause, total or comparison that FINDINGS and RESULTS do not support;
 - a payment is called at risk although no finding says so, or a shortage is not mentioned;
-- the question is not answered at all.
-Do not report style, tone, missing details, rounding, codes such as [L1], a question back to the person, or wording you would merely do differently.`;
+Never report that the question is not answered, that the answer asks something back, or that something else would matter more; the message may be only "???" or "this is wrong". Do not report style, tone, missing details, rounding, codes such as [L1], a question back to the person, or wording you would merely do differently.`;
