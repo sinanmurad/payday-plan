@@ -139,7 +139,7 @@ class HomeScreen extends StatelessWidget {
                 Expanded(
                   child: _Fact(
                     label: l.inAccount,
-                    value: m.format(plan.accountNow),
+                    value: m.format(plan.inAccount),
                     onTap: () => checkBalance(context),
                   ),
                 ),
@@ -187,7 +187,7 @@ class HomeScreen extends StatelessWidget {
                 AmountRow(
                   first: true,
                   label: l.inAccount,
-                  amount: m.format(plan.accountNow),
+                  amount: m.format(plan.inAccount),
                   onTap: () => checkBalance(context),
                 ),
                 for (final b in plan.upcomingBills)
@@ -200,10 +200,10 @@ class HomeScreen extends StatelessWidget {
                     actionIcon: Icons.check_rounded,
                     onTap: () => payBill(context, b),
                   ),
-                if (now.essentials > 0)
+                if (now.essentials > plan.livingSoFar)
                   AmountRow(
                     label: l.essentialsRow,
-                    amount: m.formatMinus(now.essentials),
+                    amount: m.formatMinus(now.essentials - plan.livingSoFar),
                   ),
                 if (plan.input.reserved > 0)
                   AmountRow(

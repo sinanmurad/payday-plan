@@ -102,7 +102,7 @@ class _SetupScreenState extends State<SetupScreen> {
     _currency = d.currency;
     final m = context.money(_currency);
     final plan = store.plan!;
-    _balance.text = m.toField(plan.accountNow);
+    _balance.text = m.toField(plan.inAccount);
     // Zam geldiyse bugün geçerli olan maaş.
     _paycheck.text = m.toField(d.inputAt(_today).rateAt(d.nextPay));
     _living = [...d.living];

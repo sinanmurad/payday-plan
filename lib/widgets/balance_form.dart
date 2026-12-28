@@ -19,7 +19,11 @@ class BalanceForm extends StatefulWidget {
     this.askPaidEarly = false,
     this.expectedPay,
     this.incomes = const [],
+    this.typed = false,
   });
+
+  /// [initial] kişinin yazdığı bakiye: işaretler onu değiştirmez.
+  final bool typed;
 
   /// Günü gelmiş diğer gelirler: bu bakiyenin içinde mi?
   final List<DueBill> incomes;
@@ -51,7 +55,7 @@ class _BalanceFormState extends State<BalanceForm> {
         ? ''
         : widget.money.toField(widget.expectedPay!),
   );
-  bool _typed = false;
+  late bool _typed = widget.typed;
   final _paid = <String>{};
   final _arrived = <String>{};
   bool _tried = false;

@@ -456,5 +456,12 @@
   "onceHint": "Telt alleen als uitgave van vandaag. Het herhaalt zich niet.",
   "recentSpends": "Je laatste uitgaven",
   "regularCosts": "Je vaste uitgaven",
-  "tapToEdit": "Tik erop om het te wijzigen of te verwijderen."
+  "tapToEdit": "Tik erop om het te wijzigen of te verwijderen.",
+  "spendExtra": "Extra, los hiervan",
+  "spendInside": "Hoort bij {name}",
+  "todayDiff": "Vandaag anders",
+  "todayOnly": "Alleen vandaag",
+  "cmdToday": "{name}, alleen vandaag",
+  "ecoConfirmAsk": "Bevestig en ik doe dit:",
+  "ecoMathOnly": "Dit is de berekening van de app:"
 }

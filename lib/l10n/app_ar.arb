@@ -456,5 +456,12 @@
   "onceHint": "يُحسب ضمن إنفاق اليوم فقط ولا يتكرر.",
   "recentSpends": "آخر مصاريفك",
   "regularCosts": "مصاريفك المنتظمة",
-  "tapToEdit": "اضغط على أي بند لتغييره أو حذفه."
+  "tapToEdit": "اضغط على أي بند لتغييره أو حذفه.",
+  "spendExtra": "إضافي ومنفصل",
+  "spendInside": "ضمن {name}",
+  "todayDiff": "اليوم مختلف",
+  "todayOnly": "اليوم فقط",
+  "cmdToday": "{name}، اليوم فقط",
+  "ecoConfirmAsk": "إذا أكدت فسأفعل هذا:",
+  "ecoMathOnly": "هذا حساب التطبيق نفسه:"
 }

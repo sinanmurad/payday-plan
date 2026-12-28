@@ -25,8 +25,6 @@ class PlanData {
     required this.nextPay,
     this.delayedTo,
     this.living = const [],
-    this.spentEssentials = 0,
-    this.spentOther = 0,
     this.bills = const [],
     this.paid = const {},
     this.accepted = const [],
@@ -64,8 +62,19 @@ class PlanData {
   final Day nextPay;
   final Day? delayedTo;
   final List<Living> living;
-  final int spentEssentials;
-  final int spentOther;
+
+  /// Son bakiyeden beri hesaptan yapılan, günlük gider payının içinden sayılan.
+  int get spentEssentials => _open.where((s) => s.living && !s.auto).fold(0, _add);
+
+  /// Son bakiyeden beri hesaptan yapılan, serbest paradan düşen. Değişen günlük
+  /// giderlerin eski payı da buradadır. Sayaç değil, kayıtların kendisi: ekran
+  /// ile kayıt ayrışamaz.
+  int get spentOther =>
+      _open.where((s) => s.auto ? s.closed : !s.living).fold(0, _add);
+
+  Iterable<Spend> get _open => spends
+      .where((s) => s.id > checkAt && s.card == null && s.bill == null);
+  static int _add(int sum, Spend s) => sum + s.amount;
   final List<Bill> bills;
 
   /// Ödeme anahtarı → bakiyeden bizim düştüğümüz tutar (0: kullanıcı zaten
@@ -158,6 +167,32 @@ class PlanData {
         saving.add(Pace(g.perPay, g.remaining));
       }
     }
+    // Günlük giderler tür tür: kahveye yazılan, yemeğin payını azaltmaz.
+    var adj = 0;
+    final planned = <Cat, int>{};
+    final gone = <Cat, int>{};
+    for (final x in living) {
+      if (onCard(x.pay)) continue;
+      final since = x.from(asOf);
+      final all = x.between(since, payday);
+      adj += all - (x.perWeek * since.daysUntil(payday) + 6) ~/ 7;
+      adj -= x.perWeek * asOf.daysUntil(since) ~/ 7;
+      planned[x.cat] = (planned[x.cat] ?? 0) + all;
+      gone[x.cat] = (gone[x.cat] ?? 0) +
+          x.between(since, today < payday ? today : payday) +
+          (x.every == Every.day ? x.actual[today] ?? 0 : 0);
+    }
+    var inside = 0;
+    var over = 0;
+    for (final s in _open) {
+      if (!s.living || s.auto) continue;
+      final left = planned[s.cat] ?? 0;
+      final take = s.amount < left ? s.amount : left;
+      planned[s.cat] = left - take;
+      gone[s.cat] = (gone[s.cat] ?? 0) - take;
+      inside += take;
+      over += s.amount - take;
+    }
     return PlanInput(
       balance: balance,
       asOf: asOf,
@@ -166,8 +201,10 @@ class PlanData {
       nextPay: nextPay,
       delayedTo: delayedTo,
       essentialsPerWeek: essentialsPerWeek,
-      spentEssentials: spentEssentials,
-      spentOther: spentOther,
+      spentEssentials: inside,
+      spentOther: spentOther + over,
+      livingAdj: adj,
+      livingGone: gone.values.fold<int>(0, (a, v) => v > 0 ? a + v : a),
       bills: [
         for (final b in bills)
           if (cardPaid(b))
@@ -205,8 +242,6 @@ class PlanData {
     Day? nextPay,
     Day? Function()? delayedTo,
     List<Living>? living,
-    int? spentEssentials,
-    int? spentOther,
     List<Bill>? bills,
     Map<String, int>? paid,
     List<Day>? accepted,
@@ -237,8 +272,6 @@ class PlanData {
         nextPay: nextPay ?? this.nextPay,
         delayedTo: delayedTo == null ? this.delayedTo : delayedTo(),
         living: living ?? this.living,
-        spentEssentials: spentEssentials ?? this.spentEssentials,
-        spentOther: spentOther ?? this.spentOther,
         bills: bills ?? this.bills,
         paid: paid ?? this.paid,
         accepted: accepted ?? this.accepted,
@@ -306,8 +339,6 @@ class PlanData {
         'nextPay': '$nextPay',
         if (delayedTo != null) 'delayedTo': '$delayedTo',
         'living': [for (final l in living) l.toJson()],
-        'spentEssentials': spentEssentials,
-        'spentOther': spentOther,
         'bills': [for (final b in bills) b.toJson()],
         'paid': paid,
         'accepted': [for (final d in accepted) '$d'],
@@ -427,8 +458,6 @@ class PlanData {
             if (e.key is String)
               if (Paid.tryParse(e.value) case final Paid p) e.key as String: p,
       },
-      spentEssentials: nonNegative(json['spentEssentials']),
-      spentOther: nonNegative(json['spentOther']),
       bills: parsedBills.cast<Bill>(),
       paid: {
         if (paid is Map)
@@ -612,9 +641,14 @@ class PlanStore extends ChangeNotifier {
   /// Gün değişmiş olabilir; ekranlar bugüne göre yeniden hesaplansın.
   void refreshDay() => notifyListeners();
 
-  Future<void> _set(PlanData changed) async {
+  /// Bütün değişiklikler buradan geçer. [exact]: geri alma, olduğu gibi döner.
+  Future<void> _set(PlanData changed, {bool exact = false}) async {
     final old = _data;
-    final next = old == null ? changed : _logged(changed, old);
+    final next = old == null
+        ? changed
+        : exact
+            ? changed
+            : _logged(_closed(changed, old), old);
     _data = next;
     notifyListeners();
     if (old != null) {
@@ -625,6 +659,125 @@ class PlanStore extends ChangeNotifier {
     if (last == null) return;
     await _prefs.setString(_dataKey, jsonEncode(last.toJson()));
   }
+
+  /// Günlük gider eklendi, değişti ya da silindi: bugüne kadarki payı olduğu
+  /// gibi kapanır, yenisi bugünden başlar. Geçmiş günler yeni tutarla
+  /// yeniden hesaplanmaz.
+  PlanData _closed(PlanData next, PlanData old) {
+    if (next.asOf != old.asOf || next.currency != old.currency) return next;
+    if (identical(next.living, old.living) &&
+        identical(next.cards, old.cards)) {
+      return next;
+    }
+    var spends = next.spends;
+    var id = _nextId();
+    for (final s in spends) {
+      if (s.id >= id) id = s.id + 1;
+    }
+    final living = [...next.living];
+    void put(Living x) => living[living.indexWhere((y) => y.id == x.id)] = x;
+    for (final x in old.living) {
+      final y = next.living.where((y) => y.id == x.id).firstOrNull;
+      final was = !old.onCard(x.pay);
+      final now = y != null && !next.onCard(y.pay);
+      if (y != null &&
+          was == now &&
+          x.amount == y.amount &&
+          x.every == y.every &&
+          x.cat == y.cat) {
+        continue;
+      }
+      if (y != null && (was || now)) {
+        put(y.copyWith(since: today, actual: {
+          if (y.actual[today] case final int v
+              when now && y.every == Every.day)
+            today: v,
+        }));
+      }
+      if (!was) continue;
+      final since = x.from(old.asOf);
+      var gone = x.between(since, today);
+      if (!now || y.every != Every.day) gone += x.actual[today] ?? 0;
+      // Payın içinden yazılanlar artık kendi başına sayılır.
+      spends = [
+        for (final s in spends)
+          if (s.id > next.checkAt &&
+              s.card == null &&
+              s.living &&
+              !s.auto &&
+              s.cat == x.cat)
+            () {
+              gone -= s.amount;
+              return s.asExtra();
+            }()
+          else
+            s,
+        if (gone > 0)
+          Spend(
+              id: id++,
+              day: today,
+              amount: gone,
+              cat: x.cat,
+              living: true,
+              auto: true,
+              from: since),
+      ];
+    }
+    for (final y in next.living) {
+      if (!old.living.any((x) => x.id == y.id)) put(y.copyWith(since: today));
+    }
+    return next.copyWith(living: living, spends: spends);
+  }
+
+  /// Kapanmış paylar bakiye kontrolünde gerçeğiyle değişir.
+  static (PlanData, int) _reopened(PlanData d) {
+    final est = d.spends.where((s) => s.closed && s.id > d.checkAt).toList();
+    if (est.isEmpty) return (d, 0);
+    return (
+      d.copyWith(spends: [
+        for (final s in d.spends)
+          if (!est.contains(s)) s,
+      ]),
+      est.fold<int>(0, (a, s) => a + s.amount),
+    );
+  }
+
+  /// Bu ödemenin en son yapıldığı gün (son 40 gün); günü değişen fatura aynı
+  /// ay ikinci kez sayılmasın.
+  Day? lastPaid(String billId) {
+    final d = _data!;
+    Day? last;
+    void see(Day? x) {
+      if (x != null &&
+          x >= today.addDays(-40) &&
+          (last == null || x > last!)) {
+        last = x;
+      }
+    }
+
+    for (final k in [...d.paid.keys, ...d.log.keys]) {
+      if (k.startsWith('$billId|')) see(Day.tryParse(k.split('|').last));
+    }
+    for (final b in plan!.passedBills) {
+      if (b.bill.id == billId) see(b.date);
+    }
+    return last;
+  }
+
+  /// Bu tür hesaptan mı, hangi karttan ödeniyorsa oradan günlük gider var mı?
+  Living? planFor(Cat cat, String? card) {
+    final d = _data!;
+    return d.living
+        .where((x) =>
+            x.cat == cat && (d.onCard(x.pay) ? x.pay : null) == card)
+        .firstOrNull;
+  }
+
+  /// Bugün [id] gideri [spent] tuttu; yalnızca fark işlenir.
+  Future<void> setToday(String id, int spent) => _set(_data!.copyWith(living: [
+        for (final x in _data!.living)
+          x.id == id ? x.onDay(today, spent) : x,
+      ]));
 
   /// Bu değişiklikle hesaptan çıkmış sayılan ödemeleri deftere yazar.
   PlanData _logged(PlanData next, PlanData old) {
@@ -900,7 +1053,7 @@ class PlanStore extends ChangeNotifier {
         Money.unitOf(currency), Money.unitOf(_data!.currency));
     // Bakiye değişmediyse dönem ortasındaki sayımı bozma.
     final sameBalance = old != null &&
-        plan!.accountNow == balance &&
+        plan!.inAccount == balance &&
         _data!.currency == currency &&
         !plan!.paydayDue;
     final PlanData base;
@@ -911,8 +1064,6 @@ class PlanStore extends ChangeNotifier {
         currency: currency,
         balance: balance,
         asOf: today,
-        spentEssentials: 0,
-        spentOther: 0,
         billsPaid: _data!.currency == currency
             ? _billsOut(_data!, const {})
             : old.billsPaid,
@@ -1219,19 +1370,20 @@ class PlanStore extends ChangeNotifier {
   Future<void> setBalance(int balance,
       {Set<String> alreadyPaid = const {}, Set<String> arrived = const {}}) {
     final due = incomesDue;
-    final d = _data!;
+    final (d, closed) = _reopened(_data!);
     final p = plan!;
     final kept = _keepFrom(d.paid, today);
     final (spends, diff) = _reconcile(
         d,
-        p.accountNow + _arrivedSum(due, arrived) - _amountOf(p, alreadyPaid),
-        p.livingSoFar,
+        p.accountNow +
+            closed +
+            _arrivedSum(due, arrived) -
+            _amountOf(p, alreadyPaid),
+        p.livingSoFar + closed,
         balance);
     final next = d.copyWith(
       balance: balance,
       asOf: today,
-      spentEssentials: 0,
-      spentOther: 0,
       billsPaid: _billsOut(d, alreadyPaid),
       spends: _trim(spends, today),
       lastDiff: diff,
@@ -1256,16 +1408,18 @@ class PlanStore extends ChangeNotifier {
       Set<String> arrived = const {},
       int? received}) {
     final due = incomesDue;
-    final d = _data!;
+    final (d, closed) = _reopened(_data!);
     final p = plan!;
     final usual = p.input.payFor(d.nextPay);
     final got = received ?? usual;
     final day = today > d.nextPay ? today : d.nextPay;
     final next = d.pay.firstAfter(day);
-    final living = p.paydayDue ? p.estimatedLiving : p.livingSoFar;
-    final expected = p.paydayDue
-        ? p.estimatedBalance + living + got - usual
-        : p.accountNow + got;
+    final open = p.paydayDue ? p.estimatedLiving : p.livingSoFar;
+    final living = open + closed;
+    final expected = closed +
+        (p.paydayDue
+            ? p.estimatedBalance + open + got - usual
+            : p.accountNow + got);
     final (spends, _) = _reconcile(
         d,
         expected + _arrivedSum(due, arrived) - _amountOf(p, alreadyPaid),
@@ -1292,8 +1446,6 @@ class PlanStore extends ChangeNotifier {
       lowPay: got < usual && (d.lowPay == 0 || got < d.lowPay) ? got : null,
       delayedTo: () => null,
       got: _arrived(d, due, arrived, today),
-      spentEssentials: 0,
-      spentOther: 0,
       spends: _trim(spends, today),
       cycleStart: today,
       billsPaid: 0,
@@ -1343,7 +1495,8 @@ class PlanStore extends ChangeNotifier {
   Future<void> payIsLate() =>
       _set(_data!.copyWith(delayedTo: () => today.addDays(1)));
 
-  /// [essentials]: günlük gider payından düşer. [card]: kartla yapıldı;
+  /// [essentials]: kişi "bu, günlük giderimin içinden" dedi. Yoksa harcama,
+  /// adı bir günlük giderle aynı olsa da serbest paradan düşer. [card]: kartla yapıldı;
   /// hesaptan para çıkmaz, kartın ödemesine eklenir. [parts] > 1: her ekstreye
   /// bir taksit.
   Future<void> spend(int amount,
@@ -1382,11 +1535,7 @@ class PlanStore extends ChangeNotifier {
           living: essentials,
           note: note),
     ];
-    return _set(d.copyWith(
-      spends: spends,
-      spentEssentials: essentials ? d.spentEssentials + amount : null,
-      spentOther: essentials ? null : d.spentOther + amount,
-    ));
+    return _set(d.copyWith(spends: spends));
   }
 
   static PlanData _learn(PlanData d, String word, Cat cat) {
@@ -1418,27 +1567,24 @@ class PlanStore extends ChangeNotifier {
         paid: {...d.paid}..remove(key),
       );
     }
-    final open = s.id > d.checkAt && !s.auto && s.card == null;
-    int less(int v) => v > s.amount ? v - s.amount : 0;
     return _set(d.copyWith(
       spends: d.spends.where((x) => x.id != s.id).toList(),
-      spentEssentials: open && s.living ? less(d.spentEssentials) : null,
-      spentOther: open && !s.living ? less(d.spentOther) : null,
     ));
   }
 
   /// Yazılmış harcamayı düzeltir; günü ve sırası değişmez.
   Future<void> editSpend(Spend s,
-      {required int amount, required Cat cat, String? card, String? note}) async {
+      {required int amount,
+      required Cat cat,
+      String? card,
+      String? note,
+      bool inside = false}) async {
     if (amount <= 0 || !_data!.spends.any((x) => x.id == s.id)) return;
     await removeSpend(s);
     var d = _data!;
     final counted = s.counted && card == s.card;
-    final living = d.living.any((x) =>
-        x.cat == cat && (d.onCard(x.pay) ? x.pay : null) == card);
+    final living = inside && planFor(cat, card) != null;
     if (card != null && !counted) d = _use(d, card, amount);
-    // Son bakiye kontrolünden öncekiler bakiyenin içindedir.
-    final open = card == null && s.id > d.checkAt;
     await _set(d.copyWith(
       spends: [
         ...d.spends,
@@ -1452,8 +1598,6 @@ class PlanStore extends ChangeNotifier {
             note: note,
             counted: counted),
       ]..sort((a, b) => a.id.compareTo(b.id)),
-      spentEssentials: open && living ? d.spentEssentials + amount : null,
-      spentOther: open && !living ? d.spentOther + amount : null,
     ));
   }
 
@@ -1502,7 +1646,7 @@ class PlanStore extends ChangeNotifier {
   }
 
   /// Geri alma için tam kopya.
-  Future<void> restore(PlanData previous) => _set(previous);
+  Future<void> restore(PlanData previous) => _set(previous, exact: true);
 
   /// Fatura ödendi. [amount]: gerçek tutar. [card]: kartla ödendiyse para
   /// hesaptan çıkmaz, kartın limitinden düşer.

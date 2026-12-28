@@ -116,7 +116,12 @@ class MoneyFlow {
       .fold(0, (sum, x) => sum + x.total);
 }
 
-int _livingOn(Living x, Day d) => switch (x.every) {
+/// O gün için beklenen: daha başlamamış gider yok, bilinen gün gerçek tutar.
+int _livingOn(Living x, Day d) => x.since != null && d < x.since!
+    ? 0
+    : (x.every == Every.day ? x.actual[d] : null) ?? _usualOn(x, d);
+
+int _usualOn(Living x, Day d) => switch (x.every) {
       Every.day => x.amount,
       Every.week => x.amount * (d.number + 1) ~/ 7 - x.amount * d.number ~/ 7,
       Every.month => x.amount * d.day ~/ Day.daysInMonth(d.year, d.month) -
@@ -215,11 +220,31 @@ MoneyFlow flowOf(FlowSource s, Day from, Day to) {
     // Bakiye kontrolünde bulunan: iki kontrol arasındaki günlere yayılır.
     final first = x.from != null && x.from! < x.day ? x.from! : x.day;
     final n = x.from != null && x.from! < x.day ? first.daysUntil(x.day) : 1;
+    if (x.closed) {
+      // Değişen giderin eski payı: tahmindir, kendi türünde kalır.
+      var inside = 0;
+      for (var i = 0; i < n; i++) {
+        final d = first.addDays(i);
+        if (d < from || d >= to) continue;
+        final part = x.amount * (i + 1) ~/ n - x.amount * i ~/ n;
+        add(x.cat, d, part, false);
+        inside += part;
+      }
+      if (inside > 0) {
+        at(FlowKind.spending, x.cat).plans.add((
+          Living(
+              id: '', name: '', cat: x.cat, amount: x.amount ~/ n,
+              every: Every.day),
+          inside,
+        ));
+      }
+      continue;
+    }
     for (var i = 0; i < n; i++) {
       final d = first.addDays(i);
       if (d < from || d >= to) continue;
       final part = x.amount * (i + 1) ~/ n - x.amount * i ~/ n;
-      final weights = [for (final c in cash) _livingOn(c, d)];
+      final weights = [for (final c in cash) _usualOn(c, d)];
       final all = weights.fold(0, (a, b) => a + b);
       if (!x.living || all == 0) {
         add(Cat.auto, d, part, true);

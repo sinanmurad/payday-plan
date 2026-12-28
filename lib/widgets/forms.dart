@@ -29,7 +29,53 @@ class FormResult<T> {
 
 /// Tek seferlik: günlük gider olmaz, harcama olarak yazılır.
 class Once extends FormResult<Living> {
-  const Once(super.value);
+  const Once(super.value, {this.inside = false});
+
+  /// Günlük giderin içinden; yoksa serbest paradan düşer.
+  final bool inside;
+}
+
+/// "Kaçtan kaça": her kayıttan sonra güvenle harcanan tutarın değişimi.
+String withChange(BuildContext context, String lead, PlanData before) {
+  final store = AppScope.read(context).store;
+  final now = store.plan;
+  if (now == null || store.data!.currency != before.currency) return lead;
+  final was = Plan.build(before.inputAt(store.today), store.today);
+  final m = context.planMoney;
+  final a = m.formatFloor(was.safeToSpend), b = m.formatFloor(now.safeToSpend);
+  if (a == b) return lead;
+  final arrow = Directionality.of(context) == TextDirection.rtl ? '←' : '→';
+  return '$lead\n${context.l10n.safeRow}: $a $arrow $b';
+}
+
+/// Aynı türde bir günlük gider varsa: bu ondan ayrı mı, onun içinden mi?
+/// Baştan "ayrı" seçilidir.
+class InsideChoice extends StatelessWidget {
+  const InsideChoice(this.plan, this.inside, this.onPick, {super.key});
+  final Living plan;
+  final bool inside;
+  final ValueChanged<bool> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Choices<bool>(
+          options: const [false, true],
+          selected: inside,
+          label: (x) => x ? l.spendInside(livingName(l, plan)) : l.spendExtra,
+          onPick: onPick,
+        ),
+        if (inside)
+          Text(l.fromLiving,
+              style: const TextStyle(
+                  fontSize: 15, height: 1.35, color: AppColors.muted)),
+      ],
+    );
+  }
 }
 
 Widget _delete(BuildContext context, VoidCallback onTap) => TextButton(
@@ -287,18 +333,33 @@ Future<void> editLiving(BuildContext context, Living item) async {
     // Yanlışlıkla her güne yazılmış: günlük gider silinir, harcama kalır.
     final before = store.data!;
     await store.removeLiving(item.id);
-    if (context.mounted) await recordSpend(context, value!, before: before);
+    if (context.mounted) {
+      await recordSpend(context, value!, before: before, inside: result.inside);
+    }
     return;
   }
+  final before = store.data!;
   await (value == null
       ? store.removeLiving(item.id)
       : store.saveLiving(value));
+  if (!context.mounted) return;
+  final l = context.l10n;
+  showNote(
+    context,
+    withChange(
+        context, value == null ? l.removedNote : l.addedToPlan, before),
+    action: l.undo,
+    onAction: () => store.restore(before),
+  );
 }
 
 /// [x] tek seferlik harcama olarak yazılır; [old] verilirse o düzeltilir.
 /// Kartın limiti yetmezse hiçbir şey değişmez ve false döner.
 Future<bool> recordSpend(BuildContext context, Living x,
-    {Spend? old, PlanData? before, bool quiet = false}) async {
+    {Spend? old,
+    PlanData? before,
+    bool quiet = false,
+    bool inside = false}) async {
   final l = context.l10n;
   final m = context.planMoney;
   final dates = context.dates;
@@ -322,21 +383,27 @@ Future<bool> recordSpend(BuildContext context, Living x,
   await (old == null
       ? store.spend(
           x.amount,
-          essentials: d.living.any((y) =>
-              y.cat == x.cat && (d.onCard(y.pay) ? y.pay : null) == pay),
+          essentials: inside && store.planFor(x.cat, pay) != null,
           cat: x.cat,
           card: pay,
           note: note,
         )
       : store.editSpend(old,
-          amount: x.amount, cat: x.cat, card: pay, note: note));
+          amount: x.amount,
+          cat: x.cat,
+          card: pay,
+          note: note,
+          inside: inside));
   if (quiet || !context.mounted) return true;
   final due = d.cards.where((c) => c.id == pay).firstOrNull?.dueFor(store.today);
   showNote(
     context,
-    due == null
-        ? l.takenOff(m.format(x.amount))
-        : l.onCard(m.format(x.amount), dates.short(due)),
+    withChange(
+        context,
+        due == null
+            ? l.takenOff(m.format(x.amount))
+            : l.onCard(m.format(x.amount), dates.short(due)),
+        before),
     action: l.undo,
     onAction: () => store.restore(before!),
   );
@@ -365,7 +432,7 @@ Future<void> editSpend(BuildContext context, Spend s) async {
     showNote(context, l.removedNote,
         action: l.undo, onAction: () => store.restore(before));
   } else if (result is Once) {
-    await recordSpend(context, value, old: s);
+    await recordSpend(context, value, old: s, inside: result.inside);
   } else {
     // Artık düzenli: bugün yazılan da yerinde kalır.
     await store.saveLiving(value);
@@ -452,10 +519,47 @@ class _LivingSheetState extends State<LivingSheet> {
             });
   bool _tried = false;
 
+  /// Harcama, aynı türdeki günlük giderin içinden mi?
+  late bool _inside = widget.spend?.living ?? false;
+
+  /// "Bugün farklı tuttu".
+  final _day = TextEditingController();
+  bool _dayOpen = false;
+  bool _filled = false;
+
+  Day get _todayIs => AppScope.read(context).store.today;
+
+  /// Yalnızca hesaptan ödenen, her günkü gider için.
+  bool get _canDay =>
+      widget.item != null &&
+      AppScope.read(context).store.data != null &&
+      _every == Every.day &&
+      !(AppScope.read(context).store.data?.onCard(_pay) ?? false);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_filled || widget.item == null) return;
+    _filled = true;
+    final v = widget.item!.actual[_todayIs];
+    if (v == null) return;
+    _dayOpen = true;
+    _day.text = v == 0 ? '0' : widget.money.toField(v);
+  }
+
+  /// Tek sefer yazılırken aynı türdeki günlük gider.
+  Living? get _plan {
+    final store = AppScope.read(context).store;
+    if (_every != null || store.data == null) return null;
+    final x = store.planFor(_cat, store.data!.onCard(_pay) ? _pay : null);
+    return x?.id == widget.item?.id ? null : x;
+  }
+
   @override
   void dispose() {
     _name.dispose();
     _amount.dispose();
+    _day.dispose();
     super.dispose();
   }
 
@@ -468,16 +572,23 @@ class _LivingSheetState extends State<LivingSheet> {
     setState(() => _tried = true);
     final amount = _value;
     if (amount == null) return;
-    final value = Living(
+    var value = Living(
       id: widget.item?.id ?? newId(),
       name: _name.text.trim(),
       cat: _cat,
       amount: amount,
       every: _every ?? Every.day,
       pay: _pay,
+      since: widget.item?.since,
+      actual: widget.item?.actual ?? const {},
     );
-    Navigator.of(context)
-        .pop(_every == null ? Once(value) : FormResult(value));
+    if (_canDay && _dayOpen) {
+      final v = widget.money.parse(_day.text);
+      value = value.onDay(_todayIs, v == null || v < 0 ? amount : v);
+    }
+    Navigator.of(context).pop(_every == null
+        ? Once(value, inside: _inside && _plan != null)
+        : FormResult(value));
   }
 
   @override
@@ -516,12 +627,27 @@ class _LivingSheetState extends State<LivingSheet> {
           Text(l.onceHint,
               style: const TextStyle(
                   fontSize: 15, height: 1.4, color: AppColors.muted)),
+        if (_canDay)
+          _dayOpen
+              ? MoneyField(
+                  label: l.todayOnly,
+                  controller: _day,
+                  money: widget.money,
+                  onChanged: (_) => setState(() {}),
+                )
+              : OutlinedButton.icon(
+                  onPressed: () => setState(() => _dayOpen = true),
+                  icon: const Icon(Icons.today_rounded),
+                  label: Text(l.todayDiff, textAlign: TextAlign.center),
+                ),
         if (widget.cards.isNotEmpty)
           PayChoice(
             cards: widget.cards,
             selected: _pay,
             onPick: (p) => setState(() => _pay = p),
           ),
+        if (_plan case final Living x)
+          InsideChoice(x, _inside, (v) => setState(() => _inside = v)),
         Choices<Cat>(
           options: spendCats,
           selected: _cat,
@@ -889,7 +1015,7 @@ class _GoalSheetState extends State<GoalSheet> {
 // ------------------------------------------------------ Bakiye kontrolü
 
 /// Tek rakam: aradaki harcamayı uygulama bulur ve sonucu söyler.
-Future<void> checkBalance(BuildContext context) async {
+Future<void> checkBalance(BuildContext context, {int? typed}) async {
   final scope = AppScope.read(context);
   final store = scope.store;
   final plan = store.plan!;
@@ -904,7 +1030,8 @@ Future<void> checkBalance(BuildContext context) async {
         children: [
           Heading(l.checkTitle, size: 24),
           BalanceForm(
-            initial: plan.accountNow - plan.livingSoFar,
+            initial: typed ?? plan.inAccount,
+            typed: typed != null,
             bills: plan.upcomingBills,
             money: money,
             hint: l.checkHint,

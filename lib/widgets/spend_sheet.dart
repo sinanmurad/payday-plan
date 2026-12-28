@@ -76,9 +76,15 @@ class _SpendSheetState extends State<SpendSheet> {
   int? get _value => _read.amount;
   Cat get _cat => _pickedCat ?? _read.cat ?? Cat.other;
 
-  /// Bu tür zaten günlük giderlerdeyse para oradan düşer.
-  bool _planned(PlanData d) => d.living.any((x) =>
-      x.cat == _cat && (d.onCard(x.pay) ? x.pay : Living.cash) == _pay(d));
+  /// Aynı türde günlük gider var ve kişi "onun içinden" dedi.
+  bool _in = false;
+  Living? _plan(PlanData d) {
+    final p = _pay(d);
+    return AppScope.read(context)
+        .store
+        .planFor(_cat, p == Living.cash ? null : p);
+  }
+  bool _planned(PlanData d) => _in && _plan(d) != null;
 
   String _pay(PlanData d) {
     final p = _picked ??
@@ -116,9 +122,12 @@ class _SpendSheetState extends State<SpendSheet> {
     // Alt sayfa kapandıktan sonra mesaj ana ekranda görünür.
     showNote(
       context,
-      day == null
-          ? l.takenOff(m.format(value))
-          : l.onCard(m.format(value), context.dates.short(day)),
+      withChange(
+          context,
+          day == null
+              ? l.takenOff(m.format(value))
+              : l.onCard(m.format(value), context.dates.short(day)),
+          before),
       action: l.undo,
       onAction: () => store.restore(before),
     );
@@ -230,9 +239,7 @@ class _SpendSheetState extends State<SpendSheet> {
             Text(
               value == null
                   ? l.errAmount
-                  : _planned(data)
-                      ? l.fromLiving
-                      : context.pair(
+                  : context.pair(
                           catLabel(l, _cat), payLabel(l, data.cards, _pay(data))),
               textAlign: TextAlign.center,
               style: const TextStyle(
@@ -264,6 +271,9 @@ class _SpendSheetState extends State<SpendSheet> {
                 onTap: () => setState(() => _picked = p),
               ),
           ]),
+        if (value != null)
+          if (_plan(data) case final Living x)
+            InsideChoice(x, _in, (v) => setState(() => _in = v)),
         if (_short)
           LimitBlock(data.cards.firstWhere((c) => c.id == _pay(data))),
         ],

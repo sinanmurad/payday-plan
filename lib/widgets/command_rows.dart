@@ -133,7 +133,8 @@ Future<void> addLiving(BuildContext context,
   if (result is Once) {
     if (instead != null) await store.removeBill(instead.id);
     if (context.mounted) {
-      await recordSpend(context, saved, before: before, quiet: quiet);
+      await recordSpend(context, saved,
+          before: before, quiet: quiet, inside: (result! as Once).inside);
     }
     return;
   }
@@ -174,7 +175,7 @@ void _done(BuildContext context, PlanData before) {
   final store = AppScope.read(context).store;
   showNote(
     context,
-    context.l10n.addedToPlan,
+    withChange(context, context.l10n.addedToPlan, before),
     action: context.l10n.undo,
     onAction: () => store.restore(before),
   );
@@ -297,6 +298,8 @@ class CommandRow extends StatelessWidget {
       ),
     CommandKind.saveToGoal =>
       (Icons.savings_rounded, Look.yellow, name, '+$amount'),
+    CommandKind.todayCost =>
+      (Icons.today_rounded, Look.blue, l.cmdToday(name), amount),
     CommandKind.addDebt =>
       (Icons.account_balance_rounded, Look.pink, l.addDebt, name),
   };
@@ -374,6 +377,9 @@ bool commandAsks(BuildContext context, Command c) {
   final d = AppScope.read(context).store.data!;
   return switch (c.kind) {
     CommandKind.open || CommandKind.paid || CommandKind.addDebt => true,
+    // Günü gelmiş gelir varsa bakiyenin içinde mi, sorulur.
+    CommandKind.balance =>
+      AppScope.read(context).store.incomesDue.isNotEmpty,
     CommandKind.addLiving => c.amount == null || _payFor(d, c) == null,
     CommandKind.addBill => _isDaily(context, c)
         ? c.amount == null || _payFor(d, c) == null
@@ -450,6 +456,7 @@ Future<void> runCommand(BuildContext context, Command c,
         ),
         old: s,
         quiet: true,
+        inside: s.living,
       );
     case CommandKind.change:
       await _change(store, c);
@@ -509,6 +516,8 @@ Future<void> runCommand(BuildContext context, Command c,
     case CommandKind.income:
       return incomeArrived(context, c.amount!, context.l10n.incomeRow,
           quiet: quiet);
+    case CommandKind.balance when store.incomesDue.isNotEmpty:
+      return checkBalance(context, typed: c.amount);
     case CommandKind.balance:
       await store.setBalance(c.amount!);
     case CommandKind.limit:
@@ -532,23 +541,37 @@ Future<void> runCommand(BuildContext context, Command c,
     case CommandKind.saveToGoal:
       final g = before.goals.firstWhere((x) => x.id == id);
       await store.saveGoal(g.copyWith(saved: g.saved + c.amount!));
+    case CommandKind.todayCost:
+      await store.setToday(id!, c.amount!);
     case CommandKind.addDebt:
       return editDebt(context, name: c.name);
   }
   if (!quiet && context.mounted) _done(context, before);
 }
 
-/// Bu tür aynı yoldan ödenen bir günlük giderse para onun payından düşer.
+/// Sohbetten yazılan harcama hep tek seferliktir: serbest paradan düşer.
 Future<void> _spendOn(PlanStore store, PlanData d, int amount, Cat cat,
         String pay, String? note) =>
     store.spend(
       amount,
-      essentials: d.living.any((x) =>
-          x.cat == cat && (d.onCard(x.pay) ? x.pay : Living.cash) == pay),
+      essentials: false,
       cat: cat,
       card: d.onCard(pay) ? pay : null,
       note: note,
     );
+
+/// Ayın yeni günü; bu ayki zaten ödendiyse gelecek aydan başlar.
+Day _dayAfter(PlanStore store, Bill b, int day) {
+  final next = nextDayOf(day, store.today);
+  final paid = store.lastPaid(b.id);
+  return b.due.repeat == Repeat.monthly &&
+          paid != null &&
+          paid.daysUntil(next) < 27 &&
+          (paid.month == next.month && paid.year == next.year ||
+              paid.daysUntil(next) < 16)
+      ? Day.clamped(next.year, next.month + 1, day)
+      : next;
+}
 
 /// Var olan kaydın yeni tutarı.
 Future<void> _change(PlanStore store, Command c) async {
@@ -556,13 +579,10 @@ Future<void> _change(PlanStore store, Command c) async {
   final id = c.item!.id;
   if (c.item!.kind == ItemKind.living) {
     final x = d.living.firstWhere((x) => x.id == id);
-    return store.saveLiving(Living(
-      id: x.id,
-      name: x.name,
-      cat: x.cat,
-      amount: c.amount ?? x.amount,
-      every: c.every ?? x.every,
-      pay: c.pay ?? x.pay,
+    return store.saveLiving(x.copyWith(
+      amount: c.amount,
+      every: c.every,
+      pay: c.pay == null ? null : () => c.pay,
     ));
   }
   final amount = c.amount!;
@@ -575,7 +595,7 @@ Future<void> _change(PlanStore store, Command c) async {
               id: b.id,
               name: b.name,
               amount: amount,
-              due: Recurrence(b.due.repeat, nextDayOf(c.day!, store.today)),
+              due: Recurrence(b.due.repeat, _dayAfter(store, b, c.day!)),
               last: b.last,
               pay: b.pay,
             ));

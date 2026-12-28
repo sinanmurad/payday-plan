@@ -30,7 +30,7 @@ List<(String, String, String, FreePart?)> freeLines(BuildContext context) {
         '${livingName(l, x)} ${m.format(x.amount)}',
   ].join(', ');
   return [
-    (l.inAccount, '', m.format(plan.accountNow), null),
+    (l.inAccount, '', m.format(plan.inAccount), null),
     for (final p in parts)
       (
         switch (p.kind) {

@@ -7,6 +7,7 @@ import 'money.dart';
 enum CommandKind {
   remove, paid, change, open, addBill, salary, income, balance, limit, //
   addLiving, spend, addGoal, saveToGoal, addDebt,
+  todayCost, // günlük gider yalnızca bugün farklı tuttu
 }
 
 enum ItemKind { bill, card, income, debt, living, goal, spend }
@@ -67,7 +68,10 @@ class Command {
     return Command(
       kind,
       item: item,
-      amount: amount is int && amount > 0 ? amount : null,
+      amount: amount is int &&
+              (amount > 0 || amount == 0 && kind == CommandKind.todayCost)
+          ? amount
+          : null,
       day: day is int && day >= 1 && day <= 31 ? day : null,
       name: name is String ? name : null,
       daily: j['daily'] == true,

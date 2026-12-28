@@ -456,5 +456,12 @@
   "onceHint": "Zählt nur als heutige Ausgabe und wiederholt sich nicht.",
   "recentSpends": "Deine letzten Ausgaben",
   "regularCosts": "Deine regelmäßigen Kosten",
-  "tapToEdit": "Tippe darauf, um es zu ändern oder zu löschen."
+  "tapToEdit": "Tippe darauf, um es zu ändern oder zu löschen.",
+  "spendExtra": "Extra, nicht täglich",
+  "spendInside": "Teil von {name}",
+  "todayDiff": "Heute anders",
+  "todayOnly": "Nur heute",
+  "cmdToday": "{name}, nur heute",
+  "ecoConfirmAsk": "Bestätige, dann mache ich das:",
+  "ecoMathOnly": "Das ist die Rechnung der App:"
 }

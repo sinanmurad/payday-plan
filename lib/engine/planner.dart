@@ -133,6 +133,8 @@ class PlanInput {
     this.essentialsPerWeek = 0,
     this.spentEssentials = 0,
     this.spentOther = 0,
+    this.livingAdj = 0,
+    this.livingGone,
     this.bills = const [],
     this.paid = const {},
     this.accepted = const [],
@@ -168,6 +170,8 @@ class PlanInput {
         essentialsPerWeek: essentialsPerWeek,
         spentEssentials: spentEssentials,
         spentOther: spentOther ?? this.spentOther,
+        livingAdj: livingAdj,
+        livingGone: livingGone,
         bills: bills ?? this.bills,
         paid: paid,
         accepted: accepted ?? this.accepted,
@@ -215,6 +219,14 @@ class PlanInput {
   /// [asOf]'tan beri "Bir şey harcadım" ile girilenler.
   final int spentEssentials;
   final int spentOther;
+
+  /// Bu dönemin günlük gider payına düzeltme: sonradan eklenen giderin geçmiş
+  /// günleri (eksi) ve "bugün farklı tuttu" farkları.
+  final int livingAdj;
+
+  /// Bugüne kadar günlük giderlere gitmiş olması beklenen, [spentEssentials]
+  /// dışında kalan; null: haftalık paydan hesaplanır.
+  final int? livingGone;
 
   final List<Bill> bills;
 
@@ -388,14 +400,15 @@ class Plan {
 
   int get safeToSpend => current.free;
 
-  /// [accountNow] ile başlayıp [safeToSpend]'e varan hesap: toplamı her zaman
+  /// [inAccount] ile başlayıp [safeToSpend]'e varan hesap: toplamı her zaman
   /// tutar (açık varken "güvenle harca" yoktur, liste de boştur).
   List<FreePart> get freeParts {
     final now = current;
     if (now.openGap > 0) return const [];
     var held = now.held;
     return [
-      if (now.essentials > 0) FreePart(FreeKind.living, -now.essentials),
+      if (now.essentials > livingSoFar)
+        FreePart(FreeKind.living, livingSoFar - now.essentials),
       for (final b in upcomingBills)
         FreePart(FreeKind.bill, -b.bill.amount, due: b),
       for (final e in acceptedSteps.entries)
@@ -422,7 +435,12 @@ class Plan {
   List<DueBill> get upcomingBills =>
       current.bills.where((b) => b.date >= today).toList();
 
-  /// Hesapta şu an olması beklenen para (içindeki birikim dahil).
+  /// Hesapta şu an olması beklenen para (içindeki birikim dahil). Bütün
+  /// ekranlar, manzara ve yapay zeka bu rakamı kullanır.
+  int get inAccount => accountNow - livingSoFar;
+
+  /// Son bildirilen bakiyeden yazılı harcamalar ve ödemeler düşülmüş; geçen
+  /// günlerin günlük giderleri düşülmemiş. Ekranda [inAccount] gösterilir.
   int get accountNow =>
       current.income +
       input.reserved -
@@ -436,13 +454,15 @@ class Plan {
   /// Son bakiyeden bugüne günlük giderlere gitmiş olması beklenen (henüz
   /// yazılmamış kısım).
   int get livingSoFar {
-    final spent = _essentials(
-          input.essentialsPerWeek,
-          input.asOf.daysUntil(today),
-          input.unit,
-        ) -
-        input.spentEssentials;
-    return spent > 0 ? spent : 0;
+    final spent = input.livingGone ??
+        _essentials(
+              input.essentialsPerWeek,
+              input.asOf.daysUntil(today),
+              input.unit,
+            ) -
+            input.spentEssentials;
+    if (spent <= 0) return 0;
+    return spent < current.essentials ? spent : current.essentials;
   }
 
   /// Tahmini bakiyeden düşülmüş günlük giderler.
@@ -580,7 +600,7 @@ class Plan {
       input.essentialsPerWeek,
       input.asOf.daysUntil(dates.first),
       input.unit,
-    );
+    ) + input.livingAdj;
     final essentialsLeft = firstBudget - input.spentEssentials;
     final firstBills = dueIn(input.asOf, dates.first);
 
@@ -621,7 +641,7 @@ class Plan {
         income: firstIncome,
         extras: firstExtras,
         early: earlyOf(input.asOf, firstIncome, firstBills, firstExtras,
-            input.spentEssentials),
+            input.spentEssentials - input.livingAdj),
         bills: firstBills,
         essentials: essentialsLeft > 0 ? essentialsLeft : 0,
       ),

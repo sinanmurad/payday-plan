@@ -456,5 +456,12 @@
   "onceHint": "今日の支出としてだけ記録され、くり返されません。",
   "recentSpends": "最近の支出",
   "regularCosts": "いつもの支出",
-  "tapToEdit": "タップすると変更や削除ができます。"
+  "tapToEdit": "タップすると変更や削除ができます。",
+  "spendExtra": "別の出費",
+  "spendInside": "{name}に含める",
+  "todayDiff": "今日は違う金額",
+  "todayOnly": "今日だけ",
+  "cmdToday": "{name}（今日だけ）",
+  "ecoConfirmAsk": "確認すると、次のように変更します：",
+  "ecoMathOnly": "アプリの計算です："
 }

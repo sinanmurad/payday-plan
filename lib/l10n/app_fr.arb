@@ -456,5 +456,12 @@
   "onceHint": "Compte seulement comme dépense du jour. Elle ne se répète pas.",
   "recentSpends": "Vos dernières dépenses",
   "regularCosts": "Vos dépenses régulières",
-  "tapToEdit": "Touchez une ligne pour la modifier ou la supprimer."
+  "tapToEdit": "Touchez une ligne pour la modifier ou la supprimer.",
+  "spendExtra": "En plus, à part",
+  "spendInside": "Compris dans {name}",
+  "todayDiff": "Différent aujourd’hui",
+  "todayOnly": "Aujourd’hui seulement",
+  "cmdToday": "{name}, aujourd’hui seulement",
+  "ecoConfirmAsk": "Si vous confirmez, je fais ceci :",
+  "ecoMathOnly": "Voici le calcul de l’application :"
 }

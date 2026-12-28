@@ -16,7 +16,7 @@ List<int> eveningValues(Plan plan) {
   final n = plan.daysLeft;
   final free = plan.safeToSpend;
   return [
-    plan.accountNow - plan.livingSoFar,
+    plan.inAccount,
     for (var i = 0; i < n && i < line.length; i++)
       line[i].balance - free * (i + 1) ~/ n,
   ];

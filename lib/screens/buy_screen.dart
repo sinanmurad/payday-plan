@@ -70,11 +70,14 @@ class _BuyScreenState extends State<BuyScreen> {
     if (!mounted) return;
     showNote(
       context,
-      day != null && _parts == 1
-          ? l.onCard(m.format(amount), context.dates.short(day))
-          : _parts == 1
-              ? l.takenOff(m.format(amount))
-              : l.addedToPlan,
+      withChange(
+          context,
+          day != null && _parts == 1
+              ? l.onCard(m.format(amount), context.dates.short(day))
+              : _parts == 1
+                  ? l.takenOff(m.format(amount))
+                  : l.addedToPlan,
+          before),
       action: l.undo,
       onAction: () => store.restore(before),
     );

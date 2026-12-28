@@ -624,7 +624,7 @@ List<LinePoint> balanceLine(Plan plan) {
   for (final x in plan.periods.expand((p) => p.extras)) {
     extras[x.date] = (extras[x.date] ?? 0) + x.bill.amount;
   }
-  final start = plan.accountNow - plan.livingSoFar;
+  final start = plan.inAccount;
   var total = start;
   final days = plan.today.daysUntil(plan.periods.last.end);
   for (var i = 0; i < days; i++) {

@@ -28,7 +28,16 @@ class Living {
     required this.amount,
     required this.every,
     this.pay,
+    this.since,
+    this.actual = const {},
   });
+
+  /// Bu haliyle hangi günden beri geçerli; null: baştan beri. Sonradan eklenen
+  /// ya da değişen gider, geçmiş günler için para düşmez.
+  final Day? since;
+
+  /// "Bugün farklı tuttu": gün → o gün gerçekten harcanan (0: hiç).
+  final Map<Day, int> actual;
 
   /// [pay] değeri: hesaptan (nakit ya da banka kartı).
   static const cash = '';
@@ -60,15 +69,50 @@ class Living {
         Every.month => (amount * 84 + 364) ~/ 365,
       };
 
-  Living copyWith({int? amount, String? Function()? pay}) => Living(
-      id: id,
-      name: name,
-      cat: cat,
-      amount: amount ?? this.amount,
-      every: every,
-      pay: pay == null ? this.pay : pay());
+  Living copyWith(
+          {String? name,
+          Cat? cat,
+          int? amount,
+          Every? every,
+          String? Function()? pay,
+          Day? since,
+          Map<Day, int>? actual}) =>
+      Living(
+          id: id,
+          name: name ?? this.name,
+          cat: cat ?? this.cat,
+          amount: amount ?? this.amount,
+          every: every ?? this.every,
+          pay: pay == null ? this.pay : pay(),
+          since: since ?? this.since,
+          actual: actual ?? this.actual);
 
-  Living scaled(int to, int from) => copyWith(amount: amount * to ~/ from);
+  Living scaled(int to, int from) => copyWith(
+      amount: amount * to ~/ from,
+      actual: {for (final e in actual.entries) e.key: e.value * to ~/ from});
+
+  /// [day] günü gerçekte [spent] tuttu; olağan tutar yazılırsa kayıt kalkar.
+  Living onDay(Day day, int spent) => copyWith(actual: {
+        for (final e in actual.entries)
+          if (e.key != day && e.key >= day.addDays(-62)) e.key: e.value,
+        if (spent != amount) day: spent,
+      });
+
+  /// [a] gününden [b] gününe kadar (hariç) giden; bilinen günler gerçek
+  /// tutarıyla.
+  int between(Day a, Day b) {
+    if (a >= b) return 0;
+    var total = (perWeek * a.daysUntil(b) + 6) ~/ 7;
+    if (every == Every.day) {
+      for (final e in actual.entries) {
+        if (e.key >= a && e.key < b) total += e.value - amount;
+      }
+    }
+    return total;
+  }
+
+  /// Hesaba [asOf] gününden mi, daha sonra mı girdi?
+  Day from(Day asOf) => since != null && since! > asOf ? since! : asOf;
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -77,6 +121,9 @@ class Living {
         'amount': amount,
         'every': every.name,
         if (pay != null) 'pay': pay,
+        if (since != null) 'since': '$since',
+        if (actual.isNotEmpty)
+          'actual': {for (final e in actual.entries) '${e.key}': e.value},
       };
 
   static Living? tryParse(Object? j) {
@@ -90,6 +137,13 @@ class Living {
       amount: j['amount'] as int,
       every: every,
       pay: j['pay'] is String ? j['pay'] as String : null,
+      since: Day.tryParse(j['since']),
+      actual: {
+        if (j['actual'] case final Map all)
+          for (final e in all.entries)
+            if (Day.tryParse(e.key) case final Day d)
+              if (e.value case final int v when v >= 0) d: v,
+      },
     );
   }
 }
@@ -317,6 +371,14 @@ class Spend {
 
   /// Bakiye kontrolünde uygulama buldu; kullanıcı yazmadı.
   final bool auto;
+
+  /// Değişen ya da silinen günlük giderin o güne kadarki tahmini payı.
+  bool get closed => auto && cat != Cat.auto;
+
+  /// Yazılan harcama, günlük gider payının içinden mi?
+  Spend asExtra() => Spend(
+      id: id, day: day, amount: amount, cat: cat, auto: auto, card: card, //
+      from: from, bill: bill, note: note, counted: counted);
 
   /// Kredi kartıyla yapıldıysa kartın kimliği; hesaptan o gün para çıkmaz.
   final String? card;

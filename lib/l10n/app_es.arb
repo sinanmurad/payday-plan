@@ -456,5 +456,12 @@
   "onceHint": "Cuenta solo como gasto de hoy. No se repite.",
   "recentSpends": "Tus últimos gastos",
   "regularCosts": "Tus gastos habituales",
-  "tapToEdit": "Toca uno para cambiarlo o borrarlo."
+  "tapToEdit": "Toca uno para cambiarlo o borrarlo.",
+  "spendExtra": "Extra, aparte",
+  "spendInside": "Dentro de {name}",
+  "todayDiff": "Hoy fue distinto",
+  "todayOnly": "Solo hoy",
+  "cmdToday": "{name}, solo hoy",
+  "ecoConfirmAsk": "Si confirmas, haré esto:",
+  "ecoMathOnly": "Este es el cálculo de la app:"
 }
