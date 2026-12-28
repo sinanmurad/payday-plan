@@ -85,7 +85,7 @@ Talk talkOf(
 
   // ---- Maaşa kadar
   final short = now.openGap > 0;
-  final account = t._money('account', plan.inAccount,
+  t._money('account', plan.inAccount,
       'money in the account now');
   final payday =
       t._day('salary_date', plan.nextPayday, 'the day the next salary comes');

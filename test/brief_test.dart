@@ -90,7 +90,6 @@ void main() {
       c('buy', amount: 990000),
       c('onDay', date: '${p.nextPayday}'),
       c('save', amount: 60000, months: 6),
-      c('hack', amount: 5),
       c('daily', amount: 100),
     ]);
     expect(t.results, hasLength(4));
@@ -102,7 +101,7 @@ void main() {
     expect(t.values['r2_date']!.$1, '${p.nextPayday}');
     expect(talk([c('onDay', date: '2030-01-01')]).results.single,
         contains('too far'));
-    expect(talk([c('buy', amount: -5), c('buy'), 'çöp']).results, isEmpty);
+    expect(talk([c('buy', amount: -5), c('hack', amount: 5), 'çöp']).results, isEmpty);
   });
 
   test('iki haftada bir maaş ve tek seferlik maaş doğru anlatılır', () async {
@@ -139,9 +138,9 @@ void main() {
   });
 
   test('alışkanlık yalnızca kayıttan çıkar; az kayıtla hüküm verilmez', () {
-    final h = brief('x').facts['habits'] as Map;
-    expect(h['daysWithRecords'], 1);
-    expect([h['weekendPerDay'], h['previous7Days']], [0, 0]);
+    final h = habitsOf(store.facts!);
+    expect(h.daysWithRecords, 1);
+    expect([h.weekendPerDay, h.previous7Days], [0, 0]);
 
     Spend s(int ago, int amount, {String? card, bool auto = false}) => Spend(
         id: ago * 10 + (card == null ? 0 : 1),

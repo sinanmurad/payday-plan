@@ -317,7 +317,9 @@ void main() {
               x.spends
                   .where((y) =>
                       y.id > x.checkAt &&
-                      (y.closed || !y.auto && y.day < today))
+                      (y.auto
+                          ? y.closed && (y.day < today || y.from! < today)
+                          : y.day < today))
                   .fold(0, (a, y) => a + y.amount);
           expect((shown - old - taken).abs(), lessThanOrEqualTo(near),
               reason: 'analiz $why shown=$shown old=$old taken=$taken');

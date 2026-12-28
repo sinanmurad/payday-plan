@@ -704,7 +704,7 @@ class PlanStore extends ChangeNotifier {
       if (!was) continue;
       final since = x.from(old.asOf);
       var gone = x.between(since, today);
-      if (!now || y.every != Every.day) gone += x.actual[today] ?? 0;
+      final spent = !now || y.every != Every.day ? x.actual[today] ?? 0 : 0;
       // Payın içinden yazılanlar artık kendi başına sayılır.
       spends = [
         for (final s in spends)
@@ -728,6 +728,15 @@ class PlanStore extends ChangeNotifier {
               living: true,
               auto: true,
               from: since),
+        if (spent > 0)
+          Spend(
+              id: id++,
+              day: today,
+              amount: spent,
+              cat: x.cat,
+              living: true,
+              auto: true,
+              from: today),
       ];
     }
     for (final y in next.living) {
