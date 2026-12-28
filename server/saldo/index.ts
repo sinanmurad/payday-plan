@@ -2,8 +2,9 @@
 // Saldovero ekonomisti: kapı. Aboneliği doğrular, günlük hakkı sayar; mind.ts
 // anlar ve yazar. Soru, cevap ve rakamlar hiçbir yere kaydedilmez.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
-import { LANGS, type Said, understand, type Values, write } from "./mind.ts";
+import { type Said, understand, type Values, write } from "./mind.ts";
 import { verifyPaid } from "./verify.ts";
+import { LANGS } from "./words.ts";
 
 // Bir abonenin günlük ve 30 günlük hakkı. Fiyatı düşük ülkede hak da az:
 // maliyet geliri aşmasın. TestFlight denemesinde ülke boştur.
